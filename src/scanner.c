@@ -31,9 +31,9 @@ void readProgram(FILE* input) {
     2   = f2 (int)
     3   = q3 (:)
     4   = f4 (+)
-    5   = f5 (*)
-    6   = f6 (<)
-    7   = f7 (=) -> <=
+    5   = f5 (-)
+    6   = f6 (*)
+    7   = f7 (/)
     8   = f8 (>) -> <>
     */
 
@@ -52,13 +52,18 @@ void readProgram(FILE* input) {
                     ungetc(c, input);
                 } else if (c == ':') {
                     state = 3;
-                } else if (c == '=') {
                 } else if (c == '+') {
-                    // state = 4;
+                    state = 4;
+                    ungetc(c, input);
+                } else if (c == '-') {
+                    state = 5;
+                    ungetc(c, input);
                 } else if (c == '*') {
-                    // state = 5;
-                } else if (c == '<') {
-                    // state = 6;
+                    state = 6;
+                    ungetc(c, input);
+                } else if (c == '/') {
+                    state = 7;
+                    ungetc(c, input);
                 }
                 break;
 
@@ -75,7 +80,6 @@ void readProgram(FILE* input) {
                 state = 0;
                 break;
             }
-
             case 2: {
                 int num;
                 ungetc(c, input);
@@ -83,14 +87,31 @@ void readProgram(FILE* input) {
                 if (fscanf(input, "%d", &num) == 1) {
                     printf("[Integer, %d]\n", num);
                 }
-
                 state = 0;
                 break;
             }
-
             case 3: {
                 if (c == '=') printf("[Operator, :=]\n");
-
+                state = 0;
+                break;
+            }
+            case 4: {
+                printf("[Operator, +]\n");
+                state = 0;
+                break;
+            }
+            case 5: {
+                printf("[Operator, -]\n");
+                state = 0;
+                break;
+            }
+            case 6: {
+                printf("[Operator, *]\n");
+                state = 0;
+                break;
+            }
+            case 7: {
+                printf("[Operator, /]\n");
                 state = 0;
                 break;
             }
