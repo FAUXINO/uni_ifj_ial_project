@@ -1,0 +1,138 @@
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+void readProgram(FILE* input);
+
+int main(int argc, char* argv[]) {
+    FILE* input = NULL;
+
+    if (argc == 1) {
+        input = stdin;
+    } else if (argc == 2) {
+        input = fopen(argv[1], "r");
+        if (input == NULL) {
+            fprintf(stderr, "chyba při otevírání souboru");
+        }
+    }
+
+    readProgram(input);
+
+    return 0;
+}  // konec funkce main
+
+void readProgram(FILE* input) {
+    /*
+    TODO: bude jich víc, ale prozatím, viz. prezentace
+    DEFINICE STAVŮ:
+    -1  = p (komentář)
+    0   = s
+    1   = f1 (identifikátory)
+    2   = f2 (int)
+    3   = q3 (:)
+    4   = f4 (+)
+    5   = f5 (-)
+    6   = f6 (*)
+    7   = f7 (/)
+    8   = f8 (<)
+    9   = f9 (>)
+    */
+
+    int state = 0;
+    int c;  // aktuální znak
+
+    while ((c = fgetc(input)) != EOF) {
+        switch (state) {
+            case 0:
+                if (isalpha(c)) {  // mala,velka pismen
+                    state = 1;
+                    ungetc(c, input);     // vrátí znak zpět do bufferu a posune
+                                          // ukazatel zpět
+                } else if (isdigit(c)) {  // cisla
+                    state = 2;
+                    ungetc(c, input);
+                } else if (c == ':') {
+                    state = 3;
+                } else if (c == '+') {
+                    state = 4;
+                    ungetc(c, input);
+                } else if (c == '-') {
+                    state = 5;
+                    ungetc(c, input);
+                } else if (c == '*') {
+                    state = 6;
+                    ungetc(c, input);
+                } else if (c == '/') {
+                    state = 7;
+                    ungetc(c, input);
+                } else if (c == '<') {
+                    state = 8;
+                    ungetc(c, input);
+                } else if (c == '>') {
+                    state = 9;
+                    ungetc(c, input);
+                }
+                break;
+
+            case 1: {
+                char* word = NULL;
+                ungetc(c, input);
+
+                // čtení slova
+                if (fscanf(input, "%ms", &word) == 1) {
+                    printf("[Identificator, %s]\n", word);
+                }
+
+                free(word);
+                state = 0;
+                break;
+            }
+            case 2: {
+                int num;
+                ungetc(c, input);
+
+                if (fscanf(input, "%d", &num) == 1) {
+                    printf("[Integer, %d]\n", num);
+                }
+                state = 0;
+                break;
+            }
+            case 3: {
+                if (c == '=') printf("[Operator, :=]\n");
+                state = 0;
+                break;
+            }
+            case 4: {
+                printf("[Operator, +]\n");
+                state = 0;
+                break;
+            }
+            case 5: {
+                printf("[Operator, -]\n");
+                state = 0;
+                break;
+            }
+            case 6: {
+                printf("[Operator, *]\n");
+                state = 0;
+                break;
+            }
+            case 7: {
+                printf("[Operator, /]\n");
+                state = 0;
+                break;
+            }
+            case 8: {
+                printf("[Operator, <]\n");
+                state = 0;
+                break;
+            }
+            case 9: {
+                printf("[Operator, >]\n");
+                state = 0;
+                break;
+            }
+        }
+    }
+
+}  // konec funkce readProgram
