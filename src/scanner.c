@@ -71,7 +71,7 @@ void readProgram(FILE* input) {
                 } else if (c == '>') {
                     state = 9;
                     ungetc(c, input);
-                }                
+                }
                 break;
 
             case 1: {
