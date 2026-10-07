@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -24,11 +25,11 @@ void readProgram(FILE* input) {
     /*
     TODO: bude jich víc, ale prozatím, viz. prezentace
     DEFINICE STAVŮ:
-    0   = S
+    -1  = p (komentář)
+    0   = s
     1   = f1 (identifikátory)
     2   = f2 (int)
-    33   = q3 (:)
-    3  = f3 (=) -> :=
+    3   = q3 (:)
     4   = f4 (+)
     5   = f5 (*)
     6   = f6 (<)
@@ -40,42 +41,60 @@ void readProgram(FILE* input) {
     int c;  // aktuální znak
 
     while ((c = fgetc(input)) != EOF) {
-        putchar(c);
-
         switch (state) {
             case 0:
-                if ((c >= 65 && c <= 90) || (c >=97 && c <= 122)) { //ascii hodnoty malých/velkých písmen
+                if (isalpha(c)) {  // mala,velka pismen
                     state = 1;
-                } else if (c >= 48 && c <= 57) { // ascii hodnoty čísel 0-9
+                    ungetc(c, input);     // vrátí znak zpět do bufferu a posune
+                                          // ukazatel zpět
+                } else if (isdigit(c)) {  // cisla
                     state = 2;
-                } else if (c == ':') { // možná :=
-                    state = 33;
+                    ungetc(c, input);
+                } else if (c == ':') {
+                    state = 3;
                 } else if (c == '=') {
-
                 } else if (c == '+') {
-                    state = 4;
+                    // state = 4;
                 } else if (c == '*') {
-                    state = 5;
+                    // state = 5;
                 } else if (c == '<') {
-                    state = 6;
+                    // state = 6;
                 }
                 break;
-            case 1:
-                
-                while (c != ' ') {
-                    if (c == EOF) {
-                        printf("end of file..."); 
-                        exit(1);
-                    }
 
-                    c = fgetc(input);
+            case 1: {
+                char* word = NULL;
+                ungetc(c, input);
+
+                // čtení slova
+                if (fscanf(input, "%ms", &word) == 1) {
+                    printf("[Identificator, %s]\n", word);
                 }
 
-
+                free(word);
+                state = 0;
                 break;
+            }
+
+            case 2: {
+                int num;
+                ungetc(c, input);
+
+                if (fscanf(input, "%d", &num) == 1) {
+                    printf("[Integer, %d]\n", num);
+                }
+
+                state = 0;
+                break;
+            }
+
+            case 3: {
+                if (c == '=') printf("[Operator, :=]\n");
+
+                state = 0;
+                break;
+            }
         }
-
-        
     }
 
 }  // konec funkce readProgram
