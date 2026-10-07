@@ -34,7 +34,8 @@ void readProgram(FILE* input) {
     5   = f5 (-)
     6   = f6 (*)
     7   = f7 (/)
-    8   = f8 (>) -> <>
+    8   = f8 (<)
+    9   = f9 (>)
     */
 
     int state = 0;
@@ -64,7 +65,13 @@ void readProgram(FILE* input) {
                 } else if (c == '/') {
                     state = 7;
                     ungetc(c, input);
-                }
+                } else if (c == '<') {
+                    state = 8;
+                    ungetc(c, input);
+                } else if (c == '>') {
+                    state = 9;
+                    ungetc(c, input);
+                }                
                 break;
 
             case 1: {
@@ -112,6 +119,16 @@ void readProgram(FILE* input) {
             }
             case 7: {
                 printf("[Operator, /]\n");
+                state = 0;
+                break;
+            }
+            case 8: {
+                printf("[Operator, <]\n");
+                state = 0;
+                break;
+            }
+            case 9: {
+                printf("[Operator, >]\n");
                 state = 0;
                 break;
             }
