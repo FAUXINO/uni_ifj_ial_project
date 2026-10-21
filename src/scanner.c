@@ -82,8 +82,8 @@ void readProgram(FILE* input) {
     int c;  // aktuální znak
 
     bool isStartOfNewLine = true;
-    TStack stack;
-    InitStack(&stack);
+    TStack s;
+    InitStack(&s);
 
 
     while ((c = fgetc(input)) != EOF) {
@@ -187,10 +187,17 @@ void readProgram(FILE* input) {
             }
             case 10: {
                 int count = 1;isStartOfNewLine = false;
-                while ((c = fgetc(input)) != EOF && c == ' ') { count++; //počítá počet mezer před prvním slovem v řádku
-                printf("%d\n", count);
-                
+                while ((c = fgetc(input)) != EOF && c == ' ') count++; //počítá počet mezer před prvním slovem v řádku
+
                 //stack řešení: 
+                if (count > 0 && (IsEmpty(&s) || count > Top(&s).x)) {
+                    printf("Větší: %d\n", count);
+                    TData data;
+                    data.x=count;
+                    Push(&s, data);
+                } else if (!IsEmpty(&s) && count < Top(&s).x) {
+                    printf("Menší: %d\n", count);
+                }
 
                 
                 ungetc(c, input);
