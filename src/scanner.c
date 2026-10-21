@@ -5,7 +5,7 @@
 void readProgram(FILE* input);
 
 enum TType {
-    //keywords
+    // keywords
     TOKEN_DEF,
     TOKEN_DO,
     TOKEN_ELSE,
@@ -61,8 +61,11 @@ int main(int argc, char* argv[]) {
     } else if (argc == 2) {
         input = fopen(argv[1], "r");
         if (input == NULL) {
-            fprintf(stderr, "chyba při otevírání souboru");
+            fprintf(stderr, "Chyba při otevírání souboru\n");
         }
+    } else {
+        fprintf(stderr, "Problém s argumenty!\n");
+        exit(1);
     }
 
     readProgram(input);
@@ -71,22 +74,6 @@ int main(int argc, char* argv[]) {
 }  // konec funkce main
 
 void readProgram(FILE* input) {
-    /*
-    TODO: bude jich víc, ale prozatím, viz. prezentace
-    DEFINICE STAVŮ:
-    -1  = p (komentář)
-    0   = s
-    1   = f1 (identifikátory)
-    2   = f2 (int)
-    3   = q3 (:)
-    4   = f4 (+)
-    5   = f5 (-)
-    6   = f6 (*)
-    7   = f7 (/)
-    8   = f8 (<)
-    9   = f9 (>)
-    */
-
     int state = 0;
     int c;  // aktuální znak
 
