@@ -1,7 +1,10 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
+
 #include "zasobnik.h"
+
 
 void readProgram(FILE* input);
 
@@ -23,7 +26,6 @@ enum TType {
     TOKEN_STRING,
     TOKEN_UNIT,
     TOKEN_IDENTIFIER,
-    TOKEN_MAIN,
     // cisla
     TOKEN_INT_LITERAL,
     TOKEN_DOUBLE_LITERAL,
@@ -35,6 +37,7 @@ enum TType {
     TOKEN_DIV,
     TOKEN_LSSR,
     TOKEN_LSSREQL,
+    TOKEN_MAIN,
     TOKEN_GRTR,
     TOKEN_GRTREQL,
     TOKEN_EQL,
@@ -78,6 +81,11 @@ void readProgram(FILE* input) {
     int state = 0;
     int c;  // aktuální znak
 
+    bool isStartOfNewLine = true;
+    TStack stack;
+    InitStack(&stack);
+
+
     while ((c = fgetc(input)) != EOF) {
         switch (state) {
             case 0:
@@ -108,6 +116,14 @@ void readProgram(FILE* input) {
                 } else if (c == '>') {
                     state = 9;
                     ungetc(c, input);
+                } else if ((c == ' ' && isStartOfNewLine)) {
+                    state = 10;
+                    ungetc(c, input);
+                    isStartOfNewLine = false;
+                } else if (c == '\n') {
+                    isStartOfNewLine = true;
+                    printf("isStartOfNewLine = %d\n",isStartOfNewLine);
+                    state = 0;
                 }
                 break;
 
@@ -166,6 +182,18 @@ void readProgram(FILE* input) {
             }
             case 9: {
                 printf("[Operator, >]\n");
+                state = 0;
+                break;
+            }
+            case 10: {
+                int count = 1;isStartOfNewLine = false;
+                while ((c = fgetc(input)) != EOF && c == ' ') { count++; //počítá počet mezer před prvním slovem v řádku
+                printf("%d\n", count);
+                
+                //stack řešení: 
+
+                
+                ungetc(c, input);
                 state = 0;
                 break;
             }
