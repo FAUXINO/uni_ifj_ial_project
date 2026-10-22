@@ -45,7 +45,6 @@ void readProgram(FILE* input) {
     InitTokenArray(&tokenArray);
 
     while ((c = fgetc(input)) != EOF) {
-
         switch (state) {
             case 0:
                 if (isalpha(c)) {  // mala,velka pismen
@@ -84,6 +83,17 @@ void readProgram(FILE* input) {
                 }
                 break;
             case 1: {
+                // TODO: číst znak po znaku, ty znaky vkládat do
+                // toho bufferu, pokud v tom stavu narazím na
+                // znak který tam nepatří:
+                //   - ukončím slovo
+                //   - porovnám s tabulkou KW
+                //   - vytvořím token
+                //   - vrátím znak který přerušil (unget)
+                //   - stav 0
+                // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
+                // jestli to je identifikátor nebo tak a udělám token na základě
+                // tabulky.
                 char* word = NULL;
                 ungetc(c, input);
 
@@ -100,6 +110,17 @@ void readProgram(FILE* input) {
                 break;
             }
             case 2: {
+                // TODO: číst znak po znaku, ty znaky vkládat do
+                // toho bufferu, pokud v tom stavu narazím na
+                // znak který tam nepatří:
+                //   - ukončím slovo
+                //   - porovnám s tabulkou KW
+                //   - vytvořím token
+                //   - vrátím znak který přerušil (unget)
+                //   - stav 0
+                // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
+                // jestli to je identifikátor nebo tak a udělám token na základě
+                // tabulky.
                 int num;
                 ungetc(c, input);
 
@@ -181,7 +202,8 @@ void readProgram(FILE* input) {
                     }
 
                     if (Top(&stack).x != count) {
-                        fprintf(stderr, "Chyba v odsazení");
+                        fprintf(stderr, "Chyba v odsazení\n");
+                        exit(1);
                     }
                 }
 
@@ -189,36 +211,6 @@ void readProgram(FILE* input) {
                 ungetc(c, input);
                 state = 0;
                 break;
-            }
-
-            case 11: {
-                if (tokenArray.size == 0) {
-                    Token token;
-                    token.type = TOKEN_NEWLINE;
-                    AddToken(&tokenArray, token);
-                } else if (GetToken(&tokenArray, tokenArray.size - 1).type !=
-                           TOKEN_NEWLINE) {
-                    Token token;
-                    token.type = TOKEN_NEWLINE;
-                    AddToken(&tokenArray, token);
-                }
-
-                isStartOfNewLine = false;
-                state = 0;
-                break;
-            }
-            case 12: {
-                if (tokenArray.size == 0) {
-                    Token token;
-                    token.type = TOKEN_NEWLINE;
-                    AddToken(&tokenArray, token);
-                } else if (GetToken(&tokenArray, tokenArray.size - 1).type !=
-                           TOKEN_NEWLINE) {
-                    Token token;
-                    token.type = TOKEN_NEWLINE;
-                    AddToken(&tokenArray, token);
-                }
-                state = 0;
             }
         }
     }
