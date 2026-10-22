@@ -1,11 +1,11 @@
 #include <ctype.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdbool.h>
 
-#include "zasobnik.h"
 #include "token.h"
 #include "token_array.h"
+#include "zasobnik.h"
 
 void readProgram(FILE* input);
 
@@ -30,19 +30,16 @@ int main(int argc, char* argv[]) {
 }  // konec funkce main
 
 void readProgram(FILE* input) {
-    int state = 0;
+    int state = 11;
     int c;  // aktuální znak
 
     bool isStartOfNewLine = true;
-    enum TType ttype = TOKEN_NEWLINE;
-    printf("%d", ttype);
 
     TStack stack;
     InitStack(&stack);
 
-    TokenArray tockenArray;
-    InitTokenArray(&tockenArray);
-
+    TokenArray tokenArray;
+    InitTokenArray(&tokenArray);
 
     while ((c = fgetc(input)) != EOF) {
         switch (state) {
@@ -81,10 +78,10 @@ void readProgram(FILE* input) {
                 } else if (c == '\n') {
                     isStartOfNewLine = true;
                     // if (poslední položka v poli != NEWLINE) {
-                        //ttype = TOKEN_NEWLINE;
-                        //printf("%d\n", ttype);
+                    // ttype = TOKEN_NEWLINE;
+                    // printf("%d\n", ttype);
                     //}
-                    
+
                     state = 0;
                 } else if (c == EOF) {
                     state = 11;
@@ -97,7 +94,11 @@ void readProgram(FILE* input) {
 
                 // čtení slova
                 if (fscanf(input, "%ms", &word) == 1) {
-                    printf("[Identificator, %s]\n", word);
+                    // printf("[Identificator, %s]\n", word);
+                    Token token;
+                    token.type = TOKEN_IDENTIFIER;
+                    token.TokenData.string = word;
+                    AddToken(&tokenArray, token);
                 }
 
                 free(word);
@@ -109,7 +110,10 @@ void readProgram(FILE* input) {
                 ungetc(c, input);
 
                 if (fscanf(input, "%d", &num) == 1) {
-                    printf("[Integer, %d]\n", num);
+                    Token token;
+                    token.type = TOKEN_INT_LITERAL;
+                    token.TokenData.int_lit = num;
+                    AddToken(&tokenArray, token);
                 }
                 state = 0;
                 break;
@@ -150,31 +154,45 @@ void readProgram(FILE* input) {
                 break;
             }
             case 10: {
-                int count = 1;isStartOfNewLine = false;
-                while ((c = fgetc(input)) != EOF && c == ' ') count++; //počítá počet mezer před prvním slovem v řádku
+                int count = 1;
+                isStartOfNewLine = false;
+                while ((c = fgetc(input)) != EOF && c == ' ')
+                    count++;  // počítá počet mezer před prvním slovem v řádku
 
-                //stack řešení: 
+                // stack řešení:
                 if (count >= 0 && (IsEmpty(&stack) || count > Top(&stack).x)) {
                     printf("Větší: %d\n", count);
                     TData data;
-                    data.x=count;
+                    data.x = count;
                     Push(&stack, data);
                 } else if (!IsEmpty(&stack) && count < Top(&stack).x) {
                     printf("Menší: %d\n", count);
                 }
-            case 11: {
-                isStartOfNewLine = true;
+                case 11: {
+                    isStartOfNewLine = false;
                     // if (poslední položka v poli != NEWLINE) {
-                        //ttype = TOKEN_NEWLINE;
-                        //printf("%d\n", ttype);
-                    //}       
-                state = 0;
-            }                
-                ungetc(c, input);
-                state = 0;
-                break;
+                    // ttype = TOKEN_NEWLINE;
+                    // printf("%d\n", ttype);
+                    //}
+
+                    if (tokenArray.size == 0) {
+                        Token token;
+                        token.type = TOKEN_NEWLINE;
+                        AddToken(&tokenArray, token);
+                    } else if (GetToken(&tokenArray, tokenArray.size-1).type != TOKEN_NEWLINE) {
+                        Token token;
+                        token.type = TOKEN_NEWLINE;
+                        AddToken(&tokenArray, token);
+                    }
+
+
+                    state = 0;
+                }
+                    ungetc(c, input);
+                    state = 0;
+                    break;
             }
         }
     }
-
+    PrintTokenArray(&tokenArray);
 }  // konec funkce readProgram
