@@ -37,6 +37,9 @@ void readProgram(FILE* input) {
 
     TStack stack;
     InitStack(&stack);
+    TData tdata;
+    tdata.x = 0;
+    Push(&stack, tdata);
 
     TokenArray tokenArray;
     InitTokenArray(&tokenArray);
@@ -77,12 +80,7 @@ void readProgram(FILE* input) {
                     isStartOfNewLine = false;
                 } else if (c == '\n') {
                     isStartOfNewLine = true;
-                    // if (poslední položka v poli != NEWLINE) {
-                    // ttype = TOKEN_NEWLINE;
-                    // printf("%d\n", ttype);
-                    //}
-
-                    state = 0;
+                    state = 12;
                 } else if (c == EOF) {
                     state = 11;
                 }
@@ -159,38 +157,60 @@ void readProgram(FILE* input) {
                 while ((c = fgetc(input)) != EOF && c == ' ')
                     count++;  // počítá počet mezer před prvním slovem v řádku
 
-                // stack řešení:
                 if (count >= 0 && (IsEmpty(&stack) || count > Top(&stack).x)) {
                     printf("Větší: %d\n", count);
                     TData data;
                     data.x = count;
                     Push(&stack, data);
+
+                    Token token;
+                    token.type = TOKEN_INDENT;
+                    AddToken(&tokenArray, token);
+
                 } else if (!IsEmpty(&stack) && count < Top(&stack).x) {
                     printf("Menší: %d\n", count);
-                }
-                case 11: {
-                    isStartOfNewLine = false;
-                    // if (poslední položka v poli != NEWLINE) {
-                    // ttype = TOKEN_NEWLINE;
-                    // printf("%d\n", ttype);
-                    //}
 
+                    while (Top(&stack).x > count) {
+                        Pop(&stack);
+                        Token token;
+                        token.type = TOKEN_DEDENT;
+                        AddToken(&tokenArray, token);
+                    }
+
+                    if (Top(&stack).x != count) {
+                        fprintf(stderr, "Chyba v odsazení");
+                    }
+                }
+
+                case 11: {
                     if (tokenArray.size == 0) {
                         Token token;
                         token.type = TOKEN_NEWLINE;
                         AddToken(&tokenArray, token);
-                    } else if (GetToken(&tokenArray, tokenArray.size-1).type != TOKEN_NEWLINE) {
+                    } else if (GetToken(&tokenArray, tokenArray.size - 1)
+                                   .type != TOKEN_NEWLINE) {
                         Token token;
                         token.type = TOKEN_NEWLINE;
                         AddToken(&tokenArray, token);
                     }
 
-
-                    state = 0;
-                }
-                    ungetc(c, input);
+                    isStartOfNewLine = false;
                     state = 0;
                     break;
+                }
+                case 12: {
+                    if (tokenArray.size == 0) {
+                        Token token;
+                        token.type = TOKEN_NEWLINE;
+                        AddToken(&tokenArray, token);
+                    } else if (GetToken(&tokenArray, tokenArray.size - 1)
+                                   .type != TOKEN_NEWLINE) {
+                        Token token;
+                        token.type = TOKEN_NEWLINE;
+                        AddToken(&tokenArray, token);
+                    }
+                    state = 0;
+                }
             }
         }
     }
