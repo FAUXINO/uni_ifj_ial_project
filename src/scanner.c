@@ -1,14 +1,13 @@
 #include <ctype.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdbool.h>
 
-#include "zasobnik.h"
 #include "token.h"
+#include "token_array.h"
+#include "zasobnik.h"
 
 void readProgram(FILE* input);
-
-
 
 int main(int argc, char* argv[]) {
     FILE* input = NULL;
@@ -31,16 +30,19 @@ int main(int argc, char* argv[]) {
 }  // konec funkce main
 
 void readProgram(FILE* input) {
-    int state = 0;
+    int state = 10;
     int c;  // aktuální znak
 
     bool isStartOfNewLine = true;
-    enum TType ttype = TOKEN_NEWLINE;
-    printf("%d", ttype);
 
-    TStack s;
-    InitStack(&s);
+    TStack stack;
+    InitStack(&stack);
+    TData tdata;
+    tdata.x = 0;
+    Push(&stack, tdata);
 
+    TokenArray tokenArray;
+    InitTokenArray(&tokenArray);
 
     while ((c = fgetc(input)) != EOF) {
         switch (state) {
@@ -72,42 +74,61 @@ void readProgram(FILE* input) {
                 } else if (c == '>') {
                     state = 9;
                     ungetc(c, input);
-                } else if ((c == ' ' && isStartOfNewLine)) {
-                    state = 10;
-                    ungetc(c, input);
-                    isStartOfNewLine = false;
                 } else if (c == '\n') {
+                    Token token;
+                    token.type = TOKEN_NEWLINE;
+                    AddToken(&tokenArray, token);
                     isStartOfNewLine = true;
-                    // if (poslední položka v poli != NEWLINE) {
-                        //ttype = TOKEN_NEWLINE;
-                        //printf("%d\n", ttype);
-                    //}
-                    
-                    state = 0;
-                } else if (c == EOF) {
-                    state = 11;
+                    state = 10;
                 }
                 break;
-
             case 1: {
+                // TODO: číst znak po znaku, ty znaky vkládat do
+                // toho bufferu, pokud v tom stavu narazím na
+                // znak který tam nepatří:
+                //   - ukončím slovo
+                //   - porovnám s tabulkou KW
+                //   - vytvořím token
+                //   - vrátím znak který přerušil (unget)
+                //   - stav 0
+                // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
+                // jestli to je identifikátor nebo tak a udělám token na základě
+                // tabulky.
                 char* word = NULL;
                 ungetc(c, input);
 
                 // čtení slova
                 if (fscanf(input, "%ms", &word) == 1) {
-                    printf("[Identificator, %s]\n", word);
+                    // printf("[Identificator, %s]\n", word);
+                    Token token;
+                    token.type = TOKEN_IDENTIFIER;
+                    token.TokenData.string = word;
+                    AddToken(&tokenArray, token);
                 }
 
-                free(word);
                 state = 0;
                 break;
             }
             case 2: {
+                // TODO: číst znak po znaku, ty znaky vkládat do
+                // toho bufferu, pokud v tom stavu narazím na
+                // znak který tam nepatří:
+                //   - ukončím slovo
+                //   - porovnám s tabulkou KW
+                //   - vytvořím token
+                //   - vrátím znak který přerušil (unget)
+                //   - stav 0
+                // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
+                // jestli to je identifikátor nebo tak a udělám token na základě
+                // tabulky.
                 int num;
                 ungetc(c, input);
 
                 if (fscanf(input, "%d", &num) == 1) {
-                    printf("[Integer, %d]\n", num);
+                    Token token;
+                    token.type = TOKEN_INT_LITERAL;
+                    token.TokenData.int_lit = num;
+                    AddToken(&tokenArray, token);
                 }
                 state = 0;
                 break;
@@ -148,29 +169,45 @@ void readProgram(FILE* input) {
                 break;
             }
             case 10: {
-                int count = 1;isStartOfNewLine = false;
-                while ((c = fgetc(input)) != EOF && c == ' ') count++; //počítá počet mezer před prvním slovem v řádku
-
-                //stack řešení: 
-                if (count >= 0 && (IsEmpty(&s) || count > Top(&s).x)) {
-                    printf("Větší: %d\n", count);
-                    TData data;
-                    data.x=count;
-                    Push(&s, data);
-                } else if (!IsEmpty(&s) && count < Top(&s).x) {
-                    printf("Menší: %d\n", count);
+                int count = 0;
+                while (c != EOF && c == ' ') {
+                    count++;  // počítá počet mezer před prvním slovem v řádku
+                    c = fgetc(input);
                 }
-            case 11: {
-                isStartOfNewLine = true;
-                    // if (poslední položka v poli != NEWLINE) {
-                        //ttype = TOKEN_NEWLINE;
-                        //printf("%d\n", ttype);
-                    //}
-                    
-                state = 0;
-            }
 
-                
+                if (c == '\n') {
+                    state = 10;
+                    break;
+                }
+
+                if (c == EOF) {
+                    break;
+                }
+
+                if (IsEmpty(&stack) || count > Top(&stack).x) {
+                    TData data;
+                    data.x = count;
+                    Push(&stack, data);
+
+                    Token token;
+                    token.type = TOKEN_INDENT;
+                    AddToken(&tokenArray, token);
+
+                } else if (!IsEmpty(&stack) && count < Top(&stack).x) {
+                    while (Top(&stack).x > count) {
+                        Pop(&stack);
+                        Token token;
+                        token.type = TOKEN_DEDENT;
+                        AddToken(&tokenArray, token);
+                    }
+
+                    if (Top(&stack).x != count) {
+                        fprintf(stderr, "Chyba v odsazení\n");
+                        exit(1);
+                    }
+                }
+
+                isStartOfNewLine = false;
                 ungetc(c, input);
                 state = 0;
                 break;
@@ -178,4 +215,23 @@ void readProgram(FILE* input) {
         }
     }
 
+    Token token;
+    if (!isStartOfNewLine) {
+        token.type = TOKEN_NEWLINE;
+        AddToken(&tokenArray, token);
+    }
+
+    while (Top(&stack).x > 0) {
+        Pop(&stack);
+        token.type = TOKEN_DEDENT;
+        AddToken(&tokenArray, token);
+    }
+
+    token.type = TOKEN_EOF;
+    AddToken(&tokenArray, token);
+
+    Pop(&stack);
+
+    PrintTokenArray(&tokenArray);
+    FreeTokenArray(&tokenArray);
 }  // konec funkce readProgram

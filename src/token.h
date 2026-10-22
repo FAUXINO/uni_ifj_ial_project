@@ -1,3 +1,6 @@
+#ifndef TOKEN_H
+#define TOKEN_H
+
 enum TType {
     // keywords
     TOKEN_DEF,
@@ -56,4 +59,6 @@ typedef union data {
 typedef struct token {
     enum TType type;
     Token_data TokenData;
-} Token;    
+} Token;   
+
+#endif // TOKEN_H
