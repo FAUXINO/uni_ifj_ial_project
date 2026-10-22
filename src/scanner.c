@@ -51,11 +51,22 @@ enum TType {
     TOKEN_SEMICOL,
     TOKEN_DOT,
     // ostatni
-    TOKEN_EOL,
+    TOKEN_NEWLINE,
     TOKEN_INDENT,
     TOKEN_DEDENT,
     TOKEN_EOF
 };
+
+typedef union data {
+    int int_lit;
+    double double_lit;
+    char *string;
+} Token_data;
+
+typedef struct token {
+    enum TType type;
+    Token_data TokenData;
+} Token;    
 
 int main(int argc, char* argv[]) {
     FILE* input = NULL;
@@ -82,6 +93,9 @@ void readProgram(FILE* input) {
     int c;  // aktuální znak
 
     bool isStartOfNewLine = true;
+    enum TType ttype = TOKEN_NEWLINE;
+    printf("%d", ttype);
+
     TStack s;
     InitStack(&s);
 
@@ -122,8 +136,14 @@ void readProgram(FILE* input) {
                     isStartOfNewLine = false;
                 } else if (c == '\n') {
                     isStartOfNewLine = true;
-                    printf("isStartOfNewLine = %d\n",isStartOfNewLine);
+                    // if (poslední položka v poli != NEWLINE) {
+                        //ttype = TOKEN_NEWLINE;
+                        //printf("%d\n", ttype);
+                    //}
+                    
                     state = 0;
+                } else if (c == EOF) {
+                    state = 11;
                 }
                 break;
 
@@ -190,7 +210,7 @@ void readProgram(FILE* input) {
                 while ((c = fgetc(input)) != EOF && c == ' ') count++; //počítá počet mezer před prvním slovem v řádku
 
                 //stack řešení: 
-                if (count > 0 && (IsEmpty(&s) || count > Top(&s).x)) {
+                if (count >= 0 && (IsEmpty(&s) || count > Top(&s).x)) {
                     printf("Větší: %d\n", count);
                     TData data;
                     data.x=count;
@@ -198,6 +218,15 @@ void readProgram(FILE* input) {
                 } else if (!IsEmpty(&s) && count < Top(&s).x) {
                     printf("Menší: %d\n", count);
                 }
+            case 11: {
+                isStartOfNewLine = true;
+                    // if (poslední položka v poli != NEWLINE) {
+                        //ttype = TOKEN_NEWLINE;
+                        //printf("%d\n", ttype);
+                    //}
+                    
+                state = 0;
+            }
 
                 
                 ungetc(c, input);
