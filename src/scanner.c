@@ -45,6 +45,21 @@ void readProgram(FILE* input) {
     InitTokenArray(&tokenArray);
 
     while ((c = fgetc(input)) != EOF) {
+        if (state == 0 && isStartOfNewLine) {
+            int count = 0;
+            while (c == ' ') {
+                count++;
+                c = fgetc(input);
+            }
+
+            if (c == '\n') continue; // prázdný řádek / mezery -skip 
+            if (c == EOF) break;    // konec s mezerami 
+        
+            ungetc(c, input);
+            isStartOfNewLine = false;
+            continue;
+        }
+
         switch (state) {
             case 0:
                 if (isalpha(c)) {  // mala,velka pismen
@@ -74,17 +89,14 @@ void readProgram(FILE* input) {
                 } else if (c == '>') {
                     state = 9;
                     ungetc(c, input);
-                } else if ((c == ' ' && isStartOfNewLine)) {
-                    state = 10;
-                    ungetc(c, input);
-                    isStartOfNewLine = false;
                 } else if (c == '\n') {
+                    
+                    Token token;
+                    token.type = TOKEN_NEWLINE;
+                    AddToken(&tokenArray, token);
                     isStartOfNewLine = true;
                     state = 12;
-                } else if (c == EOF) {
-                    state = 11;
-                }
-                break;
+                } 
 
             case 1: {
                 char* word = NULL;
@@ -99,7 +111,6 @@ void readProgram(FILE* input) {
                     AddToken(&tokenArray, token);
                 }
 
-                free(word);
                 state = 0;
                 break;
             }
