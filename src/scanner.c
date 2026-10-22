@@ -47,7 +47,7 @@ void readProgram(FILE* input) {
     while ((c = fgetc(input)) != EOF) {
         switch (state) {
             case 0:
-                if (isalpha(c)) {  // mala,velka pismen
+                if (isalpha(c) || c == '_') {  // mala,velka pismen a _
                     state = 1;
                     ungetc(c, input);     // vrátí znak zpět do bufferu a posune
                                           // ukazatel zpět
@@ -94,18 +94,62 @@ void readProgram(FILE* input) {
                 // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
                 // jestli to je identifikátor nebo tak a udělám token na základě
                 // tabulky.
-                char* word = NULL;
-                ungetc(c, input);
 
-                // čtení slova
-                if (fscanf(input, "%ms", &word) == 1) {
-                    // printf("[Identificator, %s]\n", word);
-                    Token token;
-                    token.type = TOKEN_IDENTIFIER;
-                    token.TokenData.string = word;
-                    AddToken(&tokenArray, token);
+                int wCapacity = 8;
+                int wSize = 0;
+                char* word;
+
+                word = malloc(wCapacity * sizeof(char));
+
+                if (word == NULL) {
+                    fprintf(stderr, "Chyba při alokaci - word");
+                    exit(1);
                 }
 
+                while (isalpha(c) || isdigit(c) || c == '_') {
+                    if (wSize < wCapacity) {
+                        word[wSize++] = c;
+                    } else {
+                        char* temp =
+                            realloc(word, wCapacity * 2 * sizeof(char));
+                        wCapacity *= 2;
+                        if (temp == NULL) {
+                            fprintf(stderr, "Chyba při alokaci - word");
+                            exit(1);
+                        }
+
+                        word = temp;
+                        word[wSize++] = c;
+                    }
+                    c = fgetc(input);
+                }
+
+                if (wSize < wCapacity) {
+                    word[wSize] = '\0';
+                } else {
+                    char* temp = realloc(word, wCapacity * 2 * sizeof(char));
+                    wCapacity *= 2;
+                    if (temp == NULL) {
+                        fprintf(stderr, "Chyba při alokaci - word");
+                        exit(1);
+                    }
+                    word = temp;
+                    word[wSize] = '\0';
+                }
+
+                if (wSize == 1 && word[0] == '_') {
+                    fprintf(stderr, "Chybný zápis identifikátoru");
+                    exit(1);
+                }
+
+                ungetc(c, input);
+
+                //TODO: podle tabulky vybrat co je to za token type... 
+                Token token;
+                token.type = TOKEN_IDENTIFIER;
+                token.TokenData.string = word;
+
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
@@ -121,15 +165,21 @@ void readProgram(FILE* input) {
                 // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
                 // jestli to je identifikátor nebo tak a udělám token na základě
                 // tabulky.
-                int num;
+                
+                int nCapacity = 8;
+                int nSize = 0;
+                char* num;
+
+                num = malloc(nCapacity * sizeof(char));
+                
+                while (isdigit(c) || c == '_' || c == 'e' || c == 'E' || c == '.' || c == 'd' || c == 'D' || c == '+' || c == '-') {
+                    break;
+                }
+
+
+                
                 ungetc(c, input);
 
-                if (fscanf(input, "%d", &num) == 1) {
-                    Token token;
-                    token.type = TOKEN_INT_LITERAL;
-                    token.TokenData.int_lit = num;
-                    AddToken(&tokenArray, token);
-                }
                 state = 0;
                 break;
             }
