@@ -1,8 +1,14 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
+
+#include "zasobnik.h"
+#include "token.h"
 
 void readProgram(FILE* input);
+
+
 
 int main(int argc, char* argv[]) {
     FILE* input = NULL;
@@ -12,8 +18,11 @@ int main(int argc, char* argv[]) {
     } else if (argc == 2) {
         input = fopen(argv[1], "r");
         if (input == NULL) {
-            fprintf(stderr, "chyba při otevírání souboru");
+            fprintf(stderr, "Chyba při otevírání souboru\n");
         }
+    } else {
+        fprintf(stderr, "Problém s argumenty!\n");
+        exit(1);
     }
 
     readProgram(input);
@@ -22,24 +31,16 @@ int main(int argc, char* argv[]) {
 }  // konec funkce main
 
 void readProgram(FILE* input) {
-    /*
-    TODO: bude jich víc, ale prozatím, viz. prezentace
-    DEFINICE STAVŮ:
-    -1  = p (komentář)
-    0   = s
-    1   = f1 (identifikátory)
-    2   = f2 (int)
-    3   = q3 (:)
-    4   = f4 (+)
-    5   = f5 (-)
-    6   = f6 (*)
-    7   = f7 (/)
-    8   = f8 (<)
-    9   = f9 (>)
-    */
-
     int state = 0;
     int c;  // aktuální znak
+
+    bool isStartOfNewLine = true;
+    enum TType ttype = TOKEN_NEWLINE;
+    printf("%d", ttype);
+
+    TStack s;
+    InitStack(&s);
+
 
     while ((c = fgetc(input)) != EOF) {
         switch (state) {
@@ -71,6 +72,20 @@ void readProgram(FILE* input) {
                 } else if (c == '>') {
                     state = 9;
                     ungetc(c, input);
+                } else if ((c == ' ' && isStartOfNewLine)) {
+                    state = 10;
+                    ungetc(c, input);
+                    isStartOfNewLine = false;
+                } else if (c == '\n') {
+                    isStartOfNewLine = true;
+                    // if (poslední položka v poli != NEWLINE) {
+                        //ttype = TOKEN_NEWLINE;
+                        //printf("%d\n", ttype);
+                    //}
+                    
+                    state = 0;
+                } else if (c == EOF) {
+                    state = 11;
                 }
                 break;
 
@@ -129,6 +144,34 @@ void readProgram(FILE* input) {
             }
             case 9: {
                 printf("[Operator, >]\n");
+                state = 0;
+                break;
+            }
+            case 10: {
+                int count = 1;isStartOfNewLine = false;
+                while ((c = fgetc(input)) != EOF && c == ' ') count++; //počítá počet mezer před prvním slovem v řádku
+
+                //stack řešení: 
+                if (count >= 0 && (IsEmpty(&s) || count > Top(&s).x)) {
+                    printf("Větší: %d\n", count);
+                    TData data;
+                    data.x=count;
+                    Push(&s, data);
+                } else if (!IsEmpty(&s) && count < Top(&s).x) {
+                    printf("Menší: %d\n", count);
+                }
+            case 11: {
+                isStartOfNewLine = true;
+                    // if (poslední položka v poli != NEWLINE) {
+                        //ttype = TOKEN_NEWLINE;
+                        //printf("%d\n", ttype);
+                    //}
+                    
+                state = 0;
+            }
+
+                
+                ungetc(c, input);
                 state = 0;
                 break;
             }
