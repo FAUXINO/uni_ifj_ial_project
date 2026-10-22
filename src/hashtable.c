@@ -71,3 +71,33 @@ void ht_destroy(HashTable* ht)
 	free(ht->slots);
 	free(ht);
 }
+
+static size_t ht_find_slot(const HashTable* ht, const char* key)
+{
+	size_t index = ht_hash(key) % ht->capacity;
+	while (ht->slots[index].status != HT_SLOT_EMPTY)
+	{
+		if (ht->slots[index].status == HT_SLOT_OCCUPIED &&
+			strcmp(ht->slots[index].key, key) == 0)
+		{
+			return index;
+		}
+		index = (index + 1) % ht->capacity;
+	}
+	return ht->capacity;
+}
+
+bool ht_contains(const HashTable* ht, const char* key)
+{
+	return ht_find_slot(ht, key) != ht->capacity;
+}
+
+void* ht_get(const HashTable* ht, const char* key)
+{
+	size_t index = ht_find_slot(ht, key);
+	if (index == ht->capacity)
+	{
+		return NULL;
+	}
+	return ht->slots[index].data;
+}
