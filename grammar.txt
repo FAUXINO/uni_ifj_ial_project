@@ -35,23 +35,30 @@ identifier = letter, {other_letter} | "_", other_letter, {other_letter};
 function_body = expression , TOKEN_NEWLINE | block;
 
 //podle scanneru
-block = TOKEN_NEWLINE, TOKEN_INDENT, statement, {statement}, TOKEN_DEDENT;
+block = TOKEN_NEWLINE, TOKEN_INDENT, block_statement, {block_statement}, TOKEN_DEDENT;
 
 main = TOKEN_MAIN, [TOKEN_NEWLINE];
 
-delaration_var = ("var" | "val"), identifier, [":", type], "=", expression;
+delaration_var = (TOKEN_VAR | TOKEN_VAL), TOKEN_IDENTIFIER, [TOKEN_COLON, type], TOKEN_ASSIGN, expression;
 
 statement = simple_statement | if_statement | while_statement;
 
-assignment = identifier, "=", expression;
+simple_statement = declaration_var | assignment | return_statement
+                    | expression_statement | function_call;
 
-function_call = identifier, "(", [agruments], ")";
+block_statement = simple_line | if_statement | while_statement;
 
-agruments = expression, {",", expression};
+simple_line = simple_statement, {TOKEN_SEMICOL, simple_statement}, TOKEN_NEWLINE;
 
-return_statement = "return", [expression];
+assignment = TOKEN_IDENTIFIER, TOKEN_ASSIGN, expression;
 
-if_statement = "if", expression, "then", block, ["else", block];
+function_call = TOKEN_IDENTIFIER, TOKEN_LPAREN, [agruments], TOKEN_RPAREN;
+
+agruments = expression, {TOKEN_COMMA, expression}, [TOKEN_COMMA];
+
+return_statement = TOKEN_RETURN, [expression];
+
+if_statement = TOKEN_IF, expression, TOKEN_THEN, block, TOKEN_ELSE, block;
 
 while_statement = "while", expression, "do", block;
 
