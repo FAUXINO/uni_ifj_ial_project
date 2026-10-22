@@ -5,10 +5,9 @@
 
 #include "zasobnik.h"
 #include "token.h"
+#include "token_array.h"
 
 void readProgram(FILE* input);
-
-
 
 int main(int argc, char* argv[]) {
     FILE* input = NULL;
@@ -38,8 +37,11 @@ void readProgram(FILE* input) {
     enum TType ttype = TOKEN_NEWLINE;
     printf("%d", ttype);
 
-    TStack s;
-    InitStack(&s);
+    TStack stack;
+    InitStack(&stack);
+
+    TokenArray tockenArray;
+    InitTokenArray(&tockenArray);
 
 
     while ((c = fgetc(input)) != EOF) {
@@ -152,12 +154,12 @@ void readProgram(FILE* input) {
                 while ((c = fgetc(input)) != EOF && c == ' ') count++; //počítá počet mezer před prvním slovem v řádku
 
                 //stack řešení: 
-                if (count >= 0 && (IsEmpty(&s) || count > Top(&s).x)) {
+                if (count >= 0 && (IsEmpty(&stack) || count > Top(&stack).x)) {
                     printf("Větší: %d\n", count);
                     TData data;
                     data.x=count;
-                    Push(&s, data);
-                } else if (!IsEmpty(&s) && count < Top(&s).x) {
+                    Push(&stack, data);
+                } else if (!IsEmpty(&stack) && count < Top(&stack).x) {
                     printf("Menší: %d\n", count);
                 }
             case 11: {
@@ -165,12 +167,9 @@ void readProgram(FILE* input) {
                     // if (poslední položka v poli != NEWLINE) {
                         //ttype = TOKEN_NEWLINE;
                         //printf("%d\n", ttype);
-                    //}
-                    
+                    //}       
                 state = 0;
-            }
-
-                
+            }                
                 ungetc(c, input);
                 state = 0;
                 break;
