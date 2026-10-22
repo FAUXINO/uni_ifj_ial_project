@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
 }  // konec funkce main
 
 void readProgram(FILE* input) {
-    int state = 11;
+    int state = 10;
     int c;  // aktuální znak
 
     bool isStartOfNewLine = true;
@@ -45,20 +45,6 @@ void readProgram(FILE* input) {
     InitTokenArray(&tokenArray);
 
     while ((c = fgetc(input)) != EOF) {
-        if (state == 0 && isStartOfNewLine) {
-            int count = 0;
-            while (c == ' ') {
-                count++;
-                c = fgetc(input);
-            }
-
-            if (c == '\n') continue; // prázdný řádek / mezery -skip 
-            if (c == EOF) break;    // konec s mezerami 
-        
-            ungetc(c, input);
-            isStartOfNewLine = false;
-            continue;
-        }
 
         switch (state) {
             case 0:
@@ -90,14 +76,13 @@ void readProgram(FILE* input) {
                     state = 9;
                     ungetc(c, input);
                 } else if (c == '\n') {
-                    
                     Token token;
                     token.type = TOKEN_NEWLINE;
                     AddToken(&tokenArray, token);
                     isStartOfNewLine = true;
-                    state = 12;
-                } 
-
+                    state = 10;
+                }
+                break;
             case 1: {
                 char* word = NULL;
                 ungetc(c, input);
@@ -163,13 +148,22 @@ void readProgram(FILE* input) {
                 break;
             }
             case 10: {
-                int count = 1;
-                isStartOfNewLine = false;
-                while ((c = fgetc(input)) != EOF && c == ' ')
+                int count = 0;
+                while (c != EOF && c == ' ') {
                     count++;  // počítá počet mezer před prvním slovem v řádku
+                    c = fgetc(input);
+                }
 
-                if (count >= 0 && (IsEmpty(&stack) || count > Top(&stack).x)) {
-                    printf("Větší: %d\n", count);
+                if (c == '\n') {
+                    state = 10;
+                    break;
+                }
+
+                if (c == EOF) {
+                    break;
+                }
+
+                if (IsEmpty(&stack) || count > Top(&stack).x) {
                     TData data;
                     data.x = count;
                     Push(&stack, data);
@@ -179,8 +173,6 @@ void readProgram(FILE* input) {
                     AddToken(&tokenArray, token);
 
                 } else if (!IsEmpty(&stack) && count < Top(&stack).x) {
-                    printf("Menší: %d\n", count);
-
                     while (Top(&stack).x > count) {
                         Pop(&stack);
                         Token token;
@@ -193,37 +185,61 @@ void readProgram(FILE* input) {
                     }
                 }
 
-                case 11: {
-                    if (tokenArray.size == 0) {
-                        Token token;
-                        token.type = TOKEN_NEWLINE;
-                        AddToken(&tokenArray, token);
-                    } else if (GetToken(&tokenArray, tokenArray.size - 1)
-                                   .type != TOKEN_NEWLINE) {
-                        Token token;
-                        token.type = TOKEN_NEWLINE;
-                        AddToken(&tokenArray, token);
-                    }
+                isStartOfNewLine = false;
+                ungetc(c, input);
+                state = 0;
+                break;
+            }
 
-                    isStartOfNewLine = false;
-                    state = 0;
-                    break;
+            case 11: {
+                if (tokenArray.size == 0) {
+                    Token token;
+                    token.type = TOKEN_NEWLINE;
+                    AddToken(&tokenArray, token);
+                } else if (GetToken(&tokenArray, tokenArray.size - 1).type !=
+                           TOKEN_NEWLINE) {
+                    Token token;
+                    token.type = TOKEN_NEWLINE;
+                    AddToken(&tokenArray, token);
                 }
-                case 12: {
-                    if (tokenArray.size == 0) {
-                        Token token;
-                        token.type = TOKEN_NEWLINE;
-                        AddToken(&tokenArray, token);
-                    } else if (GetToken(&tokenArray, tokenArray.size - 1)
-                                   .type != TOKEN_NEWLINE) {
-                        Token token;
-                        token.type = TOKEN_NEWLINE;
-                        AddToken(&tokenArray, token);
-                    }
-                    state = 0;
+
+                isStartOfNewLine = false;
+                state = 0;
+                break;
+            }
+            case 12: {
+                if (tokenArray.size == 0) {
+                    Token token;
+                    token.type = TOKEN_NEWLINE;
+                    AddToken(&tokenArray, token);
+                } else if (GetToken(&tokenArray, tokenArray.size - 1).type !=
+                           TOKEN_NEWLINE) {
+                    Token token;
+                    token.type = TOKEN_NEWLINE;
+                    AddToken(&tokenArray, token);
                 }
+                state = 0;
             }
         }
     }
+
+    Token token;
+    if (!isStartOfNewLine) {
+        token.type = TOKEN_NEWLINE;
+        AddToken(&tokenArray, token);
+    }
+
+    while (Top(&stack).x > 0) {
+        Pop(&stack);
+        token.type = TOKEN_DEDENT;
+        AddToken(&tokenArray, token);
+    }
+
+    token.type = TOKEN_EOF;
+    AddToken(&tokenArray, token);
+
+    Pop(&stack);
+
     PrintTokenArray(&tokenArray);
+    FreeTokenArray(&tokenArray);
 }  // konec funkce readProgram
