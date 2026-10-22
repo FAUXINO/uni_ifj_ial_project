@@ -4,69 +4,11 @@
 #include <stdbool.h>
 
 #include "zasobnik.h"
-
+#include "token.h"
 
 void readProgram(FILE* input);
 
-enum TType {
-    // keywords
-    TOKEN_DEF,
-    TOKEN_DO,
-    TOKEN_ELSE,
-    TOKEN_IF,
-    TOKEN_IMPORT,
-    TOKEN_RETURN,
-    TOKEN_THEN,
-    TOKEN_VAL,
-    TOKEN_VAR,
-    TOKEN_WHILE,
-    // keywords - typy
-    TOKEN_INT,
-    TOKEN_DOUBLE,
-    TOKEN_STRING,
-    TOKEN_UNIT,
-    TOKEN_IDENTIFIER,
-    // cisla
-    TOKEN_INT_LITERAL,
-    TOKEN_DOUBLE_LITERAL,
-    TOKEN_STRING_LITERAL,
-    // operatory
-    TOKEN_PLUS,
-    TOKEN_MINUS,
-    TOKEN_MUL,
-    TOKEN_DIV,
-    TOKEN_LSSR,
-    TOKEN_LSSREQL,
-    TOKEN_MAIN,
-    TOKEN_GRTR,
-    TOKEN_GRTREQL,
-    TOKEN_EQL,
-    TOKEN_NEQL,
-    // neoperatory
-    TOKEN_ASSIGN,
-    TOKEN_LPAREN,
-    TOKEN_RPAREN,
-    TOKEN_COMMA,
-    TOKEN_COLON,
-    TOKEN_SEMICOL,
-    TOKEN_DOT,
-    // ostatni
-    TOKEN_NEWLINE,
-    TOKEN_INDENT,
-    TOKEN_DEDENT,
-    TOKEN_EOF
-};
 
-typedef union data {
-    int int_lit;
-    double double_lit;
-    char *string;
-} Token_data;
-
-typedef struct token {
-    enum TType type;
-    Token_data TokenData;
-} Token;    
 
 int main(int argc, char* argv[]) {
     FILE* input = NULL;
