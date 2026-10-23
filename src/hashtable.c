@@ -18,8 +18,10 @@ static size_t ht_hash(const char* key)
 	size_t hash = 5381;
 	int c;
 
-	while ((c = *key++)) hash = ((hash << 5) + hash) + c;
-
+	while ((c = *key++))
+	{
+		hash = ((hash << 5) + hash) + c;
+	}
 	return hash;
 }
 
@@ -100,4 +102,45 @@ void* ht_get(const HashTable* ht, const char* key)
 		return NULL;
 	}
 	return ht->slots[index].data;
+}
+
+static char* ht_copy_key(const char* key)
+{
+	size_t len = strlen(key);
+	char* copy = malloc(len + 1);
+	if (copy == NULL)
+	{
+		return NULL;
+	}
+	strcpy(copy, key);
+	return copy;
+}
+
+static bool ht_resize(HashTable* ht)
+{
+	size_t new_capacity = ht_prime_capacity(ht->capacity + 1);
+	HTSlot* new_slots = calloc(new_capacity, sizeof(HTSlot));
+	if (new_slots == NULL)
+	{
+		return false;
+	}
+	for (size_t i = 0; i < ht->capacity; i++)
+	{
+		if (ht->slots[i].status == HT_SLOT_OCCUPIED)
+		{
+			size_t index = ht_hash(ht->slots[i].key) % new_capacity;
+			while (new_slots[index].status == HT_SLOT_OCCUPIED)
+			{
+				index = (index + 1) % new_capacity;
+			}
+			new_slots[index].key = ht->slots[i].key;
+			new_slots[index].data = ht->slots[i].data;
+			new_slots[index].status = HT_SLOT_OCCUPIED;
+		}
+	}
+	free(ht->slots);
+	ht->slots = new_slots;
+	ht->capacity = new_capacity;
+	ht->deleted = 0;
+	return true;
 }
