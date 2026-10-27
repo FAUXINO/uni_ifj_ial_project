@@ -40,7 +40,7 @@ void AddToken(TokenArray* tokenArray, Token token) {
 Token GetToken(TokenArray* tokenArray, size_t n) {
     Token token;
 
-    if ((n >= 0) && (n < tokenArray->size)) {
+    if (n < tokenArray->size) {
         token = tokenArray->token[n];
     } else {
         fprintf(stderr, "Mimo rozsah pole tokenů\n");
@@ -50,7 +50,7 @@ Token GetToken(TokenArray* tokenArray, size_t n) {
 }
 
 void FreeTokenArray(TokenArray* tokenArray) {
-    for (int i = 0; i < tokenArray->size; i++) {
+    for (size_t i = 0; i < tokenArray->size; i++) {
         if (tokenArray->token[i].type == TOKEN_IDENTIFIER ||
             tokenArray->token[i].type == TOKEN_STRING_LITERAL) {
             free(tokenArray->token[i].TokenData.string);
@@ -64,34 +64,34 @@ void FreeTokenArray(TokenArray* tokenArray) {
 }
 
 void PrintTokenArray(TokenArray* tokenArray) {
-    for (int i = 0; i < tokenArray->size; i++) {
-        switch (tokenArray->token->type) {
+    for (size_t i = 0; i < tokenArray->size; i++) {
+        switch (tokenArray->token[i].type) {
             case TOKEN_INT_LITERAL: {
-                printf("%d - %s - %d\n", i,
+                printf("%ld - %s - %d\n", i,
                        TokenTypeToString(tokenArray->token[i].type),
-                       tokenArray->token->TokenData.int_lit);
+                       tokenArray->token[i].TokenData.int_lit);
                 break;
             }
             case TOKEN_DOUBLE_LITERAL: {
-                printf("%d - %s - %f\n", i,
+                printf("%ld - %s - %f\n", i,
                        TokenTypeToString(tokenArray->token[i].type),
-                       tokenArray->token->TokenData.double_lit);
+                       tokenArray->token[i].TokenData.double_lit);
                 break;
             }
             case TOKEN_STRING_LITERAL: {
-                printf("%d - %s - %s\n", i,
+                printf("%ld - %s - %s\n", i,
                        TokenTypeToString(tokenArray->token[i].type),
-                       tokenArray->token->TokenData.string);
+                       tokenArray->token[i].TokenData.string);
                 break;
             }
             case TOKEN_IDENTIFIER: {
-                printf("%d - %s - %s\n", i,
+                printf("%ld - %s - %s\n", i,
                        TokenTypeToString(tokenArray->token[i].type),
-                       tokenArray->token->TokenData.string);
+                       tokenArray->token[i].TokenData.string);
                 break;
             }
             default: {
-                printf("%d - %s\n", i,
+                printf("%ld - %s\n", i,
                        TokenTypeToString(tokenArray->token[i].type));
                 break;
             }
