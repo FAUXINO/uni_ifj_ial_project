@@ -18,4 +18,24 @@ pravidla zapsaná v BNF:
 16. parameter_rest → ε
 17. parameter_after_comma → parameter parameter_rest
 18. parameter_after_comma → ε
-19.
+19. parameter → IDENTIFIER COLON type
+20. type → INT
+21. type → DOUBLE
+22. type → STRING
+23. type → UNIT
+24. function_body → expression NEWLINE
+25. function_body → block
+26. block → NEWLINE INDENT block_statement block_statement_rest DEDENT
+27. block_statement_rest → block_statement block_statement_rest
+28. block_statement_rest → ε
+29. block_statement → simple_line
+30. block_statement → if_statement
+31. block_statement → while_statement
+32. simple_line → simple_statement simple_statement_rest NEWLINE
+33. simple_statement_rest → SEMICOL simple_statement simple_statement_rest
+34. simple_statement_rest → ε
+35. declaration_var → var_kind IDENTIFIER type_opt ASSIGN expression
+36. var_kind → VAR
+37. var_kind → VAL
+38. type_opt → COLON type
+39. type_opt → ε
