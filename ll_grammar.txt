@@ -1,0 +1,15 @@
+pravidla zapsaná v BNF:
+
+1. prolog → IMPORT IDENTIFIER DOT MUL
+2. program → prolog NEWLINE function_rest EOF
+3. function_rest → function function_rest
+4. function_rest → ε
+5. function → main_opt DEF IDENTIFIER LPAREN parameters RPAREN return_type_opt ASSIGN function_body
+6. main_opt → main
+7. main_opt → ε
+8. return_type_opt → COLON type
+9. return_type_opt → ε
+10. main → MAIN newline_opt
+11. newline_opt → NEWLINE
+12. newline_opt → ε
+13. 
