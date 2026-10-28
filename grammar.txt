@@ -37,7 +37,7 @@ simple_line = simple_statement, {TOKEN_SEMICOL, simple_statement}, TOKEN_NEWLINE
 assignment = TOKEN_IDENTIFIER, TOKEN_ASSIGN, expression;
 
 //volani funkce a jeji argumenty se budou zpracovavat v precedencni analyze
-//s rozsirenim FUNEXP je volani fce term uvnitr vyrazu(napr. 2 * foo(x))
+//s FUNEXP je volani fce term uvnitr vyrazu(napr. 2 * foo(x))
 //takze ho precedencni analyza musi umet tak jako tak
 //samotne foo(x) je pak jen vyraz expression_statement a v gramatice by byl duplicitni
 
