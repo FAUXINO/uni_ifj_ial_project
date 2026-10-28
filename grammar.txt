@@ -28,7 +28,7 @@ main = TOKEN_MAIN, [TOKEN_NEWLINE];
 delaration_var = (TOKEN_VAR | TOKEN_VAL), TOKEN_IDENTIFIER, [TOKEN_COLON, type], TOKEN_ASSIGN, expression;
 
 simple_statement = declaration_var | assignment | return_statement
-                    | expression_statement | function_call;
+                    | expression_statement;
 
 block_statement = simple_line | if_statement | while_statement;
 
@@ -36,9 +36,10 @@ simple_line = simple_statement, {TOKEN_SEMICOL, simple_statement}, TOKEN_NEWLINE
 
 assignment = TOKEN_IDENTIFIER, TOKEN_ASSIGN, expression;
 
-function_call = TOKEN_IDENTIFIER, TOKEN_LPAREN, [agruments], TOKEN_RPAREN;
-
-agruments = expression, {TOKEN_COMMA, expression}, [TOKEN_COMMA];
+//volani funkce a jeji argumenty se budou zpracovavat v precedencni analyze
+//s rozsirenim FUNEXP je volani fce term uvnitr vyrazu(napr. 2 * foo(x))
+//takze ho precedencni analyza musi umet tak jako tak
+//samotne foo(x) je pak jen vyraz expression_statement a v gramatice by byl duplicitni
 
 return_statement = TOKEN_RETURN, [expression];
 

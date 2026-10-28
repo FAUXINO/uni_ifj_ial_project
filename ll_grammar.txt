@@ -1,4 +1,5 @@
 pravidla zapsaná v BNF:
+pozn. All caps jsou tokeny, rest jsou {}, opt jsou []
 
 1. prolog → IMPORT IDENTIFIER DOT MUL
 2. program → prolog NEWLINE function_rest EOF
@@ -29,7 +30,7 @@ pravidla zapsaná v BNF:
 27. block_statement_rest → block_statement block_statement_rest
 28. block_statement_rest → ε
 29. block_statement → simple_line
-30. block_statement → if_statement
+30. block_statement = if_statement
 31. block_statement → while_statement
 32. simple_line → simple_statement simple_statement_rest NEWLINE
 33. simple_statement_rest → SEMICOL simple_statement simple_statement_rest
@@ -39,3 +40,16 @@ pravidla zapsaná v BNF:
 37. var_kind → VAL
 38. type_opt → COLON type
 39. type_opt → ε
+40. return_statement → RETURN expression_opt
+41. expression_opt → expression
+42. expression_opt → ε
+43. if_statement → IF expression THEN block ELSE block
+44. while_statement → WHILE expression DO block
+45. simple_statement → declaration_var
+46. simple_statement → assignment
+47. simple_statement → return_statement
+48. simple_statement → expression_statement
+49. assignment → IDENTIFIER ASSIGN expression
+50. expression_statement → expression
+// konflikt [simple_statement, IDENTIFIER] mezi 46 a 48 resim pohledem na dalsi token:
+// ASSIGN → 46, jinak → 48 (jedine misto, kam parser kouka o 2 tokeny dopredu) 
