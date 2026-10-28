@@ -12,4 +12,10 @@ pravidla zapsaná v BNF:
 10. main → MAIN newline_opt
 11. newline_opt → NEWLINE
 12. newline_opt → ε
-13. 
+13. parameters → parameter parameter_rest
+14. parameters → ε 
+15. parameter_rest → COMMA parameter_after_comma
+16. parameter_rest → ε
+17. parameter_after_comma → parameter parameter_rest
+18. parameter_after_comma → ε
+19.
