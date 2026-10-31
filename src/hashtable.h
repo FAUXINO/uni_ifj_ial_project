@@ -1,3 +1,6 @@
+#ifndef HASHTABLE_H
+#define HASHTABLE_H
+
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -31,3 +34,5 @@ bool ht_contains(const HashTable* ht, const char* key);
 
 void* ht_get(const HashTable* ht, const char* key);
 void ht_delete(HashTable* ht, const char* key);
+
+#endif
