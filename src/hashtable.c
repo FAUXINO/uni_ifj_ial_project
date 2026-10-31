@@ -188,3 +188,17 @@ bool ht_insert(HashTable* ht, const char* key, void* data)
 	ht->occupied++;
 	return true;
 }
+
+void ht_delete(HashTable* ht, const char* key)
+{
+	size_t index = ht_find_slot(ht, key);
+	if (index == ht->capacity)
+	{
+		return;
+	}
+	free(ht->slots[index].key);
+	ht->slots[index].key = NULL;
+	ht->slots[index].status = HT_SLOT_DELETED;
+	ht->occupied--;
+	ht->deleted++;
+}
