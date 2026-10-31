@@ -144,3 +144,47 @@ static bool ht_resize(HashTable* ht)
 	ht->deleted = 0;
 	return true;
 }
+
+bool ht_insert(HashTable* ht, const char* key, void* data)
+{
+	// hranice 0,75, nasobením obcházíme dělení, abychom se vyhnuli floatům
+	if ((ht->occupied + ht->deleted + 1) * 4 > ht->capacity * 3)
+	{
+		if (!ht_resize(ht))
+		{
+			return false;
+		}
+	}
+	size_t index = ht_hash(key) % ht->capacity;
+	size_t first_deleted = ht->capacity;
+	while (ht->slots[index].status != HT_SLOT_EMPTY)
+	{
+		if (ht->slots[index].status == HT_SLOT_DELETED &&
+			first_deleted == ht->capacity)
+		{
+			first_deleted = index;
+		}
+		else if (ht->slots[index].status == HT_SLOT_OCCUPIED &&
+				 strcmp(ht->slots[index].key, key) == 0)
+		{
+			ht->slots[index].data = data;
+			return true;
+		}
+		index = (index + 1) % ht->capacity;
+	}
+	char* copy = ht_copy_key(key);
+	if (copy == NULL)
+	{
+		return false;
+	}
+	if (first_deleted != ht->capacity)
+	{
+		index = first_deleted;
+		ht->deleted--;
+	}
+	ht->slots[index].data = data;
+	ht->slots[index].key = copy;
+	ht->slots[index].status = HT_SLOT_OCCUPIED;
+	ht->occupied++;
+	return true;
+}
