@@ -1,80 +1,81 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-typedef enum
-{
-	TOKEN_IDENTIFIER,
-	TOKEN_INT,
-	TOKEN_EOF
-} tokenType;
+#include "token.h"
+#include "token_array.h"
 
 typedef struct
 {
-	tokenType type;
-	char *value;
-} token;
-
-typedef struct
-{
-	token *tokens;
-	int count;
-	int currentIndex;
+	TokenArray *tokens;
+	size_t currentIndex;
 } Parser;
 
-token *peek(Parser *parser)
+Token *peek_at(Parser *parser, size_t offset);
+void advance(Parser *parser);
+void syntax_error(Parser *parser, char *message);
+Token *expect(Parser *parser, enum TType expectedType);
+
+
+void advance(Parser *parser)
 {
-	if (parser->currentIndex >= parser->count)
-	{
-		return NULL;
-	}
-	else
-	{
-		return &parser->tokens[parser->currentIndex];
-	}
+	parser->currentIndex++;
 }
 
-token *expect(Parser *parser, tokenType expectedType)
+void syntax_error(Parser *parser, char *message)
 {
-    token *lookahead = peek(parser);
+	fprintf(stderr, "token: %s %s\n", TokenTypeToString(peek_at(parser, 0)->type) , message);
+	exit(2);
+}
 
-    if (lookahead == NULL)
-    {
-        printf("segmentation fault");
-        exit(1);
-    }
-    
-    
+Token *expect(Parser *parser, enum TType expectedType)
+{
+    Token *lookahead = peek_at(parser, 0);
+
     if(lookahead->type == expectedType)
     {
-        parser->currentIndex++;
+        advance(parser);
         return lookahead;
     }
     
-    printf("syntax error");
-    exit(1);
+    syntax_error(parser, "unexpected token");
+	return NULL;
+}
 
+Token *peek_at(Parser *parser, size_t offset)
+{
+	size_t index = parser->currentIndex + offset;
+
+	if (index >= parser->tokens->size)
+	{
+		return &parser->tokens->token[parser->tokens->size-1];
+	}
+	else
+	{
+		return &parser->tokens->token[index];
+	}
 }
 
 
 int main()
 {
-	token myTokens[] = {
-		{TOKEN_IDENTIFIER, "petula"}, {TOKEN_INT, "5"}, {TOKEN_EOF, NULL}};
-
 	Parser parser;
-	parser.tokens = myTokens;
-	parser.count = 3;
+	TokenArray arr;
+	InitTokenArray(&arr);
+	parser.tokens = &arr;
 	parser.currentIndex = 0;
 
-	token *token1 = expect(&parser, TOKEN_IDENTIFIER);
-    printf("Token 1: Type: %d, Value: %s\n", token1->type, token1->value);
+	Token t;
+	t.type = TOKEN_DEF;
+	AddToken(&arr, t);
 
-    token *token2 = expect(&parser, TOKEN_INT);
-    printf("Token 2: Type: %d, Value: %s\n", token2->type, token2->value);
+	t.type = TOKEN_LPAREN;
+	AddToken(&arr,t);
 
-    token *token3 = expect(&parser, TOKEN_EOF);
-    printf("Token 3: Type: %d, Value: %s\n", token3->type, token3->value ? token3->value : "NULL");
+	expect(&parser, TOKEN_DEF);
+	expect(&parser, TOKEN_LPAREN);
 
+	printf("ok\n");
+
+	FreeTokenArray(&arr);
 	return 0;
 }
