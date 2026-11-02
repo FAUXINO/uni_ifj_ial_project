@@ -21,6 +21,7 @@ void program(Parser *parser);
 void function_rest(Parser *parser);
 
 
+
 void advance(Parser *parser)
 {
 	parser->currentIndex++;
@@ -82,7 +83,7 @@ void program(Parser *parser)
 	expect(parser, TOKEN_EOF);
 }
 
-//3,4. function_rest
+//3, 4. function_rest
 void function_rest(Parser *parser)
 {
 	switch(peek_at(parser, 0)->type)
@@ -114,7 +115,7 @@ void function(Parser *parser)
 	function_body(parser);
 }
 
-//6,7. main_opt
+//6, 7. main_opt
 void main_opt(Parser *parser)
 {
 	switch(peek_at(parser, 0)->type)
@@ -129,7 +130,7 @@ void main_opt(Parser *parser)
 	}
 }
 
-//8,9. return_type_opt
+//8, 9. return_type_opt
 void return_type_opt(Parser *parser)
 {
 	switch(peek_at(parser, 0)->type)
@@ -153,7 +154,7 @@ void main_neterm(Parser *parser)
 	newline_opt(parser);
 }
 
-//11,12. newline_opt
+//11, 12. newline_opt
 void newline_opt(Parser *parser)
 {
 	switch (peek_at(parser, 0)->type)
@@ -168,6 +169,90 @@ void newline_opt(Parser *parser)
 			syntax_error(parser, "unexpected token");
 	}
 }
+
+//13, 14. parameters
+void parameters(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_IDENTIFIER:
+			parameter(parser);
+			parameter_rest(parser);
+			break;
+		case TOKEN_RPAREN:
+			break;
+
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+//15, 16. parameter_rest
+void parameter_rest(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_COMMA:
+			expect(parser, TOKEN_COMMA);
+			parameter_after_comma(parser);
+			break;
+		case TOKEN_RPAREN:
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+		
+	}
+}
+
+//17, 18. parameter_after_comma
+void parameter_after_comma(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_IDENTIFIER:
+			parameter(parser);
+			parameter_rest(parser);
+			break;
+		case TOKEN_RPAREN:
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+//19. parameter
+void parameter(Parser *parser)
+{
+	expect(parser, TOKEN_IDENTIFIER);
+	expect(parser, TOKEN_COLON);
+	type(parser);
+}
+
+//20, 21, 22, 23. type
+void type(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_INT:
+			expect(parser, TOKEN_INT);
+			break;
+		case TOKEN_DOUBLE:
+			expect(parser, TOKEN_DOUBLE);
+			break;
+		case TOKEN_STRING:
+			expect(parser, TOKEN_STRING);
+			break;
+		case TOKEN_UNIT:
+			expect(parser, TOKEN_UNIT);
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+
+
+
 
 
 int main()
