@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
+
 #include "token.h"
 #include "token_array.h"
 
@@ -250,7 +252,126 @@ void type(Parser *parser)
 	}
 }
 
+//24, 25. function_body
+void function_body(Parser *parser)
+{
+	if(peek_at(parser, 0)->type == TOKEN_NEWLINE)
+	{
+		block(parser);
+	}
+	else if(expression_start(peek_at(parser, 0)->type) == true)
+	{
+		expression(parser);
+		expect(parser, TOKEN_NEWLINE);
+	}
+	else
+	{
+		syntax_error(parser, "unexpected token");
+	}
+		
+}
 
+bool expression_start(enum TType type)
+{
+	switch(type)
+	{
+		case TOKEN_IDENTIFIER:
+		case TOKEN_INT_LITERAL:
+		case TOKEN_DOUBLE_LITERAL:
+		case TOKEN_STRING_LITERAL:
+		case TOKEN_LPAREN:
+		case TOKEN_MINUS:
+		case TOKEN_PLUS:
+			return true;
+		default:
+			return false;
+	}
+}
+
+bool expression_end(enum TType type)
+{
+	switch(type)
+	{
+		case TOKEN_NEWLINE:
+		case TOKEN_SEMICOL:
+		case TOKEN_THEN:
+		case TOKEN_DO:
+		case TOKEN_EOF:
+			return true;
+		default:
+			return false;
+	}
+}
+
+//TEMPORARY kvuli precedencni analyze, ktera jeste neni implementovana
+void expression(Parser *parser)
+{
+	while(expression_end(peek_at(parser, 0)->type) == false)
+	{
+		advance(parser);
+	}
+}
+
+//26. block
+void block(Parser *parser)
+{
+	expect(parser, TOKEN_NEWLINE);
+	expect(parser, TOKEN_INDENT);
+	block_statement(parser);
+	block_statement_rest(parser);
+	expect(parser, TOKEN_DEDENT);
+}
+
+//27, 28. block_statement_rest
+void block_statement_rest(Parser *parser)
+{
+	enum TType type = peek_at(parser, 0)->type;
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_DEDENT:
+			break;
+
+		default:
+			if(expression_start(peek_at(parser,0)->type) == true ||
+				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_IF || type == TOKEN_WHILE ||
+				type == TOKEN_RETURN)
+				{
+					block_statement(parser);
+					block_statement_rest(parser);
+				}
+				else
+				{
+					syntax_error(parser, "unexpected token");
+				}
+	}
+}
+
+
+//29, 30, 31. block_statement
+void block_statement(Parser *parser)
+{
+	enum TType type = peek_at(parser, 0)->type;
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_IF:
+			if_statement(parser);
+			break;
+		case TOKEN_WHILE:
+			while_statement(parser);
+			break;
+
+		default:
+			if(expression_start(peek_at(parser,0)->type) == true ||
+				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_RETURN)
+				{
+					simple_line(parser);
+				}
+				else
+				{
+					syntax_error(parser, "unexpected token");
+				}
+	}
+}
 
 
 
