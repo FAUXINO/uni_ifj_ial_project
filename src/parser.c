@@ -1,6 +1,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "token.h"
 #include "token_array.h"
 
@@ -14,6 +15,10 @@ Token *peek_at(Parser *parser, size_t offset);
 void advance(Parser *parser);
 void syntax_error(Parser *parser, char *message);
 Token *expect(Parser *parser, enum TType expectedType);
+void function_rest(Parser *parser);
+void prolog(Parser *parser);
+void program(Parser *parser);
+void function_rest(Parser *parser);
 
 
 void advance(Parser *parser)
@@ -52,6 +57,115 @@ Token *peek_at(Parser *parser, size_t offset)
 	else
 	{
 		return &parser->tokens->token[index];
+	}
+}
+
+//1. prolog
+void prolog(Parser *parser)
+{
+	expect(parser, TOKEN_IMPORT);
+	Token *iden = expect(parser, TOKEN_IDENTIFIER);
+	if(strcmp(iden->TokenData.string, "ifj26") != 0)
+	{
+		syntax_error(parser, "bad import");
+	}
+	expect(parser, TOKEN_DOT);
+	expect(parser, TOKEN_MUL);
+}
+
+//2. program
+void program(Parser *parser)
+{
+	prolog(parser);
+	expect(parser, TOKEN_NEWLINE);
+	function_rest(parser);
+	expect(parser, TOKEN_EOF);
+}
+
+//3,4. function_rest
+void function_rest(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_MAIN:
+		case TOKEN_DEF:
+			function(parser);
+			function_rest(parser);
+			break;
+		case TOKEN_EOF:
+
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+//5. function
+void function(Parser *parser)
+{
+	main_opt(parser);
+	expect(parser, TOKEN_DEF);
+	expect(parser, TOKEN_IDENTIFIER);
+	expect(parser, TOKEN_LPAREN);
+	parameters(parser);
+	expect(parser, TOKEN_RPAREN);
+	return_type_opt(parser);
+	expect(parser, TOKEN_ASSIGN);
+	function_body(parser);
+}
+
+//6,7. main_opt
+void main_opt(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_MAIN:
+			main_neterm(parser); //jedna se o neterminal(main), ktery se vola main_neterm, protoze main je klicove slovo
+			break;
+		case TOKEN_DEF:
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+//8,9. return_type_opt
+void return_type_opt(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_COLON:
+			expect(parser, TOKEN_COLON);
+			type(parser);
+			break;
+		case TOKEN_ASSIGN:
+			break;
+
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+//10. main_neterm
+void main_neterm(Parser *parser)
+{
+	expect(parser, TOKEN_MAIN);
+	newline_opt(parser);
+}
+
+//11,12. newline_opt
+void newline_opt(Parser *parser)
+{
+	switch (peek_at(parser, 0)->type)
+	{
+		case TOKEN_NEWLINE:
+			expect(parser, TOKEN_NEWLINE);
+			break;
+		case TOKEN_DEF:
+			break;
+		
+		default:
+			syntax_error(parser, "unexpected token");
 	}
 }
 
