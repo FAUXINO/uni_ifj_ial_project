@@ -373,8 +373,168 @@ void block_statement(Parser *parser)
 	}
 }
 
+//32. simple_line
+void simple_line(Parser *parser)
+{
+	simple_statement(parser);
+	simple_statement_rest(parser);
+	expect(parser, TOKEN_NEWLINE);
+}
 
+//33, 34. simple_statement_rest
+void simple_statement_rest(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_SEMICOL:
+			expect(parser, TOKEN_SEMICOL);
+			simple_statement(parser);
+			simple_statement_rest(parser);
+			break;
+		case TOKEN_NEWLINE:
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
 
+//35. declaration_var
+void declaration_var(Parser *parser)
+{
+	var_kind(parser);
+	expect(parser, TOKEN_IDENTIFIER);
+	type_opt(parser);
+	expect(parser, TOKEN_ASSIGN);
+	expression(parser);
+}
+
+//36,37. var_kind
+void var_kind(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_VAR:
+			expect(parser, TOKEN_VAR);
+			break;
+		case TOKEN_VAL:
+			expect(parser, TOKEN_VAL);
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+//38, 39. type_opt
+void type_opt(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_COLON:
+			expect(parser, TOKEN_COLON);
+			type(parser);
+			break;
+		case TOKEN_ASSIGN:
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+//40. return_statement
+void return_statement(Parser *parser)
+{
+	expect(parser, TOKEN_RETURN);
+	expression_opt(parser);
+}
+
+//41, 42. expression_opt
+void expression_opt(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_SEMICOL:
+		case TOKEN_NEWLINE:
+			break;
+	
+		default:
+			if(expression_start(peek_at(parser,0)->type) == true)
+				{
+					expression(parser);
+				}
+				else
+				{
+					syntax_error(parser, "unexpected token");
+				}
+	}
+}
+
+//43. if_statement
+void if_statement(Parser *parser)
+{
+	expect(parser, TOKEN_IF);
+	expression(parser);
+	expect(parser, TOKEN_THEN);
+	block(parser);
+	expect(parser, TOKEN_ELSE);
+	block(parser);
+}
+
+//44. while_statement
+void while_statement(Parser *parser)
+{
+	expect(parser, TOKEN_WHILE);
+	expression(parser);
+	expect(parser, TOKEN_DO);
+	block(parser);
+}
+
+//45, 46, 47, 48. simple_statement
+void simple_statement(Parser *parser)
+{
+	switch(peek_at(parser, 0)->type)
+	{
+		case TOKEN_VAR:
+		case TOKEN_VAL:
+			declaration_var(parser);
+			break;
+		case TOKEN_IDENTIFIER:
+			if(peek_at(parser, 1)->type == TOKEN_ASSIGN)
+			{
+				assignment(parser);
+			}
+			else
+			{
+				expression_statement(parser);
+			}
+			break;
+		case TOKEN_RETURN:
+			return_statement(parser);
+			break;
+		default:
+			if(expression_start(peek_at(parser,0)->type) == true)
+			{
+				expression_statement(parser);
+			}
+			else
+			{
+				syntax_error(parser, "unexpected token");
+			}
+	}
+}
+
+//49. assignment
+void assignment(Parser *parser)
+{
+	expect(parser, TOKEN_IDENTIFIER);
+	expect(parser, TOKEN_ASSIGN);
+	expression(parser);
+}
+
+//50. expression_statement
+void expression_statement(Parser *parser)
+{
+	expression(parser);
+}
 
 int main()
 {
