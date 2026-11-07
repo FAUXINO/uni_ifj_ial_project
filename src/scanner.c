@@ -221,27 +221,37 @@ void readProgram(FILE* input) {
                 break;
             }
             case 3: {
-                if (c == '=') printf("[Operator, :=]\n");
+                Token token;
+                token.type = TOKEN_EQL;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 4: {
-                printf("[Operator, +]\n");
+                Token token;
+                token.type = TOKEN_PLUS;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 5: {
-                printf("[Operator, -]\n");
+                Token token;
+                token.type = TOKEN_MINUS;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 6: {
-                printf("[Operator, *]\n");
+                Token token;
+                token.type = TOKEN_MUL;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 7: {
-                printf("[Operator, /]\n");
+                Token token;
+                token.type = TOKEN_DIV;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
