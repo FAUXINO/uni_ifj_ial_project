@@ -3,10 +3,26 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "token.h"
 #include "token_array.h"
 #include "zasobnik.h"
+
+typedef struct {
+    const char* keyword;
+    enum TType type;
+} Keyword;
+
+static const Keyword kwTable[] = {
+    {"def", TOKEN_DEF},       {"do", TOKEN_DO},
+    {"else", TOKEN_ELSE},     {"if", TOKEN_IF},
+    {"import", TOKEN_IMPORT}, {"return", TOKEN_RETURN},
+    {"then", TOKEN_THEN},     {"val", TOKEN_VAL},
+    {"var", TOKEN_VAR},       {"while", TOKEN_WHILE},
+    {"Int", TOKEN_INT},       {"Double", TOKEN_DOUBLE},
+    {"String", TOKEN_STRING}, {"Unit", TOKEN_UNIT},
+};
 
 void readProgram(FILE* input);
 
@@ -56,6 +72,7 @@ void readProgram(FILE* input) {
                     state = 2;
                     ungetc(c, input);
                 } else if (c == '=') {
+                    ungetc(c, input);
                     state = 3;
                 } else if (c == '+') {
                     state = 4;
@@ -145,12 +162,27 @@ void readProgram(FILE* input) {
 
                 ungetc(c, input);
 
-                // TODO: podle tabulky vybrat co je to za token type...
                 Token token;
                 token.type = TOKEN_IDENTIFIER;
-                token.TokenData.string = word;
+
+                bool wasMatched = false;
+
+                for (size_t i = 0; i < sizeof(kwTable) / sizeof(kwTable[0]);
+                     i++) {
+                    if (!strcmp(kwTable[i].keyword, word)) {
+                        token.type = kwTable[i].type;
+
+                        wasMatched = true;
+                        free(word);
+
+                        break;
+                    }
+                }
+
+                if (!wasMatched) token.TokenData.string = word;
 
                 AddToken(&tokenArray, token);
+
                 state = 0;
                 break;
             }
@@ -236,9 +268,8 @@ void readProgram(FILE* input) {
                     ungetc(c, input);
                 }
 
-                output[outSize++] = '\0'; 
+                output[outSize++] = '\0';
                 token.TokenData.string = output;
-;
                 AddToken(&tokenArray, token);
                 state = 0;
                 break;
