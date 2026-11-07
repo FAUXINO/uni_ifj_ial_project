@@ -1,5 +1,6 @@
 #include <ctype.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -144,7 +145,7 @@ void readProgram(FILE* input) {
 
                 ungetc(c, input);
 
-                //TODO: podle tabulky vybrat co je to za token type... 
+                // TODO: podle tabulky vybrat co je to za token type...
                 Token token;
                 token.type = TOKEN_IDENTIFIER;
                 token.TokenData.string = word;
@@ -165,21 +166,57 @@ void readProgram(FILE* input) {
                 // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
                 // jestli to je identifikátor nebo tak a udělám token na základě
                 // tabulky.
-                
-                int nCapacity = 8;
-                int nSize = 0;
+
+                size_t nCapacity = 8;
+                size_t nSize = 0;
                 char* num;
 
                 num = malloc(nCapacity * sizeof(char));
-                
-                while (isdigit(c) || c == '_' || c == 'e' || c == 'E' || c == '.' || c == 'd' || c == 'D' || c == '+' || c == '-') {
-                    break;
+                // while (isdigit(c) || c == '_' || c == 'e' || c == 'E' || c ==
+                // '.' || c == 'd' || c == 'D') {
+                while (isdigit(c)) {
+                    if (nSize < nCapacity) {
+                        num[nSize++] = c;
+                    } else {
+                        num = realloc(num, nCapacity * 2 * sizeof(char));
+                        nCapacity *= 2;
+
+                        if (num == NULL) {
+                            fprintf(stderr, "Chyba při realokaci pole");
+                            exit(1);
+                        } else {
+                            num[nSize++] = c;
+                        }
+                    }
+
+                    c = fgetc(input);
                 }
 
+                if (nSize < nCapacity) {
+                    num[nSize++] = '\0';
+                } else {
+                    num = realloc(num, nCapacity + sizeof(char));
 
-                
+                    if (num == NULL) {
+                        fprintf(stderr, "Chyba při realokaci pole");
+                        exit(1);
+                    }
+
+                    nCapacity += 1;
+                    num[nSize++] = '\0';
+                }
+
+                int number = (int)strtol(num, NULL, 10);
+
+                Token token;
+                token.type = TOKEN_INT_LITERAL;
+                token.TokenData.int_lit = number;
+
+                AddToken(&tokenArray, token);
+
                 ungetc(c, input);
 
+                free(num);
                 state = 0;
                 break;
             }
