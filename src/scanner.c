@@ -256,12 +256,48 @@ void readProgram(FILE* input) {
                 break;
             }
             case 8: {
-                printf("[Operator, <]\n");
+                size_t outCapacity = 3;
+                size_t outSize = 0;
+                char output[outCapacity];
+                Token token;
+
+                output[outSize++] = c;
+
+                c = fgetc(input);
+
+                if (c == '=') {
+                    output[outSize++] = c;
+                    token.type = TOKEN_LSSREQL;
+                } else {
+                    token.type = TOKEN_LSSR;
+                    ungetc(c, input);
+                }
+
+                token.TokenData.string = output;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 9: {
-                printf("[Operator, >]\n");
+                size_t outCapacity = 3;
+                size_t outSize = 0;
+                char output[outCapacity];
+                Token token;
+
+                output[outSize++] = c;
+
+                c = fgetc(input);
+
+                if (c == '=') {
+                    output[outSize++] = c;
+                    token.type = TOKEN_GRTREQL;
+                } else {
+                    token.type = TOKEN_GRTR;
+                    ungetc(c, input);
+                }
+
+                token.TokenData.string = output;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
