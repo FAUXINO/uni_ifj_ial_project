@@ -98,7 +98,30 @@ void readProgram(FILE* input) {
                     AddToken(&tokenArray, token);
                     isStartOfNewLine = true;
                     state = 10;
+                } else if (c == ':') {
+                    Token token;
+                    token.type = TOKEN_COLON;
+                    AddToken(&tokenArray, token);
+                } else if (c == '(') {
+                    Token token;
+                    token.type = TOKEN_LPAREN;
+                    AddToken(&tokenArray, token);
+                } else if (c == ')') {
+                    Token token;
+                    token.type = TOKEN_RPAREN;
+                    AddToken(&tokenArray, token);
+                } else if (c == ',') {
+                    Token token;
+                    token.type = TOKEN_COMMA;
+                    AddToken(&tokenArray, token);
+                } else if (c == ';') {
+                    Token token;
+                    token.type = TOKEN_SEMICOL;
+                    AddToken(&tokenArray, token);
+                } else if (c == '!') {
+                    state = 11;
                 }
+
                 break;
             case 1: {
                 // TODO: číst znak po znaku, ty znaky vkládat do
@@ -391,6 +414,22 @@ void readProgram(FILE* input) {
                 isStartOfNewLine = false;
                 ungetc(c, input);
                 state = 0;
+                break;
+            }
+            case 11: {
+                // TODO: zde jsem skončil - nefunguje
+                Token token;
+
+                c = fgetc(input);
+
+                if (c == '=') {
+                    token.type = TOKEN_NEQL;
+                    AddToken(&tokenArray, token);
+                } else {
+                    fprintf(stderr, "Chybný formát zápisu \"!\"\n");
+                    exit(1);
+                }
+
                 break;
             }
         }
