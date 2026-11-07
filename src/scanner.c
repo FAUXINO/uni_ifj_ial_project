@@ -55,7 +55,7 @@ void readProgram(FILE* input) {
                 } else if (isdigit(c)) {  // cisla
                     state = 2;
                     ungetc(c, input);
-                } else if (c == ':') {
+                } else if (c == '=') {
                     state = 3;
                 } else if (c == '+') {
                     state = 4;
@@ -221,8 +221,24 @@ void readProgram(FILE* input) {
                 break;
             }
             case 3: {
+                size_t outCapacity = 3;
+                size_t outSize = 0;
+                char output[outCapacity];
                 Token token;
-                token.type = TOKEN_EQL;
+
+                c = fgetc(input);
+
+                if (c == '=') {
+                    output[outSize++] = c;
+                    token.type = TOKEN_EQL;
+                } else {
+                    token.type = TOKEN_ASSIGN;
+                    ungetc(c, input);
+                }
+
+                output[outSize++] = '\0'; 
+                token.TokenData.string = output;
+;
                 AddToken(&tokenArray, token);
                 state = 0;
                 break;
@@ -272,7 +288,7 @@ void readProgram(FILE* input) {
                     token.type = TOKEN_LSSR;
                     ungetc(c, input);
                 }
-
+                output[outSize++] = '\0';
                 token.TokenData.string = output;
                 AddToken(&tokenArray, token);
                 state = 0;
@@ -296,6 +312,7 @@ void readProgram(FILE* input) {
                     ungetc(c, input);
                 }
 
+                output[outSize++] = '\0';
                 token.TokenData.string = output;
                 AddToken(&tokenArray, token);
                 state = 0;
