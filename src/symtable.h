@@ -44,5 +44,7 @@ bool st_enter_scope(SymTable* st);
 void st_leave_scope(SymTable* st);
 bool st_add_var(SymTable* st, const char* name, DataType type, bool is_mutable);
 SymVar* st_find_var(SymTable* st, const char* name);
+bool st_add_func(SymTable* st, const char* name, SymFunc* func);
+SymFunc* st_find_func(SymTable* st, const char* name);
 
 #endif
