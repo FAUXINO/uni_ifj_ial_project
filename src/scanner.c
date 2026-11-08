@@ -120,6 +120,14 @@ void readProgram(FILE* input) {
                     AddToken(&tokenArray, token);
                 } else if (c == '!') {
                     state = 11;
+                    ungetc(c, input);
+                } else if (c == ' ') {
+                    state = 0;
+                } else if (c == '\t') {
+                    state = 0;
+                } else { 
+                    fprintf(stderr, "Chybný zápis - toto sem nepatří: %c\n", c);
+                    exit(1);
                 }
 
                 break;
@@ -319,6 +327,7 @@ void readProgram(FILE* input) {
                 break;
             }
             case 7: {
+                //TODO: řádkové komentáře...
                 Token token;
                 token.type = TOKEN_DIV;
                 AddToken(&tokenArray, token);
@@ -424,12 +433,13 @@ void readProgram(FILE* input) {
 
                 if (c == '=') {
                     token.type = TOKEN_NEQL;
-                    AddToken(&tokenArray, token);
                 } else {
                     fprintf(stderr, "Chybný formát zápisu \"!\"\n");
                     exit(1);
                 }
 
+                AddToken(&tokenArray, token);
+                state = 0;
                 break;
             }
         }
