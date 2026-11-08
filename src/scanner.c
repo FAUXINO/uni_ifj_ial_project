@@ -1,11 +1,28 @@
 #include <ctype.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "token.h"
 #include "token_array.h"
 #include "zasobnik.h"
+
+typedef struct {
+    const char* keyword;
+    enum TType type;
+} Keyword;
+
+static const Keyword kwTable[] = {
+    {"def", TOKEN_DEF},       {"do", TOKEN_DO},
+    {"else", TOKEN_ELSE},     {"if", TOKEN_IF},
+    {"import", TOKEN_IMPORT}, {"return", TOKEN_RETURN},
+    {"then", TOKEN_THEN},     {"val", TOKEN_VAL},
+    {"var", TOKEN_VAR},       {"while", TOKEN_WHILE},
+    {"Int", TOKEN_INT},       {"Double", TOKEN_DOUBLE},
+    {"String", TOKEN_STRING}, {"Unit", TOKEN_UNIT},
+};
 
 void readProgram(FILE* input);
 
@@ -47,14 +64,15 @@ void readProgram(FILE* input) {
     while ((c = fgetc(input)) != EOF) {
         switch (state) {
             case 0:
-                if (isalpha(c)) {  // mala,velka pismen
+                if (isalpha(c) || c == '_') {  // mala,velka pismen a _
                     state = 1;
                     ungetc(c, input);     // vrátí znak zpět do bufferu a posune
                                           // ukazatel zpět
                 } else if (isdigit(c)) {  // cisla
                     state = 2;
                     ungetc(c, input);
-                } else if (c == ':') {
+                } else if (c == '=') {
+                    ungetc(c, input);
                     state = 3;
                 } else if (c == '+') {
                     state = 4;
@@ -94,17 +112,76 @@ void readProgram(FILE* input) {
                 // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
                 // jestli to je identifikátor nebo tak a udělám token na základě
                 // tabulky.
-                char* word = NULL;
+
+                int wCapacity = 8;
+                int wSize = 0;
+                char* word;
+
+                word = malloc(wCapacity * sizeof(char));
+
+                if (word == NULL) {
+                    fprintf(stderr, "Chyba při alokaci - word");
+                    exit(1);
+                }
+
+                while (isalpha(c) || isdigit(c) || c == '_') {
+                    if (wSize < wCapacity) {
+                        word[wSize++] = c;
+                    } else {
+                        char* temp =
+                            realloc(word, wCapacity * 2 * sizeof(char));
+                        wCapacity *= 2;
+                        if (temp == NULL) {
+                            fprintf(stderr, "Chyba při alokaci - word");
+                            exit(1);
+                        }
+
+                        word = temp;
+                        word[wSize++] = c;
+                    }
+                    c = fgetc(input);
+                }
+
+                if (wSize < wCapacity) {
+                    word[wSize] = '\0';
+                } else {
+                    char* temp = realloc(word, wCapacity * 2 * sizeof(char));
+                    wCapacity *= 2;
+                    if (temp == NULL) {
+                        fprintf(stderr, "Chyba při alokaci - word");
+                        exit(1);
+                    }
+                    word = temp;
+                    word[wSize] = '\0';
+                }
+
+                if (wSize == 1 && word[0] == '_') {
+                    fprintf(stderr, "Chybný zápis identifikátoru");
+                    exit(1);
+                }
+
                 ungetc(c, input);
 
-                // čtení slova
-                if (fscanf(input, "%ms", &word) == 1) {
-                    // printf("[Identificator, %s]\n", word);
-                    Token token;
-                    token.type = TOKEN_IDENTIFIER;
-                    token.TokenData.string = word;
-                    AddToken(&tokenArray, token);
+                Token token;
+                token.type = TOKEN_IDENTIFIER;
+
+                bool wasMatched = false;
+
+                for (size_t i = 0; i < sizeof(kwTable) / sizeof(kwTable[0]);
+                     i++) {
+                    if (!strcmp(kwTable[i].keyword, word)) {
+                        token.type = kwTable[i].type;
+
+                        wasMatched = true;
+                        free(word);
+
+                        break;
+                    }
                 }
+
+                if (!wasMatched) token.TokenData.string = word;
+
+                AddToken(&tokenArray, token);
 
                 state = 0;
                 break;
@@ -121,50 +198,154 @@ void readProgram(FILE* input) {
                 // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
                 // jestli to je identifikátor nebo tak a udělám token na základě
                 // tabulky.
-                int num;
+
+                size_t nCapacity = 8;
+                size_t nSize = 0;
+                char* num;
+
+                num = malloc(nCapacity * sizeof(char));
+                // while (isdigit(c) || c == '_' || c == 'e' || c == 'E' || c ==
+                // '.' || c == 'd' || c == 'D') {
+                while (isdigit(c)) {
+                    if (nSize < nCapacity) {
+                        num[nSize++] = c;
+                    } else {
+                        num = realloc(num, nCapacity * 2 * sizeof(char));
+                        nCapacity *= 2;
+
+                        if (num == NULL) {
+                            fprintf(stderr, "Chyba při realokaci pole");
+                            exit(1);
+                        } else {
+                            num[nSize++] = c;
+                        }
+                    }
+
+                    c = fgetc(input);
+                }
+
+                if (nSize < nCapacity) {
+                    num[nSize++] = '\0';
+                } else {
+                    num = realloc(num, nCapacity + sizeof(char));
+
+                    if (num == NULL) {
+                        fprintf(stderr, "Chyba při realokaci pole");
+                        exit(1);
+                    }
+
+                    nCapacity += 1;
+                    num[nSize++] = '\0';
+                }
+
+                int number = (int)strtol(num, NULL, 10);
+
+                Token token;
+                token.type = TOKEN_INT_LITERAL;
+                token.TokenData.int_lit = number;
+
+                AddToken(&tokenArray, token);
+
                 ungetc(c, input);
 
-                if (fscanf(input, "%d", &num) == 1) {
-                    Token token;
-                    token.type = TOKEN_INT_LITERAL;
-                    token.TokenData.int_lit = num;
-                    AddToken(&tokenArray, token);
-                }
+                free(num);
                 state = 0;
                 break;
             }
             case 3: {
-                if (c == '=') printf("[Operator, :=]\n");
+                size_t outCapacity = 3;
+                size_t outSize = 0;
+                char output[outCapacity];
+                Token token;
+
+                c = fgetc(input);
+
+                if (c == '=') {
+                    output[outSize++] = c;
+                    token.type = TOKEN_EQL;
+                } else {
+                    token.type = TOKEN_ASSIGN;
+                    ungetc(c, input);
+                }
+
+                output[outSize++] = '\0';
+                token.TokenData.string = output;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 4: {
-                printf("[Operator, +]\n");
+                Token token;
+                token.type = TOKEN_PLUS;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 5: {
-                printf("[Operator, -]\n");
+                Token token;
+                token.type = TOKEN_MINUS;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 6: {
-                printf("[Operator, *]\n");
+                Token token;
+                token.type = TOKEN_MUL;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 7: {
-                printf("[Operator, /]\n");
+                Token token;
+                token.type = TOKEN_DIV;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 8: {
-                printf("[Operator, <]\n");
+                size_t outCapacity = 3;
+                size_t outSize = 0;
+                char output[outCapacity];
+                Token token;
+
+                output[outSize++] = c;
+
+                c = fgetc(input);
+
+                if (c == '=') {
+                    output[outSize++] = c;
+                    token.type = TOKEN_LSSREQL;
+                } else {
+                    token.type = TOKEN_LSSR;
+                    ungetc(c, input);
+                }
+                output[outSize++] = '\0';
+                token.TokenData.string = output;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 9: {
-                printf("[Operator, >]\n");
+                size_t outCapacity = 3;
+                size_t outSize = 0;
+                char output[outCapacity];
+                Token token;
+
+                output[outSize++] = c;
+
+                c = fgetc(input);
+
+                if (c == '=') {
+                    output[outSize++] = c;
+                    token.type = TOKEN_GRTREQL;
+                } else {
+                    token.type = TOKEN_GRTR;
+                    ungetc(c, input);
+                }
+
+                output[outSize++] = '\0';
+                token.TokenData.string = output;
+                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
