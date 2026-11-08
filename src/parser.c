@@ -5,7 +5,7 @@
 #include <stdbool.h>
 
 #include "token.h"
-#include "token_array.h"
+#include "parser.h"
 
 typedef struct
 {
