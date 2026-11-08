@@ -17,11 +17,40 @@ Token *peek_at(Parser *parser, size_t offset);
 void advance(Parser *parser);
 void syntax_error(Parser *parser, char *message);
 Token *expect(Parser *parser, enum TType expectedType);
+bool expression_start(enum TType type);
+bool expression_end(enum TType type);
+void expression(Parser *parser);
+
+
 void function_rest(Parser *parser);
 void prolog(Parser *parser);
 void program(Parser *parser);
-void function_rest(Parser *parser);
-
+void function(Parser *parser);
+void main_opt(Parser *parser);
+void return_type_opt(Parser *parser);
+void main_neterm(Parser *parser);
+void newline_opt(Parser *parser);
+void parameters(Parser *parser);
+void parameter_rest(Parser *parser);
+void parameter_after_comma(Parser *parser);
+void parameter(Parser *parser);
+void type(Parser *parser);
+void function_body(Parser *parser);
+void block(Parser *parser);
+void block_statement(Parser *parser);
+void block_statement_rest(Parser *parser);
+void simple_line(Parser *parser);
+void simple_statement_rest(Parser *parser);
+void declaration_var(Parser *parser);
+void var_kind(Parser *parser);
+void type_opt(Parser *parser);
+void return_statement(Parser *parser);
+void expression_opt(Parser *parser);
+void if_statement(Parser *parser);
+void while_statement(Parser *parser);
+void simple_statement(Parser *parser);
+void assignment(Parser *parser);
+void expression_statement(Parser *parser);
 
 
 void advance(Parser *parser)
