@@ -125,7 +125,7 @@ void readProgram(FILE* input) {
                     state = 0;
                 } else if (c == '\t') {
                     state = 0;
-                } else { 
+                } else {
                     fprintf(stderr, "Chybný zápis - toto sem nepatří: %c\n", c);
                     exit(1);
                 }
@@ -327,10 +327,20 @@ void readProgram(FILE* input) {
                 break;
             }
             case 7: {
-                //TODO: řádkové komentáře...
+                // TODO: řádkové komentáře...
                 Token token;
-                token.type = TOKEN_DIV;
-                AddToken(&tokenArray, token);
+
+                c = fgetc(input);
+
+                if (c == '/') {
+                    while (c != '\n' && c != EOF) c = fgetc(input);
+                    ungetc(c, input);
+                } else {
+                    ungetc(c, input);
+                    token.type = TOKEN_DIV;
+                    AddToken(&tokenArray, token);
+                }
+
                 state = 0;
                 break;
             }
@@ -381,6 +391,9 @@ void readProgram(FILE* input) {
                 state = 0;
                 break;
             }
+            //
+            // stav při znaku '\n'
+            //
             case 10: {
                 int count = 0;
                 while (c != EOF && c == ' ') {
@@ -395,6 +408,22 @@ void readProgram(FILE* input) {
 
                 if (c == EOF) {
                     break;
+                }
+
+                // kontrola komentáře
+
+                bool slash = false;
+
+                if (c == '/') {
+                    c = fgetc(input);
+
+                    if (c == '/') {
+                        while (c != '\n' && c != EOF) c = fgetc(input);
+                        state = 10;
+                        break;
+                    } else {
+                        slash = true;
+                    }
                 }
 
                 if (IsEmpty(&stack) || count > Top(&stack).x) {
@@ -421,7 +450,15 @@ void readProgram(FILE* input) {
                 }
 
                 isStartOfNewLine = false;
+                
+                if (slash) {
+                    Token token; 
+                    token.type = TOKEN_DIV;
+                    AddToken(&tokenArray, token);
+                }
+
                 ungetc(c, input);
+
                 state = 0;
                 break;
             }
