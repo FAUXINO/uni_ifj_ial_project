@@ -6,8 +6,7 @@
 #include "hashtable.h"
 #include "zasobnik.h"
 
-typedef enum
-{
+typedef enum {
 	TYPE_UNKNOWN,
 	TYPE_INT,
 	TYPE_DOUBLE,
@@ -17,14 +16,12 @@ typedef enum
 	TYPE_ANY
 } DataType;
 
-typedef struct
-{
+typedef struct {
 	DataType type;
 	bool is_mutable;
 } SymVar;
 
-typedef struct
-{
+typedef struct {
 	size_t param_count;
 	DataType return_type;
 	DataType* param_types;
@@ -32,8 +29,7 @@ typedef struct
 	bool is_builtin;
 } SymFunc;
 
-typedef struct
-{
+typedef struct {
 	HashTable* functions;
 	TStack scopes;
 } SymTable;
