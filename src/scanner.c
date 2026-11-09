@@ -26,8 +26,10 @@ static const Keyword kwTable[] = {
 
 void readProgram(FILE* input);
 void createNewToken(TokenArray* tokenArray, enum TType type);
-void createNewTokenWithString(TokenArray* tokenArray, enum TType type,
-                              char string[]);
+
+void createNewTokenWithString(TokenArray* tokenArray, char string[]);
+void createNewTokenWithInt(TokenArray* tokenArray, int number);
+void createNewTokenWithDouble(TokenArray* tokenArray, double number);
 
 int main(int argc, char* argv[]) {
     FILE* input = NULL;
@@ -78,14 +80,11 @@ void readProgram(FILE* input) {
                     ungetc(c, input);
                     state = 3;
                 } else if (c == '+') {
-                    state = 4;
-                    ungetc(c, input);
+                    createNewToken(&tokenArray, TOKEN_PLUS);
                 } else if (c == '-') {
-                    state = 5;
-                    ungetc(c, input);
+                    createNewToken(&tokenArray, TOKEN_MINUS);
                 } else if (c == '*') {
-                    state = 6;
-                    ungetc(c, input);
+                    createNewToken(&tokenArray, TOKEN_MUL);
                 } else if (c == '/') {
                     state = 7;
                     ungetc(c, input);
@@ -196,10 +195,7 @@ void readProgram(FILE* input) {
                     }
                 }
 
-                if (!wasMatched) {
-                    createNewTokenWithString(&tokenArray, TOKEN_IDENTIFIER,
-                                             word);
-                }
+                if (!wasMatched) createNewTokenWithString(&tokenArray, word);
 
                 state = 0;
                 break;
@@ -259,11 +255,7 @@ void readProgram(FILE* input) {
 
                 int number = (int)strtol(num, NULL, 10);
 
-                Token token;
-                token.type = TOKEN_INT_LITERAL;
-                token.TokenData.int_lit = number;
-
-                AddToken(&tokenArray, token);
+                createNewTokenWithInt(&tokenArray, number);
 
                 ungetc(c, input);
 
@@ -278,23 +270,9 @@ void readProgram(FILE* input) {
                     createNewToken(&tokenArray, TOKEN_EQL);
                 } else {
                     createNewToken(&tokenArray, TOKEN_ASSIGN);
+                    ungetc(c, input);
                 }
 
-                state = 0;
-                break;
-            }
-            case 4: {
-                createNewToken(&tokenArray, TOKEN_PLUS);
-                state = 0;
-                break;
-            }
-            case 5: {
-                createNewToken(&tokenArray, TOKEN_MINUS);
-                state = 0;
-                break;
-            }
-            case 6: {
-                createNewToken(&tokenArray, TOKEN_MUL);
                 state = 0;
                 break;
             }
@@ -403,7 +381,6 @@ void readProgram(FILE* input) {
                 // kontrola komentáře
                 bool slash = false;
                 bool isOnMoreLines = false;
-
                 if (c == '/') {
                     c = fgetc(input);
 
@@ -531,13 +508,30 @@ void readProgram(FILE* input) {
 void createNewToken(TokenArray* tokenArray, enum TType type) {
     Token token;
     token.type = type;
+    token.TokenData.string = NULL;
     AddToken(tokenArray, token);
 }
 
-void createNewTokenWithString(TokenArray* tokenArray, enum TType type,
-                              char string[]) {
+
+//TODO: předělat, nesmí být pouze typu IDENTIFIER... 
+void createNewTokenWithString(TokenArray* tokenArray, char string[]) {
     Token token;
-    token.type = type;
+    token.type = TOKEN_IDENTIFIER;
     token.TokenData.string = string;
+
+    AddToken(tokenArray, token);
+}
+
+void createNewTokenWithInt(TokenArray* tokenArray, int number) {
+    Token token;
+    token.type = TOKEN_INT_LITERAL;
+    token.TokenData.int_lit = number;
+    AddToken(tokenArray, token);
+}
+
+void createNewTokenWithDouble(TokenArray* tokenArray, double number) {
+    Token token;
+    token.type = TOKEN_DOUBLE_LITERAL;
+    token.TokenData.double_lit = number;
     AddToken(tokenArray, token);
 }
