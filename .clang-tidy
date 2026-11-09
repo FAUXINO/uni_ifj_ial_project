@@ -1,0 +1,20 @@
+Checks: '-*,readability-identifier-naming'
+CheckOptions:
+  # promenne, parametry, polozky struktur: newCapacity
+  - key: readability-identifier-naming.VariableCase
+    value: camelBack
+  - key: readability-identifier-naming.ParameterCase
+    value: camelBack
+  - key: readability-identifier-naming.MemberCase
+    value: camelBack
+  # funkce: ht_create
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  # typy (typedef): HashTable
+  - key: readability-identifier-naming.TypedefCase
+    value: CamelCase
+  # konstanty: HT_SLOT_EMPTY, PRIME_COUNT
+  - key: readability-identifier-naming.EnumConstantCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.MacroDefinitionCase
+    value: UPPER_CASE
