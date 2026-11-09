@@ -7,18 +7,7 @@
 #include "token.h"
 #include "parser.h"
 
-typedef struct
-{
-	TokenArray *tokens;
-	size_t currentIndex;
-} Parser;
-
-Token *peek_at(Parser *parser, size_t offset);
-void advance(Parser *parser);
-void syntax_error(Parser *parser, char *message);
-Token *expect(Parser *parser, enum TType expectedType);
 bool expression_start(enum TType type);
-bool expression_end(enum TType type);
 void expression(Parser *parser);
 
 
