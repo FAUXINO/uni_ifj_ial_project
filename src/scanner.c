@@ -27,7 +27,8 @@ static const Keyword kwTable[] = {
 void readProgram(FILE* input);
 void createNewToken(TokenArray* tokenArray, enum TType type);
 
-void createNewTokenWithString(TokenArray* tokenArray, char string[]);
+void createNewTokenWithString(TokenArray* tokenArray, enum TType type,
+                              char string[]);
 void createNewTokenWithInt(TokenArray* tokenArray, int number);
 void createNewTokenWithDouble(TokenArray* tokenArray, double number);
 
@@ -115,6 +116,9 @@ void readProgram(FILE* input) {
                     state = 0;
                 } else if (c == '\t') {
                     state = 0;
+                } else if (c == '"') {
+                    ungetc(c, input);
+                    state = 4;
                 } else {
                     fprintf(stderr, "Chybný zápis - toto sem nepatří: %c\n", c);
                     exit(1);
@@ -195,7 +199,9 @@ void readProgram(FILE* input) {
                     }
                 }
 
-                if (!wasMatched) createNewTokenWithString(&tokenArray, word);
+                if (!wasMatched)
+                    createNewTokenWithString(&tokenArray, TOKEN_IDENTIFIER,
+                                             word);
 
                 state = 0;
                 break;
@@ -272,6 +278,100 @@ void readProgram(FILE* input) {
                     createNewToken(&tokenArray, TOKEN_ASSIGN);
                     ungetc(c, input);
                 }
+
+                state = 0;
+                break;
+            }
+            case 4: {
+                int wCapacity = 8;
+                int wSize = 0;
+                char* word;
+
+                c = getc(input); // přeskočení počáteční "
+                word = malloc(wCapacity * sizeof(char));
+
+                if (word == NULL) {
+                    fprintf(stderr, "Chyba při alokaci - word");
+                    exit(1);
+                }
+
+                //TODO: víceřádkový string
+
+
+                while (c != '"') {
+                    if (wSize < wCapacity) {
+                        if (c == '\\') {
+                            c = getc(input);
+
+                            switch (c) {
+                                case 'n': {
+                                    word[wSize++] = '\n';
+                                    break;
+                                }
+                                case 't': {
+                                    word[wSize++] = '\t';
+                                    break;
+                                }
+                                case 'r': {
+                                    word[wSize++] = '\r';
+                                    break;
+                                }
+                                case '"': {
+                                    word[wSize++] = '\"';
+                                    break;
+                                }
+                                case '\\': {
+                                    word[wSize++] = '\\';
+                                    break;
+                                }
+                                default: {
+                                    fprintf(stderr,
+                                            "Chyba při zápisu stringu\n");
+                                    free(word);
+                                    exit(1);
+                                }
+                            }
+                        } else if (c == '\n') {
+                            fprintf(stderr, "Chyba při zápisu stringu\n");
+                            free(word);
+                            exit(1);
+                        } else if (c == EOF) {
+                            fprintf(stderr, "Chyba při zápisu stringu\n");
+                            free(word);
+                            exit(1);
+                        } else {
+                            word[wSize++] = c;
+                        }
+
+                    } else {
+                        word = realloc(word, wCapacity * 2 * sizeof(char));
+                        wCapacity *= 2;
+
+                        if (word == NULL) {
+                            fprintf(stderr,
+                                    "Chyba při realokaci - word - řetězce");
+                            exit(1);
+                        } else {
+                            ungetc(c, input);
+                        }
+                    }
+                    c = getc(input);
+                }
+
+                if (wSize < wCapacity) {
+                    word[wSize++] = '\0';
+                } else {
+                    word = realloc(word, wCapacity * 2 * sizeof(char));
+                    wCapacity *= 2;
+                    if (word == NULL) {
+                        fprintf(stderr, "Chyba při realokaci - word - řetězce");
+                        exit(1);
+                    } else {
+                        word[wSize++] = '\0';
+                    }
+                }
+
+                createNewTokenWithString(&tokenArray, TOKEN_STRING_LITERAL, word);
 
                 state = 0;
                 break;
@@ -512,11 +612,10 @@ void createNewToken(TokenArray* tokenArray, enum TType type) {
     AddToken(tokenArray, token);
 }
 
-
-//TODO: předělat, nesmí být pouze typu IDENTIFIER... 
-void createNewTokenWithString(TokenArray* tokenArray, char string[]) {
+void createNewTokenWithString(TokenArray* tokenArray, enum TType type,
+                              char string[]) {
     Token token;
-    token.type = TOKEN_IDENTIFIER;
+    token.type = type;
     token.TokenData.string = string;
 
     AddToken(tokenArray, token);
