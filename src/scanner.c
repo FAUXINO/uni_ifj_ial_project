@@ -327,14 +327,59 @@ void readProgram(FILE* input) {
                 break;
             }
             case 7: {
-                // TODO: řádkové komentáře...
                 Token token;
+                bool isOnMoreLines = false;
 
                 c = fgetc(input);
 
                 if (c == '/') {
                     while (c != '\n' && c != EOF) c = fgetc(input);
                     ungetc(c, input);
+
+                } else if (c == '*') {
+                    int counter = 1;
+
+                    while (counter != 0) {
+                        c = fgetc(input);
+                        if (c == EOF) break;
+
+                        if (c == '/') {
+                            c = fgetc(input);
+                            if (c == '*') {
+                                counter++;
+                            } else {
+                                ungetc(c, input);
+                            }
+                        } else if (c == '*') {
+                            c = fgetc(input);
+                            if (c == '/') {
+                                counter--;
+                            } else {
+                                ungetc(c, input);
+                            }
+                        } else if (c == '\n') {
+                            isOnMoreLines = true;
+                        }
+                    }
+
+                    if (counter > 0) {
+                        fprintf(stderr, "Neukončený komentář\n");
+                        exit(1);
+                    }
+
+                    if (isOnMoreLines) {
+                        do {
+                            c = fgetc(input);
+                        } while (c == ' ' || c == '\t');
+
+                        if (c != '\n' && c != EOF) {
+                            fprintf(stderr,
+                                    "Za víceřádkovým komentářem je kód!\n");
+                            exit(1);
+                        }
+                        ungetc(c, input);
+                    }
+
                 } else {
                     ungetc(c, input);
                     token.type = TOKEN_DIV;
@@ -397,7 +442,7 @@ void readProgram(FILE* input) {
             case 10: {
                 int count = 0;
                 while (c != EOF && c == ' ') {
-                    count++;  // počítá počet mezer před prvním slovem v řádku
+                    count++;
                     c = fgetc(input);
                 }
 
@@ -411,8 +456,8 @@ void readProgram(FILE* input) {
                 }
 
                 // kontrola komentáře
-
                 bool slash = false;
+                bool isOnMoreLines = false;
 
                 if (c == '/') {
                     c = fgetc(input);
@@ -421,6 +466,59 @@ void readProgram(FILE* input) {
                         while (c != '\n' && c != EOF) c = fgetc(input);
                         state = 10;
                         break;
+
+                    } else if (c == '*') {
+                        int counter = 1;
+
+                        while (counter != 0) {
+                            c = fgetc(input);
+                            if (c == EOF) break;
+
+                            if (c == '/') {
+                                c = fgetc(input);
+                                if (c == '*') {
+                                    counter++;
+                                } else {
+                                    ungetc(c, input);
+                                }
+                            } else if (c == '*') {
+                                c = fgetc(input);
+                                if (c == '/') {
+                                    counter--;
+                                } else {
+                                    ungetc(c, input);
+                                }
+                            } else if (c == '\n') {
+                                isOnMoreLines = true;
+                            }
+                        }
+
+                        if (counter > 0) {
+                            fprintf(stderr, "Neukončený komentář\n");
+                            exit(1);
+                        }
+
+                        do {
+                            c = fgetc(input);
+                        } while (c == ' ' || c == '\t');
+
+                        if (isOnMoreLines) {
+                            if (c != '\n' && c != EOF) {
+                                fprintf(stderr,
+                                        "Za víceřádkovým komentářem je kód!\n");
+                                exit(1);
+                            }
+                        }
+
+                        if (c == '\n') {
+                            state = 10;
+                            break;
+                        }
+
+                        if (c == EOF) {
+                            break;
+                        }
+
                     } else {
                         slash = true;
                     }
@@ -450,9 +548,9 @@ void readProgram(FILE* input) {
                 }
 
                 isStartOfNewLine = false;
-                
+
                 if (slash) {
-                    Token token; 
+                    Token token;
                     token.type = TOKEN_DIV;
                     AddToken(&tokenArray, token);
                 }
