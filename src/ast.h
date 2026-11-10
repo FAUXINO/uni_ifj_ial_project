@@ -2,15 +2,7 @@
 #define AST_H
 #include <stdbool.h>
 #include <stddef.h>
-
-typedef enum{
-    DATA_UNKNOWN,
-    DATA_INT,
-    DATA_DOUBLE,
-    DATA_STRING,
-    DATA_BOOL,
-    DATA_UNIT
-}DataType;
+#include "types.h"
 
 typedef enum{
     OP_ADD,

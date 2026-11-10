@@ -137,41 +137,41 @@ static bool st_add_builtin(SymTable* st, const char* name, DataType return_type,
 }
 
 static bool st_add_builtins(SymTable* st) {
-	DataType print_params[] = {TYPE_ANY};
-	if (!st_add_builtin(st, "print", TYPE_UNIT, 1, print_params)) {
+	DataType print_params[] = {DATA_ANY};
+	if (!st_add_builtin(st, "print", DATA_UNIT, 1, print_params)) {
 		return false;
 	}
-	DataType strLength_params[] = {TYPE_STRING};
-	if (!st_add_builtin(st, "strLength", TYPE_INT, 1, strLength_params)) {
+	DataType strLength_params[] = {DATA_STRING};
+	if (!st_add_builtin(st, "strLength", DATA_INT, 1, strLength_params)) {
 		return false;
 	}
-	DataType subStr_params[] = {TYPE_STRING, TYPE_INT, TYPE_INT};
-	if (!st_add_builtin(st, "subStr", TYPE_STRING, 3, subStr_params)) {
+	DataType subStr_params[] = {DATA_STRING, DATA_INT, DATA_INT};
+	if (!st_add_builtin(st, "subStr", DATA_STRING, 3, subStr_params)) {
 		return false;
 	}
-	DataType ord_params[] = {TYPE_STRING, TYPE_INT};
-	if (!st_add_builtin(st, "ord", TYPE_INT, 2, ord_params)) {
+	DataType ord_params[] = {DATA_STRING, DATA_INT};
+	if (!st_add_builtin(st, "ord", DATA_INT, 2, ord_params)) {
 		return false;
 	}
-	DataType chr_params[] = {TYPE_INT};
-	if (!st_add_builtin(st, "chr", TYPE_STRING, 1, chr_params)) {
+	DataType chr_params[] = {DATA_INT};
+	if (!st_add_builtin(st, "chr", DATA_STRING, 1, chr_params)) {
 		return false;
 	}
-	DataType toInt_params[] = {TYPE_DOUBLE};
-	if (!st_add_builtin(st, "toInt", TYPE_INT, 1, toInt_params)) {
+	DataType toInt_params[] = {DATA_DOUBLE};
+	if (!st_add_builtin(st, "toInt", DATA_INT, 1, toInt_params)) {
 		return false;
 	}
-	DataType toStr_params[] = {TYPE_ANY};
-	if (!st_add_builtin(st, "toStr", TYPE_STRING, 1, toStr_params)) {
+	DataType toStr_params[] = {DATA_ANY};
+	if (!st_add_builtin(st, "toStr", DATA_STRING, 1, toStr_params)) {
 		return false;
 	}
-	if (!st_add_builtin(st, "readDouble", TYPE_DOUBLE, 0, NULL)) {
+	if (!st_add_builtin(st, "readDouble", DATA_DOUBLE, 0, NULL)) {
 		return false;
 	}
-	if (!st_add_builtin(st, "readLine", TYPE_STRING, 0, NULL)) {
+	if (!st_add_builtin(st, "readLine", DATA_STRING, 0, NULL)) {
 		return false;
 	}
-	if (!st_add_builtin(st, "readInt", TYPE_INT, 0, NULL)) {
+	if (!st_add_builtin(st, "readInt", DATA_INT, 0, NULL)) {
 		return false;
 	}
 	return true;

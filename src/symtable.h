@@ -5,16 +5,7 @@
 
 #include "hashtable.h"
 #include "zasobnik.h"
-
-typedef enum {
-	TYPE_UNKNOWN,
-	TYPE_INT,
-	TYPE_DOUBLE,
-	TYPE_STRING,
-	TYPE_UNIT,
-	TYPE_BOOLEAN,
-	TYPE_ANY
-} DataType;
+#include "types.h"
 
 typedef struct {
 	DataType type;
