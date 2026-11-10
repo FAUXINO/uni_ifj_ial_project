@@ -1,4 +1,8 @@
+#include <stdlib.h>
+#include <stdio.h>
 #include "parser.h"
+#include "ast.h"
+#include "zasobnik.h"
 
 typedef enum {
     PRECEDEN_UNARY,
@@ -12,6 +16,12 @@ typedef enum {
     PRECEDEN_STACK_BOTTOM, //konec zasobniku a konec vyrazu na vstupu
 }PrecedenIndex;
 
+typedef enum{
+    ITEM_TERMINAL,
+    ITEM_NETERMINAL,
+    ITEM_MARK
+}PrecedenItemType;
+
 static const char precTable[9][9] = {
     //u   */   +-   rel   eq   (    )    id   $
     {'<', '>', '>', '>', '>', '<', '>', '<', '>'},
@@ -24,6 +34,27 @@ static const char precTable[9][9] = {
     {'_', '>', '>', '>', '>', '_', '>', '_', '>'},
     {'<', '<', '<', '<', '<', '<', '_', '<', 'D'}
 };
+
+typedef struct{
+    PrecedenItemType type;
+    PrecedenIndex index;
+    Token *token;
+    ASTNode *node;
+}PrecedenItem;
+
+//help funkce pro zasobnik
+void preceden_push(TStack *s, PrecedenItemType type, PrecedenIndex index, Token *token, ASTNode *node)
+{
+    TData data;
+    PrecedenItem *item = malloc(sizeof(PrecedenItem));
+    if(item == NULL)
+    {
+        fprintf(stderr, "Memory allocation error\n");
+        exit(99);
+    }
+    
+
+}
 
 PrecedenIndex token_to_preceden(enum TType type)
 {
@@ -65,3 +96,5 @@ PrecedenIndex token_to_preceden(enum TType type)
         break;
     }
 }
+
+

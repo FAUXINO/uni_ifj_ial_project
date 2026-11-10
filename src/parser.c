@@ -1,15 +1,14 @@
+#include "parser.h"
 #include <ctype.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdbool.h>
 
 #include "token.h"
-#include "parser.h"
 
 bool expression_start(enum TType type);
 void expression(Parser *parser);
-
 
 void function_rest(Parser *parser);
 void prolog(Parser *parser);
@@ -41,29 +40,26 @@ void simple_statement(Parser *parser);
 void assignment(Parser *parser);
 void expression_statement(Parser *parser);
 
-
-void advance(Parser *parser)
-{
-	parser->currentIndex++;
-}
+void advance(Parser *parser) { parser->currentIndex++; }
 
 void syntax_error(Parser *parser, char *message)
 {
-	fprintf(stderr, "token: %s %s\n", TokenTypeToString(peek_at(parser, 0)->type) , message);
+	fprintf(stderr, "token: %s %s\n",
+			TokenTypeToString(peek_at(parser, 0)->type), message);
 	exit(2);
 }
 
 Token *expect(Parser *parser, enum TType expectedType)
 {
-    Token *lookahead = peek_at(parser, 0);
+	Token *lookahead = peek_at(parser, 0);
 
-    if(lookahead->type == expectedType)
-    {
-        advance(parser);
-        return lookahead;
-    }
-    
-    syntax_error(parser, "unexpected token");
+	if (lookahead->type == expectedType)
+	{
+		advance(parser);
+		return lookahead;
+	}
+
+	syntax_error(parser, "unexpected token");
 	return NULL;
 }
 
@@ -73,7 +69,7 @@ Token *peek_at(Parser *parser, size_t offset)
 
 	if (index >= parser->tokens->size)
 	{
-		return &parser->tokens->token[parser->tokens->size-1];
+		return &parser->tokens->token[parser->tokens->size - 1];
 	}
 	else
 	{
@@ -81,12 +77,12 @@ Token *peek_at(Parser *parser, size_t offset)
 	}
 }
 
-//1. prolog
+// 1. prolog
 void prolog(Parser *parser)
 {
 	expect(parser, TOKEN_IMPORT);
 	Token *iden = expect(parser, TOKEN_IDENTIFIER);
-	if(strcmp(iden->TokenData.string, "ifj26") != 0)
+	if (strcmp(iden->TokenData.string, "ifj26") != 0)
 	{
 		syntax_error(parser, "bad import");
 	}
@@ -94,7 +90,7 @@ void prolog(Parser *parser)
 	expect(parser, TOKEN_MUL);
 }
 
-//2. program
+// 2. program
 void program(Parser *parser)
 {
 	prolog(parser);
@@ -103,10 +99,10 @@ void program(Parser *parser)
 	expect(parser, TOKEN_EOF);
 }
 
-//3, 4. function_rest
+// 3, 4. function_rest
 void function_rest(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_MAIN:
 		case TOKEN_DEF:
@@ -121,7 +117,7 @@ void function_rest(Parser *parser)
 	}
 }
 
-//5. function
+// 5. function
 void function(Parser *parser)
 {
 	main_opt(parser);
@@ -135,13 +131,14 @@ void function(Parser *parser)
 	function_body(parser);
 }
 
-//6, 7. main_opt
+// 6, 7. main_opt
 void main_opt(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_MAIN:
-			main_neterm(parser); //jedna se o neterminal(main), ktery se vola main_neterm, protoze main je klicove slovo
+			main_neterm(parser);  // jedna se o neterminal(main), ktery se vola
+								  // main_neterm, protoze main je klicove slovo
 			break;
 		case TOKEN_DEF:
 			break;
@@ -150,10 +147,10 @@ void main_opt(Parser *parser)
 	}
 }
 
-//8, 9. return_type_opt
+// 8, 9. return_type_opt
 void return_type_opt(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_COLON:
 			expect(parser, TOKEN_COLON);
@@ -167,14 +164,14 @@ void return_type_opt(Parser *parser)
 	}
 }
 
-//10. main_neterm
+// 10. main_neterm
 void main_neterm(Parser *parser)
 {
 	expect(parser, TOKEN_MAIN);
 	newline_opt(parser);
 }
 
-//11, 12. newline_opt
+// 11, 12. newline_opt
 void newline_opt(Parser *parser)
 {
 	switch (peek_at(parser, 0)->type)
@@ -184,16 +181,16 @@ void newline_opt(Parser *parser)
 			break;
 		case TOKEN_DEF:
 			break;
-		
+
 		default:
 			syntax_error(parser, "unexpected token");
 	}
 }
 
-//13, 14. parameters
+// 13, 14. parameters
 void parameters(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_IDENTIFIER:
 			parameter(parser);
@@ -207,10 +204,10 @@ void parameters(Parser *parser)
 	}
 }
 
-//15, 16. parameter_rest
+// 15, 16. parameter_rest
 void parameter_rest(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_COMMA:
 			expect(parser, TOKEN_COMMA);
@@ -220,14 +217,13 @@ void parameter_rest(Parser *parser)
 			break;
 		default:
 			syntax_error(parser, "unexpected token");
-		
 	}
 }
 
-//17, 18. parameter_after_comma
+// 17, 18. parameter_after_comma
 void parameter_after_comma(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_IDENTIFIER:
 			parameter(parser);
@@ -240,7 +236,7 @@ void parameter_after_comma(Parser *parser)
 	}
 }
 
-//19. parameter
+// 19. parameter
 void parameter(Parser *parser)
 {
 	expect(parser, TOKEN_IDENTIFIER);
@@ -248,10 +244,10 @@ void parameter(Parser *parser)
 	type(parser);
 }
 
-//20, 21, 22, 23. type
+// 20, 21, 22, 23. type
 void type(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_INT:
 			expect(parser, TOKEN_INT);
@@ -270,14 +266,14 @@ void type(Parser *parser)
 	}
 }
 
-//24, 25. function_body
+// 24, 25. function_body
 void function_body(Parser *parser)
 {
-	if(peek_at(parser, 0)->type == TOKEN_NEWLINE)
+	if (peek_at(parser, 0)->type == TOKEN_NEWLINE)
 	{
 		block(parser);
 	}
-	else if(expression_start(peek_at(parser, 0)->type) == true)
+	else if (expression_start(peek_at(parser, 0)->type) == true)
 	{
 		expression(parser);
 		expect(parser, TOKEN_NEWLINE);
@@ -286,12 +282,11 @@ void function_body(Parser *parser)
 	{
 		syntax_error(parser, "unexpected token");
 	}
-		
 }
 
 bool expression_start(enum TType type)
 {
-	switch(type)
+	switch (type)
 	{
 		case TOKEN_IDENTIFIER:
 		case TOKEN_INT_LITERAL:
@@ -308,7 +303,7 @@ bool expression_start(enum TType type)
 
 bool expression_end(enum TType type)
 {
-	switch(type)
+	switch (type)
 	{
 		case TOKEN_NEWLINE:
 		case TOKEN_SEMICOL:
@@ -321,16 +316,16 @@ bool expression_end(enum TType type)
 	}
 }
 
-//TEMPORARY kvuli precedencni analyze, ktera jeste neni implementovana
+// TEMPORARY kvuli precedencni analyze, ktera jeste neni implementovana
 void expression(Parser *parser)
 {
-	while(expression_end(peek_at(parser, 0)->type) == false)
+	while (expression_end(peek_at(parser, 0)->type) == false)
 	{
 		advance(parser);
 	}
 }
 
-//26. block
+// 26. block
 void block(Parser *parser)
 {
 	expect(parser, TOKEN_NEWLINE);
@@ -340,36 +335,35 @@ void block(Parser *parser)
 	expect(parser, TOKEN_DEDENT);
 }
 
-//27, 28. block_statement_rest
+// 27, 28. block_statement_rest
 void block_statement_rest(Parser *parser)
 {
 	enum TType type = peek_at(parser, 0)->type;
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_DEDENT:
 			break;
 
 		default:
-			if(expression_start(peek_at(parser,0)->type) == true ||
-				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_IF || type == TOKEN_WHILE ||
-				type == TOKEN_RETURN)
-				{
-					block_statement(parser);
-					block_statement_rest(parser);
-				}
-				else
-				{
-					syntax_error(parser, "unexpected token");
-				}
+			if (expression_start(peek_at(parser, 0)->type) == true ||
+				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_IF ||
+				type == TOKEN_WHILE || type == TOKEN_RETURN)
+			{
+				block_statement(parser);
+				block_statement_rest(parser);
+			}
+			else
+			{
+				syntax_error(parser, "unexpected token");
+			}
 	}
 }
 
-
-//29, 30, 31. block_statement
+// 29, 30, 31. block_statement
 void block_statement(Parser *parser)
 {
 	enum TType type = peek_at(parser, 0)->type;
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_IF:
 			if_statement(parser);
@@ -379,19 +373,19 @@ void block_statement(Parser *parser)
 			break;
 
 		default:
-			if(expression_start(peek_at(parser,0)->type) == true ||
+			if (expression_start(peek_at(parser, 0)->type) == true ||
 				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_RETURN)
-				{
-					simple_line(parser);
-				}
-				else
-				{
-					syntax_error(parser, "unexpected token");
-				}
+			{
+				simple_line(parser);
+			}
+			else
+			{
+				syntax_error(parser, "unexpected token");
+			}
 	}
 }
 
-//32. simple_line
+// 32. simple_line
 void simple_line(Parser *parser)
 {
 	simple_statement(parser);
@@ -399,10 +393,10 @@ void simple_line(Parser *parser)
 	expect(parser, TOKEN_NEWLINE);
 }
 
-//33, 34. simple_statement_rest
+// 33, 34. simple_statement_rest
 void simple_statement_rest(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_SEMICOL:
 			expect(parser, TOKEN_SEMICOL);
@@ -416,7 +410,7 @@ void simple_statement_rest(Parser *parser)
 	}
 }
 
-//35. declaration_var
+// 35. declaration_var
 void declaration_var(Parser *parser)
 {
 	var_kind(parser);
@@ -426,10 +420,10 @@ void declaration_var(Parser *parser)
 	expression(parser);
 }
 
-//36,37. var_kind
+// 36,37. var_kind
 void var_kind(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_VAR:
 			expect(parser, TOKEN_VAR);
@@ -442,10 +436,10 @@ void var_kind(Parser *parser)
 	}
 }
 
-//38, 39. type_opt
+// 38, 39. type_opt
 void type_opt(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_COLON:
 			expect(parser, TOKEN_COLON);
@@ -458,35 +452,35 @@ void type_opt(Parser *parser)
 	}
 }
 
-//40. return_statement
+// 40. return_statement
 void return_statement(Parser *parser)
 {
 	expect(parser, TOKEN_RETURN);
 	expression_opt(parser);
 }
 
-//41, 42. expression_opt
+// 41, 42. expression_opt
 void expression_opt(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_SEMICOL:
 		case TOKEN_NEWLINE:
 			break;
-	
+
 		default:
-			if(expression_start(peek_at(parser,0)->type) == true)
-				{
-					expression(parser);
-				}
-				else
-				{
-					syntax_error(parser, "unexpected token");
-				}
+			if (expression_start(peek_at(parser, 0)->type) == true)
+			{
+				expression(parser);
+			}
+			else
+			{
+				syntax_error(parser, "unexpected token");
+			}
 	}
 }
 
-//43. if_statement
+// 43. if_statement
 void if_statement(Parser *parser)
 {
 	expect(parser, TOKEN_IF);
@@ -497,7 +491,7 @@ void if_statement(Parser *parser)
 	block(parser);
 }
 
-//44. while_statement
+// 44. while_statement
 void while_statement(Parser *parser)
 {
 	expect(parser, TOKEN_WHILE);
@@ -506,17 +500,17 @@ void while_statement(Parser *parser)
 	block(parser);
 }
 
-//45, 46, 47, 48. simple_statement
+// 45, 46, 47, 48. simple_statement
 void simple_statement(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_VAR:
 		case TOKEN_VAL:
 			declaration_var(parser);
 			break;
 		case TOKEN_IDENTIFIER:
-			if(peek_at(parser, 1)->type == TOKEN_ASSIGN)
+			if (peek_at(parser, 1)->type == TOKEN_ASSIGN)
 			{
 				assignment(parser);
 			}
@@ -529,7 +523,7 @@ void simple_statement(Parser *parser)
 			return_statement(parser);
 			break;
 		default:
-			if(expression_start(peek_at(parser,0)->type) == true)
+			if (expression_start(peek_at(parser, 0)->type) == true)
 			{
 				expression_statement(parser);
 			}
@@ -540,7 +534,7 @@ void simple_statement(Parser *parser)
 	}
 }
 
-//49. assignment
+// 49. assignment
 void assignment(Parser *parser)
 {
 	expect(parser, TOKEN_IDENTIFIER);
@@ -548,11 +542,8 @@ void assignment(Parser *parser)
 	expression(parser);
 }
 
-//50. expression_statement
-void expression_statement(Parser *parser)
-{
-	expression(parser);
-}
+// 50. expression_statement
+void expression_statement(Parser *parser) { expression(parser); }
 
 void parse(TokenArray *tokens)
 {
