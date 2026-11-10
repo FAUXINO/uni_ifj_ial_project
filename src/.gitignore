@@ -1,0 +1,14 @@
+# Přeložené objektové soubory a spustitelný soubor
+*.o
+ifj26
+
+# Výstupy testů a dočasné soubory
+*.ifjcode
+*.out
+*.log
+
+# Systémové a editorové soubory
+.DS_Store
+__MACOSX/
+.vscode/
+.idea/
