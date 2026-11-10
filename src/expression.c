@@ -1,9 +1,12 @@
 #include <stdlib.h>
 #include <stdio.h>
+#include <stdbool.h>
 #include "parser.h"
 #include "ast.h"
 #include "zasobnik.h"
 #include "error.h"
+
+void preceden_reduce(Parser *parser, TStack *stack);
 
 typedef enum {
     PRECEDEN_UNARY,
@@ -123,6 +126,16 @@ void preceden_insert_mark(TStack *stack)
 
 }
 
+void preceden_dispose(TStack *stack)
+{
+    while(!IsEmpty(stack))
+    {
+        free(Top(stack).ptr);
+        Pop(stack);
+    }
+}
+
+
 PrecedenIndex token_to_preceden(enum TType type)
 {
     switch (type)
@@ -163,5 +176,50 @@ PrecedenIndex token_to_preceden(enum TType type)
         break;
     }
 }
+
+void preceden_analyze(Parser *parser)
+{
+    TStack stack;
+    InitStack(&stack);
+    preceden_push(&stack, ITEM_TERMINAL, PRECEDEN_STACK_BOTTOM, NULL, NULL); //dollar na dno
+
+    bool done = false;
+    while(!done)
+    {
+        PrecedenItem *topTerm = preceden_top_terminal(&stack);
+        Token *token = peek_at(parser, 0);
+        PrecedenIndex input = token_to_preceden(token->type);
+
+        switch (precTable[topTerm->index][input])
+        {
+        case '<':
+            preceden_insert_mark(&stack);
+            preceden_push(&stack, ITEM_TERMINAL, input, token, NULL);
+            advance(parser);
+            break;
+        case '=':
+            preceden_push(&stack, ITEM_TERMINAL, input, token, NULL);
+            advance(parser);
+            break;
+        case '>':
+            preceden_reduce(parser, &stack);
+            break;
+        case 'D':
+            done = true;
+            break;
+        default:
+            syntax_error(parser, "unexpected token");
+            break;
+        }
+    }
+
+    preceden_dispose(&stack);
+    
+}
+
+
+
+
+
 
 
