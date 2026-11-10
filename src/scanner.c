@@ -25,12 +25,12 @@ static const Keyword kwTable[] = {
     {"String", TOKEN_STRING}, {"Unit", TOKEN_UNIT},
 };
 
-void createNewToken(TokenArray* tokenArray, enum TType type);
+void create_new_token(TokenArray* tokenArray, enum TType type);
 
-void createNewTokenWithString(TokenArray* tokenArray, enum TType type,
+void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
                               char string[]);
-void createNewTokenWithInt(TokenArray* tokenArray, int number);
-void createNewTokenWithDouble(TokenArray* tokenArray, double number);
+void create_new_token_with_int(TokenArray* tokenArray, int number);
+void create_new_token_with_double(TokenArray* tokenArray, double number);
 
 void readProgram(FILE* input) {
     int state = 10;
@@ -61,11 +61,11 @@ void readProgram(FILE* input) {
                     ungetc(c, input);
                     state = 3;
                 } else if (c == '+') {
-                    createNewToken(&tokenArray, TOKEN_PLUS);
+                    create_new_token(&tokenArray, TOKEN_PLUS);
                 } else if (c == '-') {
-                    createNewToken(&tokenArray, TOKEN_MINUS);
+                    create_new_token(&tokenArray, TOKEN_MINUS);
                 } else if (c == '*') {
-                    createNewToken(&tokenArray, TOKEN_MUL);
+                    create_new_token(&tokenArray, TOKEN_MUL);
                 } else if (c == '/') {
                     state = 7;
                     ungetc(c, input);
@@ -76,19 +76,19 @@ void readProgram(FILE* input) {
                     state = 9;
                     ungetc(c, input);
                 } else if (c == '\n') {
-                    createNewToken(&tokenArray, TOKEN_NEWLINE);
+                    create_new_token(&tokenArray, TOKEN_NEWLINE);
                     isStartOfNewLine = true;
                     state = 10;
                 } else if (c == ':') {
-                    createNewToken(&tokenArray, TOKEN_COLON);
+                    create_new_token(&tokenArray, TOKEN_COLON);
                 } else if (c == '(') {
-                    createNewToken(&tokenArray, TOKEN_LPAREN);
+                    create_new_token(&tokenArray, TOKEN_LPAREN);
                 } else if (c == ')') {
-                    createNewToken(&tokenArray, TOKEN_RPAREN);
+                    create_new_token(&tokenArray, TOKEN_RPAREN);
                 } else if (c == ',') {
-                    createNewToken(&tokenArray, TOKEN_COMMA);
+                    create_new_token(&tokenArray, TOKEN_COMMA);
                 } else if (c == ';') {
-                    createNewToken(&tokenArray, TOKEN_SEMICOL);
+                    create_new_token(&tokenArray, TOKEN_SEMICOL);
                 } else if (c == '!') {
                     state = 11;
                     ungetc(c, input);
@@ -172,7 +172,7 @@ void readProgram(FILE* input) {
                 for (size_t i = 0; i < sizeof(kwTable) / sizeof(kwTable[0]);
                      i++) {
                     if (!strcmp(kwTable[i].keyword, word)) {
-                        createNewToken(&tokenArray, kwTable[i].type);
+                        create_new_token(&tokenArray, kwTable[i].type);
                         wasMatched = true;
                         free(word);
                         break;
@@ -180,7 +180,7 @@ void readProgram(FILE* input) {
                 }
 
                 if (!wasMatched)
-                    createNewTokenWithString(&tokenArray, TOKEN_IDENTIFIER,
+                    create_new_token_with_string(&tokenArray, TOKEN_IDENTIFIER,
                                              word);
 
                 state = 0;
@@ -241,7 +241,7 @@ void readProgram(FILE* input) {
 
                 int number = (int)strtol(num, NULL, 10);
 
-                createNewTokenWithInt(&tokenArray, number);
+                create_new_token_with_int(&tokenArray, number);
 
                 ungetc(c, input);
 
@@ -253,9 +253,9 @@ void readProgram(FILE* input) {
                 c = fgetc(input);
 
                 if (c == '=') {
-                    createNewToken(&tokenArray, TOKEN_EQL);
+                    create_new_token(&tokenArray, TOKEN_EQL);
                 } else {
-                    createNewToken(&tokenArray, TOKEN_ASSIGN);
+                    create_new_token(&tokenArray, TOKEN_ASSIGN);
                     ungetc(c, input);
                 }
 
@@ -314,7 +314,7 @@ void readProgram(FILE* input) {
                                     "Chyba zápisu víceřádkového stringu");
                             exit(1);
                         } else {
-                            createNewTokenWithString(
+                            create_new_token_with_string(
                                 &tokenArray, TOKEN_STRING_LITERAL, word);
                             ungetc(c, input);
                             state = 0;
@@ -322,7 +322,7 @@ void readProgram(FILE* input) {
                         }
 
                     } else {
-                        createNewTokenWithString(&tokenArray,
+                        create_new_token_with_string(&tokenArray,
                                                  TOKEN_STRING_LITERAL, "");
 
                         state = 0;
@@ -403,7 +403,7 @@ void readProgram(FILE* input) {
                         }
                     }
 
-                    createNewTokenWithString(&tokenArray, TOKEN_STRING_LITERAL,
+                    create_new_token_with_string(&tokenArray, TOKEN_STRING_LITERAL,
                                              word);
 
                     state = 0;
@@ -466,7 +466,7 @@ void readProgram(FILE* input) {
 
                 } else {
                     ungetc(c, input);
-                    createNewToken(&tokenArray, TOKEN_DIV);
+                    create_new_token(&tokenArray, TOKEN_DIV);
                 }
 
                 state = 0;
@@ -476,9 +476,9 @@ void readProgram(FILE* input) {
                 c = fgetc(input);
 
                 if (c == '=') {
-                    createNewToken(&tokenArray, TOKEN_LSSREQL);
+                    create_new_token(&tokenArray, TOKEN_LSSREQL);
                 } else {
-                    createNewToken(&tokenArray, TOKEN_LSSR);
+                    create_new_token(&tokenArray, TOKEN_LSSR);
                     ungetc(c, input);
                 }
                 state = 0;
@@ -488,9 +488,9 @@ void readProgram(FILE* input) {
                 c = fgetc(input);
 
                 if (c == '=') {
-                    createNewToken(&tokenArray, TOKEN_GRTREQL);
+                    create_new_token(&tokenArray, TOKEN_GRTREQL);
                 } else {
-                    createNewToken(&tokenArray, TOKEN_GRTR);
+                    create_new_token(&tokenArray, TOKEN_GRTR);
                     ungetc(c, input);
                 }
                 state = 0;
@@ -584,12 +584,12 @@ void readProgram(FILE* input) {
                     data.x = count;
                     Push(&stack, data);
 
-                    createNewToken(&tokenArray, TOKEN_INDENT);
+                    create_new_token(&tokenArray, TOKEN_INDENT);
 
                 } else if (!IsEmpty(&stack) && count < Top(&stack).x) {
                     while (Top(&stack).x > count) {
                         Pop(&stack);
-                        createNewToken(&tokenArray, TOKEN_DEDENT);
+                        create_new_token(&tokenArray, TOKEN_DEDENT);
                     }
 
                     if (Top(&stack).x != count) {
@@ -600,7 +600,7 @@ void readProgram(FILE* input) {
 
                 isStartOfNewLine = false;
 
-                if (slash) createNewToken(&tokenArray, TOKEN_DIV);
+                if (slash) create_new_token(&tokenArray, TOKEN_DIV);
 
                 ungetc(c, input);
 
@@ -611,7 +611,7 @@ void readProgram(FILE* input) {
                 c = fgetc(input);
 
                 if (c == '=') {
-                    createNewToken(&tokenArray, TOKEN_NEQL);
+                    create_new_token(&tokenArray, TOKEN_NEQL);
                 } else {
                     fprintf(stderr, "Chybný formát zápisu \"!\"\n");
                     exit(1);
@@ -624,15 +624,15 @@ void readProgram(FILE* input) {
     }
 
     if (!isStartOfNewLine) {
-        createNewToken(&tokenArray, TOKEN_NEWLINE);
+        create_new_token(&tokenArray, TOKEN_NEWLINE);
     }
 
     while (Top(&stack).x > 0) {
         Pop(&stack);
-        createNewToken(&tokenArray, TOKEN_DEDENT);
+        create_new_token(&tokenArray, TOKEN_DEDENT);
     }
 
-    createNewToken(&tokenArray, TOKEN_EOF);
+    create_new_token(&tokenArray, TOKEN_EOF);
 
     Pop(&stack);
 
@@ -640,14 +640,14 @@ void readProgram(FILE* input) {
     FreeTokenArray(&tokenArray);
 }  // konec funkce readProgram
 
-void createNewToken(TokenArray* tokenArray, enum TType type) {
+void create_new_token(TokenArray* tokenArray, enum TType type) {
     Token token;
     token.type = type;
     token.TokenData.string = NULL;
     AddToken(tokenArray, token);
 }
 
-void createNewTokenWithString(TokenArray* tokenArray, enum TType type,
+void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
                               char string[]) {
     Token token;
     token.type = type;
@@ -656,14 +656,14 @@ void createNewTokenWithString(TokenArray* tokenArray, enum TType type,
     AddToken(tokenArray, token);
 }
 
-void createNewTokenWithInt(TokenArray* tokenArray, int number) {
+void create_new_token_with_int(TokenArray* tokenArray, int number) {
     Token token;
     token.type = TOKEN_INT_LITERAL;
     token.TokenData.int_lit = number;
     AddToken(tokenArray, token);
 }
 
-void createNewTokenWithDouble(TokenArray* tokenArray, double number) {
+void create_new_token_with_double(TokenArray* tokenArray, double number) {
     Token token;
     token.type = TOKEN_DOUBLE_LITERAL;
     token.TokenData.double_lit = number;
