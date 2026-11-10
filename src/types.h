@@ -1,3 +1,6 @@
+#ifndef TYPES_H
+#define TYPES_H
+
 typedef enum {
 	DATA_UNKNOWN,
 	DATA_INT,
@@ -7,3 +10,5 @@ typedef enum {
 	DATA_UNIT,
 	DATA_ANY
 } DataType;
+
+#endif
