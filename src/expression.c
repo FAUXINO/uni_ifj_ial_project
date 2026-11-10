@@ -3,6 +3,7 @@
 #include "parser.h"
 #include "ast.h"
 #include "zasobnik.h"
+#include "error.h"
 
 typedef enum {
     PRECEDEN_UNARY,
@@ -43,16 +44,82 @@ typedef struct{
 }PrecedenItem;
 
 //help funkce pro zasobnik
-void preceden_push(TStack *s, PrecedenItemType type, PrecedenIndex index, Token *token, ASTNode *node)
+void preceden_push(TStack *stack, PrecedenItemType type, PrecedenIndex index, Token *token, ASTNode *node)
 {
     TData data;
     PrecedenItem *item = malloc(sizeof(PrecedenItem));
     if(item == NULL)
     {
-        fprintf(stderr, "Memory allocation error\n");
-        exit(99);
+        error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
     }
-    
+    item->type = type;
+    item->index = index;
+    item->token = token;
+    item->node = node;
+    data.ptr = item;
+    Push(stack, data);
+}
+
+PrecedenItem *preceden_top_terminal(TStack *stack)
+{
+    TSElem *elem = stack->top;
+    while(elem != NULL)
+    {
+        PrecedenItem *item = (PrecedenItem *)elem->data.ptr; //data.ptr je void, musime pretypovat kvuli pristupu k polozkam
+        if(item->type == ITEM_TERMINAL)
+            return item;
+        else
+            elem = elem->next;
+    }
+    return NULL;
+}
+
+void preceden_insert_mark(TStack *stack)
+{
+    TSElem *elem = stack->top;
+    TSElem *prev = NULL;
+
+    while(elem != NULL)
+    {
+        PrecedenItem *item = (PrecedenItem *)elem->data.ptr;
+        if (item->type == ITEM_TERMINAL)
+        {
+            break;
+        }
+        else
+        {
+            prev = elem;
+            elem = elem->next;
+        }
+    }
+
+    PrecedenItem *mark = malloc(sizeof(PrecedenItem));
+    if(mark == NULL)
+    {
+        error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
+    }
+    mark->type = ITEM_MARK;
+    mark->index = 0;
+    mark->token = NULL;
+    mark->node = NULL;
+
+    if (prev == NULL)
+    {
+        TData data;
+        data.ptr = mark;
+        Push(stack, data);
+    }
+    else
+    {
+        TSElem *newElem = malloc(sizeof(TSElem));
+        if(newElem == NULL)
+        {
+            error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
+        }
+        newElem->data.ptr = mark;
+        newElem->next = elem;
+        prev->next = newElem;
+    }
 
 }
 

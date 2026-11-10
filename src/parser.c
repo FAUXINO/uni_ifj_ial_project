@@ -1,4 +1,5 @@
 #include "parser.h"
+#include "error.h"
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -44,9 +45,9 @@ void advance(Parser *parser) { parser->currentIndex++; }
 
 void syntax_error(Parser *parser, char *message)
 {
-	fprintf(stderr, "token: %s %s\n",
-			TokenTypeToString(peek_at(parser, 0)->type), message);
-	exit(2);
+	(void)parser; // nepouzity param, kvuli warningu
+				  // slo by smazat parser u kazdeho volani, ale nechavam to pro pripad, ze by se chtelo pridat cislo radku
+	error_exit(ERR_SYNTAX, 0, message);
 }
 
 Token *expect(Parser *parser, enum TType expectedType)
