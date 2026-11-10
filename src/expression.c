@@ -205,8 +205,18 @@ void preceden_analyze(Parser *parser)
             preceden_reduce(parser, &stack);
             break;
         case 'D':
-            done = true;
+        {
+            PrecedenItemType topItem = ((PrecedenItem *)Top(&stack).ptr)->type;
+            if (topItem == ITEM_NETERMINAL)
+            {
+                done = true;
+            }
+            else
+            {
+                syntax_error(parser, "invalid expression");
+            }
             break;
+        }
         default:
             syntax_error(parser, "unexpected token");
             break;
@@ -217,9 +227,57 @@ void preceden_analyze(Parser *parser)
     
 }
 
+bool precenden_is_operator(PrecedenIndex index)
+{
+    return index == PRECEDEN_MUL_DIV || index == PRECEDEN_ADD_SUB || index == PRECEDEN_REL || index == PRECEDEN_EQ;
+}
 
+void preceden_reduce(Parser *parser, TStack *stack)
+{
+    int i = 0;
+    PrecedenItem *arr[3]; //maximalne 3 polozky na redukci, jinak chyba
+    while(true)
+    {
+        PrecedenItem *item = (PrecedenItem *)Top(stack).ptr;
+        Pop(stack);
+        if (item->type == ITEM_MARK)
+        {
+            free(item);
+            break;
+        }
+        else if (i == 3)
+        {
+            syntax_error(parser, "too many items to reduce");
+        }
 
+        arr[i] = item;
+        i++;
+        
+    }
 
+    ASTNode *newNode = NULL;
+    if (i == 1 && arr[0]->type == ITEM_TERMINAL && arr[0]->index == PRECEDEN_ID) //rule 14
+    {
+        //TODO ast uzel vytvorit
+    }
+    else if(i == 3 && arr[2]->type == ITEM_NETERMINAL && arr[1]->type == ITEM_TERMINAL && precenden_is_operator(arr[1]->index) && arr[0]->type == ITEM_NETERMINAL) //rule 3-12
+    {
+        //TODO ast uzel vytvorit
+    }
+    else if(i == 3 && arr[2]->index == PRECEDEN_LPAREN && arr[1]->type == ITEM_NETERMINAL && arr[0]->index == PRECEDEN_RPAREN) //rule 13
+    {
+        //TODO ast uzel vytvorit
+    }
+    else
+    {
+        syntax_error(parser, "invalid reduction");
+    }
 
-
+    for (int j = 0; j < i; j++)
+    {
+        free(arr[j]);
+    }
+    
+    preceden_push(stack, ITEM_NETERMINAL, 0, NULL, newNode);
+}
 
