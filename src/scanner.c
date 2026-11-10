@@ -287,7 +287,7 @@ void readProgram(FILE* input) {
                 int wSize = 0;
                 char* word;
 
-                c = getc(input); // přeskočení počáteční "
+                c = getc(input);  // přeskočení počáteční "
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
@@ -295,87 +295,142 @@ void readProgram(FILE* input) {
                     exit(1);
                 }
 
-                //TODO: víceřádkový string
+                // TODO: víceřádkový string
 
+                if (c == '"') {
+                    if ((c = getc(input)) == '"') {
+                        printf("víceřádkový string\n");
 
-                while (c != '"') {
-                    if (wSize < wCapacity) {
-                        if (c == '\\') {
-                            c = getc(input);
+                        int counter = 0;
 
-                            switch (c) {
-                                case 'n': {
-                                    word[wSize++] = '\n';
-                                    break;
-                                }
-                                case 't': {
-                                    word[wSize++] = '\t';
-                                    break;
-                                }
-                                case 'r': {
-                                    word[wSize++] = '\r';
-                                    break;
-                                }
-                                case '"': {
-                                    word[wSize++] = '\"';
-                                    break;
-                                }
-                                case '\\': {
-                                    word[wSize++] = '\\';
-                                    break;
-                                }
-                                default: {
+                        while (counter < 3 && c != EOF) {
+                            if (c == '"') {
+                                counter++;
+                                c = getc(input);
+                                continue;
+                            }
+                            if (c != '"') counter = 0;
+
+                            if (wSize < wCapacity) {
+                                word[wSize++] = c;
+                            } else {
+                                word =
+                                    realloc(word, wCapacity * 2 * sizeof(char));
+                                wCapacity *= 2;
+
+                                if (word == NULL) {
                                     fprintf(stderr,
-                                            "Chyba při zápisu stringu\n");
-                                    free(word);
+                                            "Chyba při realokaci - word - "
+                                            "víceřádkové řetězce");
                                     exit(1);
                                 }
                             }
-                        } else if (c == '\n') {
-                            fprintf(stderr, "Chyba při zápisu stringu\n");
-                            free(word);
-                            exit(1);
-                        } else if (c == EOF) {
-                            fprintf(stderr, "Chyba při zápisu stringu\n");
-                            free(word);
+
+                            c = getc(input);
+                        }
+
+                        if (c == EOF && counter != 3) {
+                            fprintf(stderr,
+                                    "Chyba zápisu víceřádkového stringu");
                             exit(1);
                         } else {
-                            word[wSize++] = c;
+                            createNewTokenWithString(
+                                &tokenArray, TOKEN_STRING_LITERAL, word);
+                            state = 0;
+                            break;
                         }
 
                     } else {
+                        createNewTokenWithString(&tokenArray,
+                                                 TOKEN_STRING_LITERAL, "");
+
+                        printf("tady ... %c\n", c);
+                        state = 0;
+                        break;
+                    }
+                } else {
+                    while (c != '"') {
+                        if (wSize < wCapacity) {
+                            if (c == '\\') {
+                                c = getc(input);
+
+                                switch (c) {
+                                    case 'n': {
+                                        word[wSize++] = '\n';
+                                        break;
+                                    }
+                                    case 't': {
+                                        word[wSize++] = '\t';
+                                        break;
+                                    }
+                                    case 'r': {
+                                        word[wSize++] = '\r';
+                                        break;
+                                    }
+                                    case '"': {
+                                        word[wSize++] = '\"';
+                                        break;
+                                    }
+                                    case '\\': {
+                                        word[wSize++] = '\\';
+                                        break;
+                                    }
+                                    default: {
+                                        fprintf(stderr,
+                                                "Chyba při zápisu stringu\n");
+                                        free(word);
+                                        exit(1);
+                                    }
+                                }
+                            } else if (c == '\n') {
+                                fprintf(stderr, "Chyba při zápisu stringu\n");
+                                free(word);
+                                exit(1);
+                            } else if (c == EOF) {
+                                fprintf(stderr, "Chyba při zápisu stringu\n");
+                                free(word);
+                                exit(1);
+                            } else {
+                                word[wSize++] = c;
+                            }
+
+                        } else {
+                            word = realloc(word, wCapacity * 2 * sizeof(char));
+                            wCapacity *= 2;
+
+                            if (word == NULL) {
+                                fprintf(stderr,
+                                        "Chyba při realokaci - word - řetězce");
+                                exit(1);
+                            } else {
+                                ungetc(c, input);
+                            }
+                        }
+                        c = getc(input);
+                    }
+
+                    if (wSize < wCapacity) {
+                        word[wSize++] = '\0';
+                    } else {
                         word = realloc(word, wCapacity * 2 * sizeof(char));
                         wCapacity *= 2;
-
                         if (word == NULL) {
                             fprintf(stderr,
                                     "Chyba při realokaci - word - řetězce");
                             exit(1);
                         } else {
-                            ungetc(c, input);
+                            word[wSize++] = '\0';
                         }
                     }
-                    c = getc(input);
+
+                    createNewTokenWithString(&tokenArray, TOKEN_STRING_LITERAL,
+                                             word);
+
+                    state = 0;
+                    break;
                 }
-
-                if (wSize < wCapacity) {
-                    word[wSize++] = '\0';
-                } else {
-                    word = realloc(word, wCapacity * 2 * sizeof(char));
-                    wCapacity *= 2;
-                    if (word == NULL) {
-                        fprintf(stderr, "Chyba při realokaci - word - řetězce");
-                        exit(1);
-                    } else {
-                        word[wSize++] = '\0';
-                    }
-                }
-
-                createNewTokenWithString(&tokenArray, TOKEN_STRING_LITERAL, word);
-
-                state = 0;
-                break;
             }
+
             case 7: {
                 bool isOnMoreLines = false;
 
