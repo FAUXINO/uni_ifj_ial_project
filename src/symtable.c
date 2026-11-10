@@ -1,0 +1,178 @@
+#include "symtable.h"
+
+#include <stdlib.h>
+
+static bool st_add_builtin(SymTable* st, const char* name, DataType return_type,
+						   size_t param_count, const DataType* params);
+static bool st_add_builtins(SymTable* st);
+
+bool st_init(SymTable* st) {
+	st->functions = ht_create(7);
+	if (st->functions == NULL) {
+		return false;
+	}
+	InitStack(&st->scopes);
+	if(!st_add_builtins(st)) {
+		st_destroy(st);
+		return false;
+	}
+	return true;
+}
+
+bool st_enter_scope(SymTable* st) {
+	HashTable* table = ht_create(7);
+	if (table == NULL) {
+		return false;
+	}
+	TData data;
+	data.ptr = table;
+	Push(&st->scopes, data);
+	return true;
+}
+
+void st_leave_scope(SymTable* st) {
+	if (!IsEmpty(&st->scopes)) {
+		HashTable* table = Top(&st->scopes).ptr;
+		for (size_t i = 0; i < table->capacity; i++) {
+			if (table->slots[i].status == HT_SLOT_OCCUPIED) {
+				free(table->slots[i].data);
+			}
+		}
+		ht_destroy(table);
+		Pop(&st->scopes);
+	}
+}
+
+bool st_add_var(SymTable* st, const char* name, DataType type,
+				bool is_mutable) {
+	if (IsEmpty(&st->scopes)) {
+		return false;
+	}
+	HashTable* table = Top(&st->scopes).ptr;
+	if (ht_contains(table, name)) {
+		return false;
+	}
+	SymVar* var = malloc(sizeof(SymVar));
+	if (var == NULL) {
+		return false;
+	}
+	var->type = type;
+	var->is_mutable = is_mutable;
+	if (!ht_insert(table, name, var)) {
+		free(var);
+		return false;
+	}
+	return true;
+}
+
+SymVar* st_find_var(SymTable* st, const char* name) {
+	TSElem* current = st->scopes.top;
+	while (current != NULL) {
+		HashTable* table = current->data.ptr;
+		SymVar* var = ht_get(table, name);
+		if (var != NULL) {
+			return var;
+		}
+		current = current->next;
+	}
+	return NULL;
+}
+
+bool st_add_func(SymTable* st, const char* name, SymFunc* func) {
+	if (ht_contains(st->functions, name)) {
+		return false;
+	}
+	return ht_insert(st->functions, name, func);
+}
+
+SymFunc* st_find_func(SymTable* st, const char* name) {
+	return ht_get(st->functions, name);
+}
+
+void st_destroy(SymTable* st) {
+	for (size_t i = 0; i < st->functions->capacity; i++) {
+		if (st->functions->slots[i].status == HT_SLOT_OCCUPIED) {
+			SymFunc* func = st->functions->slots[i].data;
+			free(func->param_types);
+			free(func);
+		}
+	}
+	ht_destroy(st->functions);
+	while (!IsEmpty(&st->scopes)) {
+		st_leave_scope(st);
+	}
+	st->functions = NULL;
+	st->scopes.top = NULL;
+}
+static bool st_add_builtin(SymTable* st, const char* name, DataType return_type,
+						   size_t param_count, const DataType* params) {
+	SymFunc* func = malloc(sizeof(SymFunc));
+	if (func == NULL) {
+		return false;
+	}
+	if (param_count > 0) {
+		func->param_types = malloc(param_count * sizeof(DataType));
+		if (func->param_types == NULL) {
+			free(func);
+			return false;
+		} else {
+			for (size_t i = 0; i < param_count; i++) {
+				func->param_types[i] = params[i];
+			}
+		}
+	}
+	if (param_count == 0) {
+		func->param_types = NULL;
+	}
+	func->param_count = param_count;
+	func->return_type = return_type;
+	func->has_return_type = true;
+	func->is_builtin = true;
+	if (!st_add_func(st, name, func)) {
+		free(func->param_types);
+		free(func);
+		return false;
+	}
+	return true;
+}
+
+static bool st_add_builtins(SymTable* st) {
+	DataType print_params[] = {TYPE_ANY};
+	if (!st_add_builtin(st, "print", TYPE_UNIT, 1, print_params)) {
+		return false;
+	}
+	DataType strLength_params[] = {TYPE_STRING};
+	if (!st_add_builtin(st, "strLength", TYPE_INT, 1, strLength_params)) {
+		return false;
+	}
+	DataType subStr_params[] = {TYPE_STRING, TYPE_INT, TYPE_INT};
+	if (!st_add_builtin(st, "subStr", TYPE_STRING, 3, subStr_params)) {
+		return false;
+	}
+	DataType ord_params[] = {TYPE_STRING, TYPE_INT};
+	if (!st_add_builtin(st, "ord", TYPE_INT, 2, ord_params)) {
+		return false;
+	}
+	DataType chr_params[] = {TYPE_INT};
+	if (!st_add_builtin(st, "chr", TYPE_STRING, 1, chr_params)) {
+		return false;
+	}
+	DataType toInt_params[] = {TYPE_DOUBLE};
+	if (!st_add_builtin(st, "toInt", TYPE_INT, 1, toInt_params)) {
+		return false;
+	}
+	DataType toStr_params[] = {TYPE_ANY};
+	if (!st_add_builtin(st, "toStr", TYPE_STRING, 1, toStr_params)) {
+		return false;
+	}
+	if (!st_add_builtin(st, "readDouble", TYPE_DOUBLE, 0, NULL)) {
+		return false;
+	}
+	if (!st_add_builtin(st, "readLine", TYPE_STRING, 0, NULL)) {
+		return false;
+	}
+	if (!st_add_builtin(st, "readInt", TYPE_INT, 0, NULL)) {
+		return false;
+	}
+	return true;
+}
