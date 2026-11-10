@@ -1,0 +1,19 @@
+#ifndef PARSER_H
+#define PARSER_H
+#include "token_array.h"
+#include <stdbool.h>
+
+typedef struct {
+    TokenArray *tokens;
+    size_t currentIndex;
+} Parser;
+
+void parse(TokenArray *tokens);
+Token *peek_at(Parser *parser, size_t offset);
+void advance(Parser *parser);
+void syntax_error(Parser *parser, char *message);
+Token *expect(Parser *parser, enum TType expectedType);
+bool expression_end(enum TType type);
+
+
+#endif // PARSER_H

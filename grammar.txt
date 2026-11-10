@@ -1,0 +1,51 @@
+Poznamky:
+    -Počáteční neterminál: program
+    -Terminaly: Konkrétní symboly jazyka
+    -Neterminály: částí programu popsané pravidly
+    -Pravidla: určují čím může být neterminál nahrazen
+    - '|' znamená nebo
+    - pouziva se EBNF (zpusob zapisu pravidel gramatiky)
+
+prolog = TOKEN_IMPORT, TOKEN_IDENTIFIER, TOKEN_DOT, TOKEN_MUL;
+
+program = prolog, TOKEN_NEWLINE, {function}, TOKEN_EOF;
+
+function = [main], TOKEN_DEF, TOKEN_IDENTIFIER, TOKEN_LPAREN, parameters, TOKEN_RPAREN,[TOKEN_COLON, type], TOKEN_ASSIGN, function_body;
+
+parameter = TOKEN_IDENTIFIER, TOKEN_COLON, type;
+
+parameters = [parameter, {TOKEN_COMMA, parameter}, [TOKEN_COMMA]];
+
+type = TOKEN_INT | TOKEN_DOUBLE | TOKEN_STRING | TOKEN_UNIT;
+
+function_body = expression , TOKEN_NEWLINE | block;
+
+//podle scanneru
+block = TOKEN_NEWLINE, TOKEN_INDENT, block_statement, {block_statement}, TOKEN_DEDENT;
+
+main = TOKEN_MAIN, [TOKEN_NEWLINE];
+
+delaration_var = (TOKEN_VAR | TOKEN_VAL), TOKEN_IDENTIFIER, [TOKEN_COLON, type], TOKEN_ASSIGN, expression;
+
+simple_statement = declaration_var | assignment | return_statement
+                    | expression_statement;
+
+block_statement = simple_line | if_statement | while_statement;
+
+simple_line = simple_statement, {TOKEN_SEMICOL, simple_statement}, TOKEN_NEWLINE;
+
+assignment = TOKEN_IDENTIFIER, TOKEN_ASSIGN, expression;
+
+//volani funkce a jeji argumenty se budou zpracovavat v precedencni analyze
+//s FUNEXP je volani fce term uvnitr vyrazu(napr. 2 * foo(x))
+//takze ho precedencni analyza musi umet tak jako tak
+//samotne foo(x) je pak jen vyraz expression_statement a v gramatice by byl duplicitni
+
+return_statement = TOKEN_RETURN, [expression];
+
+if_statement = TOKEN_IF, expression, TOKEN_THEN, block, TOKEN_ELSE, block;
+
+while_statement = TOKEN_WHILE, expression, TOKEN_DO, block;
+
+//expression je terminal, ktery bude zpracovavat precedencni syntakticka analyza
+expression_statement = expression;
