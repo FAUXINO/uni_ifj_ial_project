@@ -28,7 +28,7 @@ static const Keyword kwTable[] = {
 void create_new_token(TokenArray* tokenArray, enum TType type);
 
 void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
-                              char string[]);
+                                  char string[]);
 void create_new_token_with_int(TokenArray* tokenArray, int number);
 void create_new_token_with_double(TokenArray* tokenArray, double number);
 
@@ -181,7 +181,7 @@ void readProgram(FILE* input) {
 
                 if (!wasMatched)
                     create_new_token_with_string(&tokenArray, TOKEN_IDENTIFIER,
-                                             word);
+                                                 word);
 
                 state = 0;
                 break;
@@ -276,18 +276,56 @@ void readProgram(FILE* input) {
                 }
 
                 // TODO: víceřádkový string
-
                 if (c == '"') {
                     if ((c = getc(input)) == '"') {
                         int counter = 0;
+                        c = getc(input);
 
                         while (counter < 3 && c != EOF) {
                             if (c == '"') {
                                 counter++;
-
                                 c = getc(input);
                                 continue;
                             } else {
+                                if (counter == 1) {
+                                    if (wSize < wCapacity) {
+                                        word[wSize++] = '"';
+                                    } else {
+                                        word = realloc(
+                                            word, wCapacity * 2 * sizeof(char));
+                                        wCapacity *= 2;
+
+                                        if (word == NULL) {
+                                            fprintf(
+                                                stderr,
+                                                "Chyba při realokaci - word - "
+                                                "víceřádkové řetězce");
+                                            exit(1);
+                                        } else {
+                                            word[wSize++] = '"';
+                                        }
+                                    }
+                                } else if (counter == 2) {
+                                    if (wSize + 2 < wCapacity) {
+                                        word[wSize++] = '"';
+                                        word[wSize++] = '"';
+                                    } else {
+                                        word = realloc(
+                                            word, wCapacity * 2 * sizeof(char));
+                                        wCapacity *= 2;
+
+                                        if (word == NULL) {
+                                            fprintf(
+                                                stderr,
+                                                "Chyba při realokaci - word - "
+                                                "víceřádkové řetězce");
+                                            exit(1);
+                                        } else {
+                                            word[wSize++] = '"';
+                                            word[wSize++] = '"';
+                                        }
+                                    }
+                                }
                                 counter = 0;
                             }
 
@@ -303,6 +341,8 @@ void readProgram(FILE* input) {
                                             "Chyba při realokaci - word - "
                                             "víceřádkové řetězce");
                                     exit(1);
+                                } else {
+                                    word[wSize++] = c;
                                 }
                             }
 
@@ -314,17 +354,34 @@ void readProgram(FILE* input) {
                                     "Chyba zápisu víceřádkového stringu");
                             exit(1);
                         } else {
+                            if (wSize < wCapacity) {
+                                word[wSize++] = '\0';
+                            } else {
+                                word =
+                                    realloc(word, wCapacity * 2 * sizeof(char));
+                                wCapacity *= 2;
+
+                                if (word == NULL) {
+                                    fprintf(stderr,
+                                            "Chyba při realokaci - word - "
+                                            "víceřádkové řetězce");
+                                    exit(1);
+                                } else {
+                                    word[wSize++] = '\0';
+                                }
+                            }
+
                             create_new_token_with_string(
                                 &tokenArray, TOKEN_STRING_LITERAL, word);
                             ungetc(c, input);
                             state = 0;
                             break;
                         }
-
                     } else {
-                        create_new_token_with_string(&tokenArray,
-                                                 TOKEN_STRING_LITERAL, "");
-
+                        word[0] = '\0';
+                        create_new_token_with_string(
+                            &tokenArray, TOKEN_STRING_LITERAL, word);
+                        ungetc(c, input);
                         state = 0;
                         break;
                     }
@@ -403,8 +460,8 @@ void readProgram(FILE* input) {
                         }
                     }
 
-                    create_new_token_with_string(&tokenArray, TOKEN_STRING_LITERAL,
-                                             word);
+                    create_new_token_with_string(&tokenArray,
+                                                 TOKEN_STRING_LITERAL, word);
 
                     state = 0;
                     break;
@@ -648,7 +705,7 @@ void create_new_token(TokenArray* tokenArray, enum TType type) {
 }
 
 void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
-                              char string[]) {
+                                  char string[]) {
     Token token;
     token.type = type;
     token.TokenData.string = string;
