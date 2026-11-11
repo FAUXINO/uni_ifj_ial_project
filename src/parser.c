@@ -40,6 +40,7 @@ void while_statement(Parser *parser);
 void simple_statement(Parser *parser);
 void assignment(Parser *parser);
 void expression_statement(Parser *parser);
+void preceden_analyze(Parser *parser);
 
 void advance(Parser *parser) { parser->currentIndex++; }
 
@@ -317,13 +318,10 @@ bool expression_end(enum TType type)
 	}
 }
 
-// TEMPORARY kvuli precedencni analyze, ktera jeste neni implementovana
+// vyrazy uz zpracovava precedencni analyza
 void expression(Parser *parser)
 {
-	while (expression_end(peek_at(parser, 0)->type) == false)
-	{
-		advance(parser);
-	}
+	preceden_analyze(parser);
 }
 
 // 26. block
