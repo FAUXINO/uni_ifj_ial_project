@@ -3,6 +3,7 @@
 #include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -204,12 +205,25 @@ void readProgram(FILE* input) {
                 char* num;
 
                 num = malloc(nCapacity * sizeof(char));
-                // while (isdigit(c) || c == '_' || c == 'e' || c == 'E' ||
-                // c ==
-                // '.' || c == 'd' || c == 'D') {
-                while (isdigit(c)) {
+
+                while (isdigit(c) || c == '_') {
                     if (nSize < nCapacity) {
-                        num[nSize++] = c;
+                        if (c == '_') {
+                            if (nSize > 0 && isdigit(num[nSize - 1])) {
+                            } else {
+                                fprintf(stderr, "Chybný zápis _ v čísle");
+                                exit(1);
+                            }
+                        } else {
+                            if (nSize > 0 || c != '0') {
+                                num[nSize++] = c;
+                            } else {
+                                fprintf(stderr,
+                                        "Chybný zápis 0 na prvním místě");
+                                exit(1);
+                            }
+                        }
+
                     } else {
                         num = realloc(num, nCapacity * 2 * sizeof(char));
                         nCapacity *= 2;
@@ -225,18 +239,23 @@ void readProgram(FILE* input) {
                     c = fgetc(input);
                 }
 
-                if (nSize < nCapacity) {
-                    num[nSize++] = '\0';
-                } else {
-                    num = realloc(num, nCapacity + sizeof(char));
+                if (c != '_') {
+                    if (nSize < nCapacity) {
+                        num[nSize++] = '\0';
+                    } else {
+                        num = realloc(num, nCapacity + sizeof(char));
 
-                    if (num == NULL) {
-                        fprintf(stderr, "Chyba při realokaci pole");
-                        exit(1);
+                        if (num == NULL) {
+                            fprintf(stderr, "Chyba při realokaci pole");
+                            exit(1);
+                        }
+
+                        nCapacity += 1;
+                        num[nSize++] = '\0';
                     }
-
-                    nCapacity += 1;
-                    num[nSize++] = '\0';
+                } else {
+                    fprintf(stderr, "Chybný zápis _ v čísle");
+                    exit(1);
                 }
 
                 int number = (int)strtol(num, NULL, 10);
