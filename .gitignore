@@ -14,3 +14,5 @@ ifj26
 __MACOSX/
 .vscode/
 .idea/
+expression_test
+test_ast

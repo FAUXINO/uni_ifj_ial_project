@@ -1,69 +1,67 @@
+#include "parser.h"
+#include "error.h"
 #include <ctype.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdbool.h>
+#include "ast.h"
 
 #include "token.h"
-#include "parser.h"
 
 bool expression_start(enum TType type);
-void expression(Parser *parser);
+ASTNode *expression(Parser *parser);
 
-
-void function_rest(Parser *parser);
+void function_rest(Parser *parser, Nodelist *list);
 void prolog(Parser *parser);
-void program(Parser *parser);
-void function(Parser *parser);
-void main_opt(Parser *parser);
-void return_type_opt(Parser *parser);
+ASTNode *program(Parser *parser);
+ASTNode *function(Parser *parser);
+bool main_opt(Parser *parser);
+DataType return_type_opt(Parser *parser);
 void main_neterm(Parser *parser);
 void newline_opt(Parser *parser);
-void parameters(Parser *parser);
-void parameter_rest(Parser *parser);
-void parameter_after_comma(Parser *parser);
-void parameter(Parser *parser);
-void type(Parser *parser);
-void function_body(Parser *parser);
-void block(Parser *parser);
-void block_statement(Parser *parser);
-void block_statement_rest(Parser *parser);
-void simple_line(Parser *parser);
-void simple_statement_rest(Parser *parser);
-void declaration_var(Parser *parser);
-void var_kind(Parser *parser);
-void type_opt(Parser *parser);
-void return_statement(Parser *parser);
-void expression_opt(Parser *parser);
-void if_statement(Parser *parser);
-void while_statement(Parser *parser);
-void simple_statement(Parser *parser);
-void assignment(Parser *parser);
-void expression_statement(Parser *parser);
+void parameters(Parser *parser, ASTNode *funcNode);
+void parameter_rest(Parser *parser, ASTNode *funcNode);
+void parameter_after_comma(Parser *parser, ASTNode *funcNode);
+void parameter(Parser *parser, ASTNode *funcNode);
+DataType type(Parser *parser);
+ASTNode *function_body(Parser *parser);
+ASTNode *block(Parser *parser);
+void block_statement(Parser *parser, Nodelist *list);
+void block_statement_rest(Parser *parser, Nodelist *list);
+void simple_line(Parser *parser, Nodelist *list);
+void simple_statement_rest(Parser *parser, Nodelist *list);
+ASTNode *declaration_var(Parser *parser);
+bool var_kind(Parser *parser);
+DataType type_opt(Parser *parser);
+ASTNode *return_statement(Parser *parser);
+ASTNode *expression_opt(Parser *parser);
+ASTNode *if_statement(Parser *parser);
+ASTNode *while_statement(Parser *parser);
+ASTNode *simple_statement(Parser *parser);
+ASTNode *assignment(Parser *parser);
+ASTNode *expression_statement(Parser *parser);
 
-
-void advance(Parser *parser)
-{
-	parser->currentIndex++;
-}
+void advance(Parser *parser) { parser->currentIndex++; }
 
 void syntax_error(Parser *parser, char *message)
 {
-	fprintf(stderr, "token: %s %s\n", TokenTypeToString(peek_at(parser, 0)->type) , message);
-	exit(2);
+	(void)parser; // nepouzity param, kvuli warningu
+				  // slo by smazat parser u kazdeho volani, ale nechavam to pro pripad, ze by se chtelo pridat cislo radku
+	error_exit(ERR_SYNTAX, 0, message);
 }
 
 Token *expect(Parser *parser, enum TType expectedType)
 {
-    Token *lookahead = peek_at(parser, 0);
+	Token *lookahead = peek_at(parser, 0);
 
-    if(lookahead->type == expectedType)
-    {
-        advance(parser);
-        return lookahead;
-    }
-    
-    syntax_error(parser, "unexpected token");
+	if (lookahead->type == expectedType)
+	{
+		advance(parser);
+		return lookahead;
+	}
+
+	syntax_error(parser, "unexpected token");
 	return NULL;
 }
 
@@ -73,7 +71,7 @@ Token *peek_at(Parser *parser, size_t offset)
 
 	if (index >= parser->tokens->size)
 	{
-		return &parser->tokens->token[parser->tokens->size-1];
+		return &parser->tokens->token[parser->tokens->size - 1];
 	}
 	else
 	{
@@ -81,12 +79,12 @@ Token *peek_at(Parser *parser, size_t offset)
 	}
 }
 
-//1. prolog
+// 1. prolog
 void prolog(Parser *parser)
 {
 	expect(parser, TOKEN_IMPORT);
 	Token *iden = expect(parser, TOKEN_IDENTIFIER);
-	if(strcmp(iden->TokenData.string, "ifj26") != 0)
+	if (strcmp(iden->TokenData.string, "ifj26") != 0)
 	{
 		syntax_error(parser, "bad import");
 	}
@@ -94,24 +92,27 @@ void prolog(Parser *parser)
 	expect(parser, TOKEN_MUL);
 }
 
-//2. program
-void program(Parser *parser)
+// 2. program
+ASTNode *program(Parser *parser)
 {
+	ASTNode *node = create_ast_node(NODE_PROGRAM, 0);
+	nodelist_init(&node->program.functions);
 	prolog(parser);
 	expect(parser, TOKEN_NEWLINE);
-	function_rest(parser);
+	function_rest(parser, &node->program.functions);
 	expect(parser, TOKEN_EOF);
+	return node;
 }
 
-//3, 4. function_rest
-void function_rest(Parser *parser)
+// 3, 4. function_rest
+void function_rest(Parser *parser, Nodelist *list)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_MAIN:
 		case TOKEN_DEF:
-			function(parser);
-			function_rest(parser);
+			nodelist_add(list, function(parser));
+			function_rest(parser, list);
 			break;
 		case TOKEN_EOF:
 
@@ -121,60 +122,69 @@ void function_rest(Parser *parser)
 	}
 }
 
-//5. function
-void function(Parser *parser)
+// 5. function
+ASTNode *function(Parser *parser)
 {
-	main_opt(parser);
+	ASTNode *node = create_ast_node(NODE_FUNCTION, 0);
+	node->function.isMain = main_opt(parser);
 	expect(parser, TOKEN_DEF);
-	expect(parser, TOKEN_IDENTIFIER);
+	node->function.name = strdup(expect(parser, TOKEN_IDENTIFIER)->TokenData.string);
+	if (node->function.name == NULL)
+	{
+		error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
+	}
 	expect(parser, TOKEN_LPAREN);
-	parameters(parser);
+	parameters(parser, node);
 	expect(parser, TOKEN_RPAREN);
-	return_type_opt(parser);
+	node->function.returnType = return_type_opt(parser);
 	expect(parser, TOKEN_ASSIGN);
-	function_body(parser);
+	node->function.body = function_body(parser);
+	return node;
 }
 
-//6, 7. main_opt
-void main_opt(Parser *parser)
+// 6, 7. main_opt
+bool main_opt(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_MAIN:
-			main_neterm(parser); //jedna se o neterminal(main), ktery se vola main_neterm, protoze main je klicove slovo
-			break;
+			main_neterm(parser);  // jedna se o neterminal(main), ktery se vola
+								  // main_neterm, protoze main je klicove slovo
+			return true;
 		case TOKEN_DEF:
-			break;
+			return false;
 		default:
 			syntax_error(parser, "unexpected token");
+			return false; // jen kvuli warningu, tato line by se nikdy nemela vykonat
 	}
 }
 
-//8, 9. return_type_opt
-void return_type_opt(Parser *parser)
+// 8, 9. return_type_opt
+DataType return_type_opt(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_COLON:
 			expect(parser, TOKEN_COLON);
-			type(parser);
-			break;
+			DataType datType = type(parser);
+			return datType;
 		case TOKEN_ASSIGN:
-			break;
+			return DATA_UNKNOWN;
 
 		default:
 			syntax_error(parser, "unexpected token");
+			return DATA_UNKNOWN;
 	}
 }
 
-//10. main_neterm
+// 10. main_neterm
 void main_neterm(Parser *parser)
 {
 	expect(parser, TOKEN_MAIN);
 	newline_opt(parser);
 }
 
-//11, 12. newline_opt
+// 11, 12. newline_opt
 void newline_opt(Parser *parser)
 {
 	switch (peek_at(parser, 0)->type)
@@ -184,20 +194,20 @@ void newline_opt(Parser *parser)
 			break;
 		case TOKEN_DEF:
 			break;
-		
+
 		default:
 			syntax_error(parser, "unexpected token");
 	}
 }
 
-//13, 14. parameters
-void parameters(Parser *parser)
+// 13, 14. parameters
+void parameters(Parser *parser, ASTNode *funcNode)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_IDENTIFIER:
-			parameter(parser);
-			parameter_rest(parser);
+			parameter(parser, funcNode);
+			parameter_rest(parser, funcNode);
 			break;
 		case TOKEN_RPAREN:
 			break;
@@ -207,31 +217,30 @@ void parameters(Parser *parser)
 	}
 }
 
-//15, 16. parameter_rest
-void parameter_rest(Parser *parser)
+// 15, 16. parameter_rest
+void parameter_rest(Parser *parser, ASTNode *funcNode)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_COMMA:
 			expect(parser, TOKEN_COMMA);
-			parameter_after_comma(parser);
+			parameter_after_comma(parser, funcNode);
 			break;
 		case TOKEN_RPAREN:
 			break;
 		default:
 			syntax_error(parser, "unexpected token");
-		
 	}
 }
 
-//17, 18. parameter_after_comma
-void parameter_after_comma(Parser *parser)
+// 17, 18. parameter_after_comma
+void parameter_after_comma(Parser *parser, ASTNode *funcNode)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_IDENTIFIER:
-			parameter(parser);
-			parameter_rest(parser);
+			parameter(parser, funcNode);
+			parameter_rest(parser, funcNode);
 			break;
 		case TOKEN_RPAREN:
 			break;
@@ -240,58 +249,81 @@ void parameter_after_comma(Parser *parser)
 	}
 }
 
-//19. parameter
-void parameter(Parser *parser)
+// 19. parameter
+void parameter(Parser *parser, ASTNode *funcNode)
 {
-	expect(parser, TOKEN_IDENTIFIER);
+	Token *idenName = expect(parser, TOKEN_IDENTIFIER);
 	expect(parser, TOKEN_COLON);
-	type(parser);
+	DataType datType = type(parser);
+	Parameter *tmp = realloc(funcNode->function.params, (funcNode->function.paramCount + 1) * sizeof(Parameter));
+	if (tmp == NULL)
+	{
+		error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
+	}
+	funcNode->function.params = tmp;
+	funcNode->function.params[funcNode->function.paramCount].name = strdup(idenName->TokenData.string);
+	if (funcNode->function.params[funcNode->function.paramCount].name == NULL)
+	{
+		error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
+	}
+	funcNode->function.params[funcNode->function.paramCount].type = datType;
+	funcNode->function.paramCount++;
+
 }
 
-//20, 21, 22, 23. type
-void type(Parser *parser)
+// 20, 21, 22, 23. type
+DataType type(Parser *parser)
 {
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_INT:
 			expect(parser, TOKEN_INT);
-			break;
+			return DATA_INT;
 		case TOKEN_DOUBLE:
 			expect(parser, TOKEN_DOUBLE);
-			break;
+			return DATA_DOUBLE;
 		case TOKEN_STRING:
 			expect(parser, TOKEN_STRING);
-			break;
+			return DATA_STRING;
 		case TOKEN_UNIT:
 			expect(parser, TOKEN_UNIT);
-			break;
+			return DATA_UNIT;
 		default:
 			syntax_error(parser, "unexpected token");
+			return DATA_UNKNOWN; // zase kvuli warningu, ale tato line by se nikdy nemela vykonat
 	}
 }
 
-//24, 25. function_body
-void function_body(Parser *parser)
+// 24, 25. function_body
+ASTNode *function_body(Parser *parser)
 {
-	if(peek_at(parser, 0)->type == TOKEN_NEWLINE)
+	if (peek_at(parser, 0)->type == TOKEN_NEWLINE)
 	{
-		block(parser);
+		return block(parser);
 	}
-	else if(expression_start(peek_at(parser, 0)->type) == true)
+	else if (expression_start(peek_at(parser, 0)->type) == true)
 	{
-		expression(parser);
+		ASTNode *node1 = create_ast_node(NODE_BLOCK, 0);
+		nodelist_init(&node1->block.statements);
+		ASTNode *node2 = create_ast_node(NODE_EXPRESSION, 0);
+		node2->expressionStatement.expression = expression(parser);
+		nodelist_add(&node1->block.statements, node2);
 		expect(parser, TOKEN_NEWLINE);
+
+		return node1;
 	}
 	else
 	{
 		syntax_error(parser, "unexpected token");
+		return NULL;
 	}
-		
+
+
 }
 
 bool expression_start(enum TType type)
 {
-	switch(type)
+	switch (type)
 	{
 		case TOKEN_IDENTIFIER:
 		case TOKEN_INT_LITERAL:
@@ -308,7 +340,7 @@ bool expression_start(enum TType type)
 
 bool expression_end(enum TType type)
 {
-	switch(type)
+	switch (type)
 	{
 		case TOKEN_NEWLINE:
 		case TOKEN_SEMICOL:
@@ -321,217 +353,42 @@ bool expression_end(enum TType type)
 	}
 }
 
-//TEMPORARY kvuli precedencni analyze, ktera jeste neni implementovana
-void expression(Parser *parser)
+// vyrazy uz zpracovava precedencni analyza
+ASTNode *expression(Parser *parser)
 {
-	while(expression_end(peek_at(parser, 0)->type) == false)
-	{
-		advance(parser);
-	}
+	return preceden_analyze(parser);
 }
 
-//26. block
-void block(Parser *parser)
+// 26. block
+ASTNode *block(Parser *parser)
 {
+	ASTNode *node = create_ast_node(NODE_BLOCK, 0);
+	nodelist_init(&node->block.statements);
 	expect(parser, TOKEN_NEWLINE);
 	expect(parser, TOKEN_INDENT);
-	block_statement(parser);
-	block_statement_rest(parser);
+	block_statement(parser, &node->block.statements);
+	block_statement_rest(parser, &node->block.statements);
 	expect(parser, TOKEN_DEDENT);
+
+	return node;
 }
 
-//27, 28. block_statement_rest
-void block_statement_rest(Parser *parser)
+// 27, 28. block_statement_rest
+void block_statement_rest(Parser *parser, Nodelist *list)
 {
 	enum TType type = peek_at(parser, 0)->type;
-	switch(peek_at(parser, 0)->type)
+	switch (peek_at(parser, 0)->type)
 	{
 		case TOKEN_DEDENT:
 			break;
 
 		default:
-			if(expression_start(peek_at(parser,0)->type) == true ||
-				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_IF || type == TOKEN_WHILE ||
-				type == TOKEN_RETURN)
-				{
-					block_statement(parser);
-					block_statement_rest(parser);
-				}
-				else
-				{
-					syntax_error(parser, "unexpected token");
-				}
-	}
-}
-
-
-//29, 30, 31. block_statement
-void block_statement(Parser *parser)
-{
-	enum TType type = peek_at(parser, 0)->type;
-	switch(peek_at(parser, 0)->type)
-	{
-		case TOKEN_IF:
-			if_statement(parser);
-			break;
-		case TOKEN_WHILE:
-			while_statement(parser);
-			break;
-
-		default:
-			if(expression_start(peek_at(parser,0)->type) == true ||
-				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_RETURN)
-				{
-					simple_line(parser);
-				}
-				else
-				{
-					syntax_error(parser, "unexpected token");
-				}
-	}
-}
-
-//32. simple_line
-void simple_line(Parser *parser)
-{
-	simple_statement(parser);
-	simple_statement_rest(parser);
-	expect(parser, TOKEN_NEWLINE);
-}
-
-//33, 34. simple_statement_rest
-void simple_statement_rest(Parser *parser)
-{
-	switch(peek_at(parser, 0)->type)
-	{
-		case TOKEN_SEMICOL:
-			expect(parser, TOKEN_SEMICOL);
-			simple_statement(parser);
-			simple_statement_rest(parser);
-			break;
-		case TOKEN_NEWLINE:
-			break;
-		default:
-			syntax_error(parser, "unexpected token");
-	}
-}
-
-//35. declaration_var
-void declaration_var(Parser *parser)
-{
-	var_kind(parser);
-	expect(parser, TOKEN_IDENTIFIER);
-	type_opt(parser);
-	expect(parser, TOKEN_ASSIGN);
-	expression(parser);
-}
-
-//36,37. var_kind
-void var_kind(Parser *parser)
-{
-	switch(peek_at(parser, 0)->type)
-	{
-		case TOKEN_VAR:
-			expect(parser, TOKEN_VAR);
-			break;
-		case TOKEN_VAL:
-			expect(parser, TOKEN_VAL);
-			break;
-		default:
-			syntax_error(parser, "unexpected token");
-	}
-}
-
-//38, 39. type_opt
-void type_opt(Parser *parser)
-{
-	switch(peek_at(parser, 0)->type)
-	{
-		case TOKEN_COLON:
-			expect(parser, TOKEN_COLON);
-			type(parser);
-			break;
-		case TOKEN_ASSIGN:
-			break;
-		default:
-			syntax_error(parser, "unexpected token");
-	}
-}
-
-//40. return_statement
-void return_statement(Parser *parser)
-{
-	expect(parser, TOKEN_RETURN);
-	expression_opt(parser);
-}
-
-//41, 42. expression_opt
-void expression_opt(Parser *parser)
-{
-	switch(peek_at(parser, 0)->type)
-	{
-		case TOKEN_SEMICOL:
-		case TOKEN_NEWLINE:
-			break;
-	
-		default:
-			if(expression_start(peek_at(parser,0)->type) == true)
-				{
-					expression(parser);
-				}
-				else
-				{
-					syntax_error(parser, "unexpected token");
-				}
-	}
-}
-
-//43. if_statement
-void if_statement(Parser *parser)
-{
-	expect(parser, TOKEN_IF);
-	expression(parser);
-	expect(parser, TOKEN_THEN);
-	block(parser);
-	expect(parser, TOKEN_ELSE);
-	block(parser);
-}
-
-//44. while_statement
-void while_statement(Parser *parser)
-{
-	expect(parser, TOKEN_WHILE);
-	expression(parser);
-	expect(parser, TOKEN_DO);
-	block(parser);
-}
-
-//45, 46, 47, 48. simple_statement
-void simple_statement(Parser *parser)
-{
-	switch(peek_at(parser, 0)->type)
-	{
-		case TOKEN_VAR:
-		case TOKEN_VAL:
-			declaration_var(parser);
-			break;
-		case TOKEN_IDENTIFIER:
-			if(peek_at(parser, 1)->type == TOKEN_ASSIGN)
+			if (expression_start(peek_at(parser, 0)->type) == true ||
+				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_IF ||
+				type == TOKEN_WHILE || type == TOKEN_RETURN)
 			{
-				assignment(parser);
-			}
-			else
-			{
-				expression_statement(parser);
-			}
-			break;
-		case TOKEN_RETURN:
-			return_statement(parser);
-			break;
-		default:
-			if(expression_start(peek_at(parser,0)->type) == true)
-			{
-				expression_statement(parser);
+				block_statement(parser, list);
+				block_statement_rest(parser, list);
 			}
 			else
 			{
@@ -540,24 +397,231 @@ void simple_statement(Parser *parser)
 	}
 }
 
-//49. assignment
-void assignment(Parser *parser)
+// 29, 30, 31. block_statement
+void block_statement(Parser *parser, Nodelist *list)
 {
-	expect(parser, TOKEN_IDENTIFIER);
+	enum TType type = peek_at(parser, 0)->type;
+	switch (peek_at(parser, 0)->type)
+	{
+		case TOKEN_IF:
+		{	
+			ASTNode *node = if_statement(parser);
+			nodelist_add(list, node);
+			break;
+		}
+		case TOKEN_WHILE:
+		{
+			ASTNode *node = while_statement(parser);
+			nodelist_add(list, node);
+			break;
+		}
+		default:
+			if (expression_start(peek_at(parser, 0)->type) == true ||
+				type == TOKEN_VAR || type == TOKEN_VAL || type == TOKEN_RETURN)
+			{
+				simple_line(parser, list);
+			}
+			else
+			{
+				syntax_error(parser, "unexpected token");
+			}
+	}
+}
+
+// 32. simple_line
+void simple_line(Parser *parser, Nodelist *list)
+{
+	ASTNode *node = simple_statement(parser);
+	nodelist_add(list, node);
+	simple_statement_rest(parser, list);
+	expect(parser, TOKEN_NEWLINE);
+}
+
+// 33, 34. simple_statement_rest
+void simple_statement_rest(Parser *parser, Nodelist *list)
+{
+	switch (peek_at(parser, 0)->type)
+	{
+		case TOKEN_SEMICOL:
+		{
+			expect(parser, TOKEN_SEMICOL);
+			ASTNode *node = simple_statement(parser);
+			nodelist_add(list, node);
+			simple_statement_rest(parser, list);
+			break;
+		}
+		case TOKEN_NEWLINE:
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+	}
+}
+
+// 35. declaration_var
+ASTNode *declaration_var(Parser *parser)
+{
+	ASTNode *node = create_ast_node(NODE_DECLARATION, 0);
+	node->declaration.isVar = var_kind(parser);
+	node->declaration.name = strdup(expect(parser, TOKEN_IDENTIFIER)->TokenData.string);
+	if (node->declaration.name == NULL)
+	{
+		error_exit(ERR_INTERNAL, 0, "Memory allocation failed"); //strdup vola malloc interne, musime zkontrolovat
+	}
+	node->declaration.declaredType = type_opt(parser);
 	expect(parser, TOKEN_ASSIGN);
-	expression(parser);
+	node->declaration.initExpression = expression(parser);
+
+	return node;
 }
 
-//50. expression_statement
-void expression_statement(Parser *parser)
+// 36,37. var_kind
+bool var_kind(Parser *parser)
 {
-	expression(parser);
+	switch (peek_at(parser, 0)->type)
+	{
+		case TOKEN_VAR:
+			expect(parser, TOKEN_VAR);
+			return true;
+		case TOKEN_VAL:
+			expect(parser, TOKEN_VAL);
+			return false;
+		default:
+			syntax_error(parser, "unexpected token");
+			return false; // zase kvuli warningu, ale tato line by se nikdy nemela vykonat
+	}
 }
 
-void parse(TokenArray *tokens)
+// 38, 39. type_opt
+DataType type_opt(Parser *parser)
+{
+	switch (peek_at(parser, 0)->type)
+	{
+		case TOKEN_COLON:
+			expect(parser, TOKEN_COLON);
+			return type(parser);
+		case TOKEN_ASSIGN:
+			return DATA_UNKNOWN;
+			break;
+		default:
+			syntax_error(parser, "unexpected token");
+			return DATA_UNKNOWN; // zase kvuli warningu, ale tato line by se nikdy nemela vykonat
+	}
+}
+
+// 40. return_statement
+ASTNode *return_statement(Parser *parser)
+{
+	ASTNode *node = create_ast_node(NODE_RETURN, 0);
+	expect(parser, TOKEN_RETURN);
+	node->returnStatement.expression = expression_opt(parser);
+	return node;
+}
+
+// 41, 42. expression_opt
+ASTNode *expression_opt(Parser *parser)
+{
+	switch (peek_at(parser, 0)->type)
+	{
+		case TOKEN_SEMICOL:
+		case TOKEN_NEWLINE:
+			return NULL;
+
+		default:
+			if (expression_start(peek_at(parser, 0)->type) == true)
+			{
+				return expression(parser);
+			}
+			else
+			{
+				syntax_error(parser, "unexpected token");
+				return NULL;
+			}
+	}
+}
+
+// 43. if_statement
+ASTNode *if_statement(Parser *parser)
+{
+	ASTNode *node = create_ast_node(NODE_IF,0);
+	expect(parser, TOKEN_IF);
+	node->ifStatement.condition = expression(parser);
+	expect(parser, TOKEN_THEN);
+	node->ifStatement.thenBlock = block(parser);
+	expect(parser, TOKEN_ELSE);
+	node->ifStatement.elseBlock = block(parser);
+	return node;
+}
+
+// 44. while_statement
+ASTNode *while_statement(Parser *parser)
+{
+	ASTNode *node = create_ast_node(NODE_WHILE, 0);
+	expect(parser, TOKEN_WHILE);
+	node->whileStatement.condition = expression(parser);
+	expect(parser, TOKEN_DO);
+	node->whileStatement.body = block(parser);
+	return node;
+}
+
+// 45, 46, 47, 48. simple_statement
+ASTNode *simple_statement(Parser *parser)
+{
+	switch (peek_at(parser, 0)->type)
+	{
+		case TOKEN_VAR:
+		case TOKEN_VAL:
+			return declaration_var(parser);
+		case TOKEN_IDENTIFIER:
+			if (peek_at(parser, 1)->type == TOKEN_ASSIGN)
+			{
+				return assignment(parser);
+			}
+			else
+			{
+				return expression_statement(parser);
+			}
+		case TOKEN_RETURN:
+			return return_statement(parser);
+		default:
+			if (expression_start(peek_at(parser, 0)->type) == true)
+			{
+				return expression_statement(parser);
+			}
+			else
+			{
+				syntax_error(parser, "unexpected token");
+				return NULL;
+			}
+	}
+}
+
+// 49. assignment
+ASTNode *assignment(Parser *parser)
+{
+	ASTNode *node = create_ast_node(NODE_ASSIGNMENT, 0);
+	node->assignment.name = strdup(expect(parser, TOKEN_IDENTIFIER)->TokenData.string);
+	if (node->assignment.name == NULL)
+	{
+		error_exit(ERR_INTERNAL, 0, "Memory allocation failed"); //strdup vola malloc
+	}
+	expect(parser, TOKEN_ASSIGN);
+	node->assignment.expression = expression(parser);
+	return node;
+}
+
+// 50. expression_statement
+ASTNode *expression_statement(Parser *parser) 
+{
+	ASTNode *node = create_ast_node(NODE_EXPRESSION, 0);
+	node->expressionStatement.expression = expression(parser);
+	return node;
+}
+
+ASTNode *parse(TokenArray *tokens)
 {
 	Parser parser;
 	parser.tokens = tokens;
 	parser.currentIndex = 0;
-	program(&parser);
+	return program(&parser);
 }
+
