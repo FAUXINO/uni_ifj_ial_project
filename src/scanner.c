@@ -107,18 +107,6 @@ void readProgram(FILE* input) {
 
                 break;
             case 1: {
-                // TODO: číst znak po znaku, ty znaky vkládat do
-                // toho bufferu, pokud v tom stavu narazím na
-                // znak který tam nepatří:
-                //   - ukončím slovo
-                //   - porovnám s tabulkou KW
-                //   - vytvořím token
-                //   - vrátím znak který přerušil (unget)
-                //   - stav 0
-                // jinak načítám do bufferu a až narazím na mezeru,
-                // zkontroluju jestli to je identifikátor nebo tak a udělám
-                // token na základě tabulky.
-
                 int wCapacity = 8;
                 int wSize = 0;
                 char* word;
@@ -194,6 +182,8 @@ void readProgram(FILE* input) {
 
                 char previousChar = '\0';
 
+                bool isDouble = false;
+
                 num = malloc(nCapacity * sizeof(char));
 
                 if (num == NULL) {
@@ -240,25 +230,78 @@ void readProgram(FILE* input) {
                     exit(1);
                 }
 
-                if (previousChar != '_') {
-                    if (nSize < nCapacity) {
-                        num[nSize++] = '\0';
-                    } else {
-                        num = realloc(num, nCapacity + sizeof(char));
+                printf("%c\n", previousChar);
+                printf("%c\n", c);
 
-                        if (num == NULL) {
-                            fprintf(stderr, "Chyba při realokaci pole");
-                            exit(1);
+                if (c == '.') {
+                    c = getc(input);
+
+                    if (isdigit(c)) {
+                        printf("zde");
+                        isDouble = true;
+
+                        while (isdigit(c) || c == '_') {
+                            if (c == '_') {
+                                if (nSize > 0 && previousChar != '_') {
+                                    // "_" se nezapisují
+                                } else {
+                                    fprintf(stderr, "Chybný zápis _ v čísle");
+                                    exit(1);
+                                }
+                            } else {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        fprintf(stderr,
+                                                "Chyba při realokaci pole");
+                                        exit(1);
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                            }
+
+                            previousChar = c;
+                            c = fgetc(input);
                         }
-
-                        nCapacity += 1;
-                        num[nSize++] = '\0';
                     }
                 }
 
-                int number = (int)strtol(num, NULL, 10);
+                printf("%s\n", num);
 
-                create_new_token_with_int(&tokenArray, number);
+                if (c == '_') {
+                    fprintf(stderr,
+                            "Podtržítko jako první znak za desetinnou tečkou");
+                    exit(1);
+                }
+
+                if (nSize < nCapacity) {
+                    num[nSize++] = '\0';
+                } else {
+                    num = realloc(num, nCapacity + sizeof(char));
+
+                    if (num == NULL) {
+                        fprintf(stderr, "Chyba při realokaci pole");
+                        exit(1);
+                    }
+
+                    nCapacity += 1;
+                    num[nSize++] = '\0';
+                }
+
+                if (!isDouble) {
+                    int number = (int)strtol(num, NULL, 10);
+                    create_new_token_with_int(&tokenArray, number);
+                } else {
+                    double number = strtod(num, NULL);
+                    create_new_token_with_double(&tokenArray, number);
+                }
 
                 ungetc(c, input);
 
@@ -313,10 +356,10 @@ void readProgram(FILE* input) {
                                         wCapacity *= 2;
 
                                         if (word == NULL) {
-                                            fprintf(
-                                                stderr,
-                                                "Chyba při realokaci - word - "
-                                                "víceřádkové řetězce");
+                                            fprintf(stderr,
+                                                    "Chyba při realokaci - "
+                                                    "word - "
+                                                    "víceřádkové řetězce");
                                             exit(1);
                                         } else {
                                             word[wSize++] = '"';
@@ -332,10 +375,10 @@ void readProgram(FILE* input) {
                                         wCapacity *= 2;
 
                                         if (word == NULL) {
-                                            fprintf(
-                                                stderr,
-                                                "Chyba při realokaci - word - "
-                                                "víceřádkové řetězce");
+                                            fprintf(stderr,
+                                                    "Chyba při realokaci - "
+                                                    "word - "
+                                                    "víceřádkové řetězce");
                                             exit(1);
                                         } else {
                                             word[wSize++] = '"';
