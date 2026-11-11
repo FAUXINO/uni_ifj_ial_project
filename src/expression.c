@@ -184,22 +184,43 @@ void preceden_analyze(Parser *parser)
     preceden_push(&stack, ITEM_TERMINAL, PRECEDEN_STACK_BOTTOM, NULL, NULL); //dollar na dno
 
     bool done = false;
+    bool expectedOperand = true;
     while(!done)
     {
         PrecedenItem *topTerm = preceden_top_terminal(&stack);
         Token *token = peek_at(parser, 0);
         PrecedenIndex input = token_to_preceden(token->type);
-
+        if(input == PRECEDEN_ADD_SUB && expectedOperand)
+        {
+            input = PRECEDEN_UNARY;
+        }
+        
         switch (precTable[topTerm->index][input])
         {
         case '<':
             preceden_insert_mark(&stack);
             preceden_push(&stack, ITEM_TERMINAL, input, token, NULL);
             advance(parser);
+            if(input == PRECEDEN_ID || input == PRECEDEN_RPAREN)
+            {
+                expectedOperand = false;
+            }
+            else
+            {
+                expectedOperand = true;
+            }
             break;
         case '=':
             preceden_push(&stack, ITEM_TERMINAL, input, token, NULL);
             advance(parser);
+            if(input == PRECEDEN_ID || input == PRECEDEN_RPAREN)
+            {
+                expectedOperand = false;
+            }
+            else
+            {
+                expectedOperand = true;
+            }
             break;
         case '>':
             preceden_reduce(parser, &stack);
@@ -265,6 +286,10 @@ void preceden_reduce(Parser *parser, TStack *stack)
         //TODO ast uzel vytvorit
     }
     else if(i == 3 && arr[2]->index == PRECEDEN_LPAREN && arr[1]->type == ITEM_NETERMINAL && arr[0]->index == PRECEDEN_RPAREN) //rule 13
+    {
+        //TODO ast uzel vytvorit
+    }
+    else if(i == 2 && arr[1]->index == PRECEDEN_UNARY && arr[0]->type == ITEM_NETERMINAL && arr[1]->type == ITEM_TERMINAL) //rule 1-2
     {
         //TODO ast uzel vytvorit
     }
