@@ -7,6 +7,9 @@
 #include "error.h"
 
 void preceden_reduce(Parser *parser, TStack *stack);
+void preceden_function_call(Parser *parser);
+bool is_term(enum TType type);
+
 
 typedef enum {
     PRECEDEN_UNARY,
@@ -179,6 +182,13 @@ PrecedenIndex token_to_preceden(enum TType type)
 
 void preceden_analyze(Parser *parser)
 {
+    if(peek_at(parser, 0)->type == TOKEN_IDENTIFIER && peek_at(parser, 1)->type == TOKEN_LPAREN)
+    {
+        preceden_function_call(parser);
+        return;
+    }
+
+
     TStack stack;
     InitStack(&stack);
     preceden_push(&stack, ITEM_TERMINAL, PRECEDEN_STACK_BOTTOM, NULL, NULL); //dollar na dno
@@ -304,5 +314,41 @@ void preceden_reduce(Parser *parser, TStack *stack)
     }
     
     preceden_push(stack, ITEM_NETERMINAL, 0, NULL, newNode);
+}
+
+bool is_term(enum TType type)
+{
+    return type == TOKEN_IDENTIFIER || type == TOKEN_INT_LITERAL || type == TOKEN_DOUBLE_LITERAL || type == TOKEN_STRING_LITERAL;
+}
+
+void preceden_function_call(Parser *parser)
+{
+    expect(parser, TOKEN_IDENTIFIER);
+    expect(parser, TOKEN_LPAREN);
+    if (peek_at(parser, 0)->type == TOKEN_RPAREN)
+    {
+        expect(parser, TOKEN_RPAREN);
+        return;
+    }
+    else if(!is_term(peek_at(parser,0)->type))
+    {
+        syntax_error(parser, "expected argument");  
+    }
+    advance(parser);
+
+    while (peek_at(parser, 0)->type == TOKEN_COMMA)
+    {
+        advance(parser);
+        //TODO trail comma
+        if(!is_term(peek_at(parser,0)->type))
+        {
+            syntax_error(parser, "expected argument");  
+        }
+        advance(parser);
+    }
+
+    expect(parser, TOKEN_RPAREN);
+
+        
 }
 
