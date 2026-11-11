@@ -104,11 +104,12 @@ int main(int argc, char *argv[])
     Parser parser;
     parser.tokens = &tokenArray;
     parser.currentIndex = 0;
-    preceden_analyze(&parser);
+    ASTNode *tree = preceden_analyze(&parser);
 
     if(peek_at(&parser, 0)->type == TOKEN_EOF)
     {
         printf("ok\n");
+        node_free(tree);
         return 0;
     }
     else

@@ -1,14 +1,17 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <string.h>
 #include "parser.h"
 #include "ast.h"
 #include "zasobnik.h"
 #include "error.h"
 
 void preceden_reduce(Parser *parser, TStack *stack);
-void preceden_function_call(Parser *parser);
+ASTNode *preceden_function_call(Parser *parser);
 bool is_term(enum TType type);
+OperatorType token_to_operator(enum TType type);
+ASTNode *preceden_term_node(Token *token);
 
 
 typedef enum {
@@ -180,12 +183,11 @@ PrecedenIndex token_to_preceden(enum TType type)
     }
 }
 
-void preceden_analyze(Parser *parser)
+ASTNode *preceden_analyze(Parser *parser)
 {
     if(peek_at(parser, 0)->type == TOKEN_IDENTIFIER && peek_at(parser, 1)->type == TOKEN_LPAREN)
     {
-        preceden_function_call(parser);
-        return;
+        return preceden_function_call(parser);
     }
 
 
@@ -195,6 +197,7 @@ void preceden_analyze(Parser *parser)
 
     bool done = false;
     bool expectedOperand = true;
+    ASTNode *result = NULL;
     while(!done)
     {
         PrecedenItem *topTerm = preceden_top_terminal(&stack);
@@ -241,6 +244,7 @@ void preceden_analyze(Parser *parser)
             if (topItem == ITEM_NETERMINAL)
             {
                 done = true;
+                result = ((PrecedenItem *)Top(&stack).ptr)->node;
             }
             else
             {
@@ -255,7 +259,7 @@ void preceden_analyze(Parser *parser)
     }
 
     preceden_dispose(&stack);
-    
+    return result;
 }
 
 bool precenden_is_operator(PrecedenIndex index)
@@ -289,19 +293,31 @@ void preceden_reduce(Parser *parser, TStack *stack)
     ASTNode *newNode = NULL;
     if (i == 1 && arr[0]->type == ITEM_TERMINAL && arr[0]->index == PRECEDEN_ID) //rule 14
     {
-        //TODO ast uzel vytvorit
+        newNode = preceden_term_node(arr[0]->token);
     }
     else if(i == 3 && arr[2]->type == ITEM_NETERMINAL && arr[1]->type == ITEM_TERMINAL && precenden_is_operator(arr[1]->index) && arr[0]->type == ITEM_NETERMINAL) //rule 3-12
     {
-        //TODO ast uzel vytvorit
+        newNode = create_ast_node(NODE_BINARY_OP, 0);
+        newNode->binaryOp.left = arr[2]->node;
+        newNode->binaryOp.right = arr[0]->node;
+        newNode->binaryOp.op = token_to_operator(arr[1]->token->type);
     }
     else if(i == 3 && arr[2]->index == PRECEDEN_LPAREN && arr[1]->type == ITEM_NETERMINAL && arr[0]->index == PRECEDEN_RPAREN) //rule 13
     {
-        //TODO ast uzel vytvorit
+        newNode = arr[1]->node;
     }
     else if(i == 2 && arr[1]->index == PRECEDEN_UNARY && arr[0]->type == ITEM_NETERMINAL && arr[1]->type == ITEM_TERMINAL) //rule 1-2
     {
-        //TODO ast uzel vytvorit
+        newNode = create_ast_node(NODE_UNARY_OP, 0);
+        newNode->unaryOp.operand = arr[0]->node;
+        if(arr[1]->token->type == TOKEN_MINUS)
+        {
+            newNode->unaryOp.op = OP_UNARY_MINUS;
+        }
+        else
+        {
+            newNode->unaryOp.op = OP_UNARY_PLUS;
+        }
     }
     else
     {
@@ -321,21 +337,32 @@ bool is_term(enum TType type)
     return type == TOKEN_IDENTIFIER || type == TOKEN_INT_LITERAL || type == TOKEN_DOUBLE_LITERAL || type == TOKEN_STRING_LITERAL;
 }
 
-void preceden_function_call(Parser *parser)
+ASTNode *preceden_function_call(Parser *parser)
 {
-    expect(parser, TOKEN_IDENTIFIER);
+    Token *token = expect(parser, TOKEN_IDENTIFIER);
     expect(parser, TOKEN_LPAREN);
+
+    ASTNode *funcNode = create_ast_node(NODE_FUNCTION_CALL, 0);
+    funcNode->functionCall.name = strdup(token->TokenData.string);
+    if (funcNode->functionCall.name == NULL)
+    {
+        error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
+    }
+    nodelist_init(&funcNode->functionCall.args);
+
     if (peek_at(parser, 0)->type == TOKEN_RPAREN)
     {
         expect(parser, TOKEN_RPAREN);
-        return;
+        return funcNode;
     }
     else if(!is_term(peek_at(parser,0)->type))
     {
         syntax_error(parser, "expected argument");  
     }
+    nodelist_add(&funcNode->functionCall.args, preceden_term_node(peek_at(parser, 0)));
     advance(parser);
 
+    
     while (peek_at(parser, 0)->type == TOKEN_COMMA)
     {
         advance(parser);
@@ -344,11 +371,87 @@ void preceden_function_call(Parser *parser)
         {
             syntax_error(parser, "expected argument");  
         }
+        nodelist_add(&funcNode->functionCall.args, preceden_term_node(peek_at(parser, 0)));
         advance(parser);
     }
 
     expect(parser, TOKEN_RPAREN);
-
-        
+    return funcNode;
 }
 
+ASTNode *preceden_term_node(Token *token)
+{
+    switch (token->type)
+    {
+        case TOKEN_IDENTIFIER:
+        {
+            ASTNode *node = create_ast_node(NODE_IDENTIFIER, 0);// 0 to be line num
+            node->identifier.name = strdup(token->TokenData.string);
+            if (node->identifier.name == NULL)
+            {
+                error_exit(ERR_INTERNAL, 0, "Memory allocation failed"); //strdup vola malloc interne, musime zkontrolovat
+            }
+            return node;
+        }
+        case TOKEN_INT_LITERAL:
+        {
+            ASTNode *node = create_ast_node(NODE_LITERAL, 0);
+            node->dataType = DATA_INT;
+            node->literal.value.intValue = token->TokenData.int_lit;
+            return node;
+        }
+        case TOKEN_DOUBLE_LITERAL:
+        {
+            ASTNode *node = create_ast_node(NODE_LITERAL, 0);
+            node->dataType = DATA_DOUBLE;
+            node->literal.value.doubleValue = token->TokenData.double_lit;
+            return node;
+        }
+        case TOKEN_STRING_LITERAL:
+        {
+            ASTNode *node = create_ast_node(NODE_LITERAL, 0);
+            node->dataType = DATA_STRING;
+            node->literal.value.stringValue = strdup(token->TokenData.string);
+            if (node->literal.value.stringValue == NULL)
+            {
+                error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
+            }
+            return node;
+        }
+        default:
+            error_exit(ERR_INTERNAL, 0, "Invalid token type for term node");
+            return NULL; // kvuli warningu, ale nikdy by se nemelo dostat sem
+
+
+    }
+}
+
+OperatorType token_to_operator(enum TType type)
+{
+    switch (type)
+    {
+        case TOKEN_PLUS:
+            return OP_ADD;
+        case TOKEN_MINUS:
+            return OP_SUB;
+        case TOKEN_MUL:
+            return OP_MUL;
+        case TOKEN_DIV:
+            return OP_DIV;
+        case TOKEN_LSSR:
+            return OP_LSSR;
+        case TOKEN_LSSREQL:
+            return OP_LSSREQL;
+        case TOKEN_GRTR:
+            return OP_GRTR;
+        case TOKEN_GRTREQL:
+            return OP_GRTREQL;
+        case TOKEN_EQL:
+            return OP_EQL;
+        case TOKEN_NEQL:
+            return OP_NEQL;
+        default:
+            error_exit(ERR_INTERNAL, 0, "Invalid token type for operator");
+            return 0; // kvuli warningu, ale nikdy by se nemelo dostat sem
+    }
+}
