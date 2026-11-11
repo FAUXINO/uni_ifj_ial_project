@@ -14,6 +14,7 @@ void advance(Parser *parser);
 void syntax_error(Parser *parser, char *message);
 Token *expect(Parser *parser, enum TType expectedType);
 bool expression_end(enum TType type);
+void preceden_analyze(Parser *parser);
 
 
 #endif // PARSER_H
