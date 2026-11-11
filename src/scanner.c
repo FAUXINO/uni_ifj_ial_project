@@ -188,58 +188,59 @@ void readProgram(FILE* input) {
                 break;
             }
             case 2: {
-                // TODO: číst znak po znaku, ty znaky vkládat do
-                // toho bufferu, pokud v tom stavu narazím na
-                // znak který tam nepatří:
-                //   - ukončím slovo
-                //   - porovnám s tabulkou KW
-                //   - vytvořím token
-                //   - vrátím znak který přerušil (unget)
-                //   - stav 0
-                // jinak načítám do bufferu a až narazím na mezeru,
-                // zkontroluju jestli to je identifikátor nebo tak a udělám
-                // token na základě tabulky.
-
                 size_t nCapacity = 8;
                 size_t nSize = 0;
                 char* num;
 
+                char previousChar = '\0';
+
                 num = malloc(nCapacity * sizeof(char));
 
+                if (num == NULL) {
+                    fprintf(stderr, "Chyba alokace čísla");
+                    exit(1);
+                }
+
                 while (isdigit(c) || c == '_') {
-                    if (nSize < nCapacity) {
-                        if (c == '_') {
-                            if (nSize > 0 && isdigit(num[nSize - 1])) {
-                            } else {
-                                fprintf(stderr, "Chybný zápis _ v čísle");
-                                exit(1);
-                            }
+                    if (c == '_') {
+                        if (nSize > 0 && previousChar != '_') {
+                            // "_" se nezapisují
                         } else {
-                            if (nSize > 0 || c != '0') {
-                                num[nSize++] = c;
-                            } else {
-                                fprintf(stderr,
-                                        "Chybný zápis 0 na prvním místě");
-                                exit(1);
-                            }
-                        }
-
-                    } else {
-                        num = realloc(num, nCapacity * 2 * sizeof(char));
-                        nCapacity *= 2;
-
-                        if (num == NULL) {
-                            fprintf(stderr, "Chyba při realokaci pole");
+                            fprintf(stderr, "Chybný zápis _ v čísle");
                             exit(1);
-                        } else {
+                        }
+                    } else {
+                        if (nSize < nCapacity) {
                             num[nSize++] = c;
+
+                        } else {
+                            num = realloc(num, nCapacity * 2 * sizeof(char));
+                            nCapacity *= 2;
+
+                            if (num == NULL) {
+                                fprintf(stderr, "Chyba při realokaci pole");
+                                exit(1);
+                            } else {
+                                num[nSize++] = c;
+                            }
                         }
                     }
 
+                    previousChar = c;
                     c = fgetc(input);
                 }
 
-                if (c != '_') {
+                if (num[0] == '0' && nSize != 1) {
+                    fprintf(stderr, "nula na začátku číslice\n");
+                    exit(1);
+                }
+
+                if (previousChar == '_') {
+                    fprintf(stderr, "podtžítko na konci\n");
+                    exit(1);
+                }
+
+                if (previousChar != '_') {
                     if (nSize < nCapacity) {
                         num[nSize++] = '\0';
                     } else {
@@ -253,9 +254,6 @@ void readProgram(FILE* input) {
                         nCapacity += 1;
                         num[nSize++] = '\0';
                     }
-                } else {
-                    fprintf(stderr, "Chybný zápis _ v čísle");
-                    exit(1);
                 }
 
                 int number = (int)strtol(num, NULL, 10);
