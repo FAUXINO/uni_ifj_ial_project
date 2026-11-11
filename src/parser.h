@@ -9,7 +9,7 @@ typedef struct {
     size_t currentIndex;
 } Parser;
 
-void parse(TokenArray *tokens);
+ASTNode *parse(TokenArray *tokens);
 Token *peek_at(Parser *parser, size_t offset);
 void advance(Parser *parser);
 void syntax_error(Parser *parser, char *message);
