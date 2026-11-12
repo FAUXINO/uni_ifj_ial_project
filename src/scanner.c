@@ -251,7 +251,24 @@ void readProgram(FILE* input) {
 
                     c = getc(input);
 
-                    if (isdigit(c) || c == '+' || c == '-') {
+                    if (c == '+' || c == '-') {
+                        if (nSize < nCapacity) {
+                            num[nSize++] = c;
+                        } else {
+                            num = realloc(num, nCapacity * 2 * sizeof(char));
+                            nCapacity *= 2;
+
+                            if (num == NULL) {
+                                fprintf(stderr, "Chyba při realokaci pole\n");
+                                exit(1);
+                            } else {
+                                num[nSize++] = c;
+                            }
+                        }
+                        c = getc(input);
+                    }
+
+                    if (isdigit(c)) {
                         if (nSize < nCapacity) {
                             num[nSize++] = c;
                         } else {
@@ -303,7 +320,7 @@ void readProgram(FILE* input) {
                         c = fgetc(input);
                     }
 
-                    if (c == '_') {
+                    if (previousChar == '_') {
                         fprintf(stderr,
                                 "Podtržítko jako první znak za desetinnou "
                                 "tečkou\n");
