@@ -273,8 +273,6 @@ void readProgram(FILE* input) {
 
                     c = getc(input);
 
-                    printf("c = %c \n", c);
-
                     while (isdigit(c) || c == '_') {
                         if (c == '_') {
                             if (nSize > 0 && previousChar != '_') {
@@ -303,6 +301,13 @@ void readProgram(FILE* input) {
 
                         previousChar = c;
                         c = fgetc(input);
+                    }
+
+                    if (c == '_') {
+                        fprintf(stderr,
+                                "Podtržítko jako první znak za desetinnou "
+                                "tečkou\n");
+                        exit(1);
                     }
 
                 } else if (c == '.') {
@@ -387,7 +392,26 @@ void readProgram(FILE* input) {
 
                             c = getc(input);
 
-                            if (isdigit(c) || c == '+' || c == '-') {
+                            if (c == '+' || c == '-') {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        fprintf(stderr,
+                                                "Chyba při realokaci pole\n");
+                                        exit(1);
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                                c = getc(input);
+                            }
+
+                            if (isdigit(c)) {
                                 if (nSize < nCapacity) {
                                     num[nSize++] = c;
                                 } else {
@@ -442,6 +466,13 @@ void readProgram(FILE* input) {
 
                                 previousChar = c;
                                 c = fgetc(input);
+                            }
+                            if (previousChar == '_') {
+                                fprintf(
+                                    stderr,
+                                    "Podtržítko jako první znak za desetinnou "
+                                    "tečkou\n");
+                                exit(1);
                             }
                         }
 
@@ -538,7 +569,6 @@ void readProgram(FILE* input) {
                     exit(1);
                 }
 
-                // TODO: víceřádkový string
                 if (c == '"') {
                     if ((c = getc(input)) == '"') {
                         int counter = 0;
