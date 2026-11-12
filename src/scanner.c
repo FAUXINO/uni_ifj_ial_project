@@ -305,8 +305,6 @@ void readProgram(FILE* input) {
                         c = fgetc(input);
                     }
 
-                    printf("%s\n", num);
-
                 } else if (c == '.') {
                     previousChar = c;
                     c = getc(input);
@@ -365,6 +363,86 @@ void readProgram(FILE* input) {
                                     "Podtržítko jako první znak za desetinnou "
                                     "tečkou\n");
                             exit(1);
+                        }
+
+                        // TODO: exponenty
+                        if (c == 'e' || c == 'E') {
+                            isDouble = true;
+
+                            if (nSize < nCapacity) {
+                                num[nSize++] = c;
+                            } else {
+                                num =
+                                    realloc(num, nCapacity * 2 * sizeof(char));
+                                nCapacity *= 2;
+
+                                if (num == NULL) {
+                                    fprintf(stderr,
+                                            "Chyba při realokaci pole\n");
+                                    exit(1);
+                                } else {
+                                    num[nSize++] = c;
+                                }
+                            }
+
+                            c = getc(input);
+
+                            if (isdigit(c) || c == '+' || c == '-') {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        fprintf(stderr,
+                                                "Chyba při realokaci pole\n");
+                                        exit(1);
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                            } else {
+                                fprintf(stderr,
+                                        "Chyba zapsání exponentu - za 'e' nic "
+                                        "není\n");
+                                exit(1);
+                            }
+
+                            c = getc(input);
+
+                            while (isdigit(c) || c == '_') {
+                                if (c == '_') {
+                                    if (nSize > 0 && previousChar != '_') {
+                                        // "_" se nezapisují
+                                    } else {
+                                        fprintf(stderr,
+                                                "Chybný zápis _ v čísle");
+                                        exit(1);
+                                    }
+                                } else {
+                                    if (nSize < nCapacity) {
+                                        num[nSize++] = c;
+
+                                    } else {
+                                        num = realloc(
+                                            num, nCapacity * 2 * sizeof(char));
+                                        nCapacity *= 2;
+
+                                        if (num == NULL) {
+                                            fprintf(stderr,
+                                                    "Chyba při realokaci pole");
+                                            exit(1);
+                                        } else {
+                                            num[nSize++] = c;
+                                        }
+                                    }
+                                }
+
+                                previousChar = c;
+                                c = fgetc(input);
+                            }
                         }
 
                     } else {
