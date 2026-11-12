@@ -176,6 +176,8 @@ void readProgram(FILE* input) {
                 break;
             }
             case 2: {
+                // TODO: desetinná čísla
+
                 size_t nCapacity = 8;
                 size_t nSize = 0;
                 char* num;
@@ -230,15 +232,27 @@ void readProgram(FILE* input) {
                     exit(1);
                 }
 
-                printf("%c\n", previousChar);
-                printf("%c\n", c);
-
                 if (c == '.') {
+                    previousChar = c;
                     c = getc(input);
 
                     if (isdigit(c)) {
-                        printf("zde");
                         isDouble = true;
+
+                        if (nSize < nCapacity) {
+                            num[nSize++] = previousChar;
+
+                        } else {
+                            num = realloc(num, nCapacity * 2 * sizeof(char));
+                            nCapacity *= 2;
+
+                            if (num == NULL) {
+                                fprintf(stderr, "Chyba při realokaci pole");
+                                exit(1);
+                            } else {
+                                num[nSize++] = previousChar;
+                            }
+                        }
 
                         while (isdigit(c) || c == '_') {
                             if (c == '_') {
@@ -270,10 +284,45 @@ void readProgram(FILE* input) {
                             previousChar = c;
                             c = fgetc(input);
                         }
+
+                        if (previousChar == '_') {
+                            fprintf(stderr,
+                                    "Podtržítko jako první znak za desetinnou "
+                                    "tečkou");
+                            exit(1);
+                        }
+
+                    } else {
+                        if (c == '_') {
+                            fprintf(stderr,
+                                    "Podtržítko jako první znak za desetinnou "
+                                    "tečkou");
+                            exit(1);
+                        }
+
+                        if (nSize < nCapacity) {
+                            num[nSize++] = '\0';
+                        } else {
+                            num = realloc(num, nCapacity + sizeof(char));
+
+                            if (num == NULL) {
+                                fprintf(stderr, "Chyba při realokaci pole");
+                                exit(1);
+                            }
+
+                            nCapacity += 1;
+                            num[nSize++] = '\0';
+                        }
+
+                        int number = (int)strtol(num, NULL, 10);
+                        create_new_token_with_int(&tokenArray, number);
+                        create_new_token(&tokenArray, TOKEN_DOT);
+                        ungetc(c, input);
+                        state = 0;
+                        free(num);
+                        break;
                     }
                 }
-
-                printf("%s\n", num);
 
                 if (c == '_') {
                     fprintf(stderr,
