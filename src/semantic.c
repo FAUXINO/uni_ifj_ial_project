@@ -1,6 +1,12 @@
 #include "semantic.h"
+
 #include <stdlib.h>
+
 #include "error.h"
+
+static void semantic_check_block(ASTNode* block, SymTable* st);
+static void semantic_check_statement(ASTNode* statement, SymTable* st);
+static DataType semantic_check_expression(ASTNode* expr, SymTable* st);
 
 static void semantic_declare_functions(ASTNode* program, SymTable* st) {
 	size_t main_count = 0;
@@ -51,11 +57,74 @@ static void semantic_declare_functions(ASTNode* program, SymTable* st) {
 			}
 		}
 	}
-    if (main_count == 0) {
-        error_exit(ERR_SEMANTIC_UNDEFINED, 0, "Chybí definice funkce main.");
-    }
+	if (main_count == 0) {
+		error_exit(ERR_SEMANTIC_UNDEFINED, 0, "Chybí definice funkce main.");
+	}
 }
-static void semantic_check_bodies(ASTNode* program, SymTable* st) {}
+static void semantic_check_bodies(ASTNode* program, SymTable* st) {
+	for (size_t i = 0; i < program->program.functions.size; i++) {
+		ASTNode* func = program->program.functions.items[i];
+		if (st_enter_scope(st) == false) {
+			error_exit(ERR_INTERNAL, func->lineNum,
+					   "Chyba při vstupu do nové oblasti symbolické tabulky.");
+		}
+		for (size_t j = 0; j < func->function.paramCount; j++) {
+			if (!st_add_var(st, func->function.params[j].name,
+							func->function.params[j].type, false)) {
+				error_exit(
+					ERR_REDEFINITION, func->lineNum,
+					"Chyba při přidávání parametru do symbolické tabulky.");
+			}
+		}
+		semantic_check_block(func->function.body, st);
+		st_leave_scope(st);
+	}
+}
+
+static void semantic_check_block(ASTNode* block, SymTable* st) {
+	for (size_t i = 0; i < block->block.statements.size; i++) {
+		ASTNode* statement = block->block.statements.items[i];
+		semantic_check_statement(statement, st);
+	}
+}
+static void semantic_check_statement(ASTNode* statement, SymTable* st) {
+	switch (statement->kind) {
+		case NODE_DECLARATION:
+		case NODE_ASSIGNMENT:
+		case NODE_RETURN:
+		case NODE_IF:
+		case NODE_WHILE:
+			break;
+		case NODE_EXPRESSION:
+			semantic_check_expression(statement->expressionStatement.expression,
+									  st);
+			break;
+		default:
+			error_exit(ERR_INTERNAL, statement->lineNum,
+					   "Neznámý typ uzlu při semantické analýze.");
+	}
+}
+
+static DataType semantic_check_expression(ASTNode* expression, SymTable* st) {
+	switch (expression->kind) {
+		case NODE_LITERAL:
+			return expression->dataType;
+		case NODE_IDENTIFIER: {
+			SymVar* var = st_find_var(st, expression->identifier.name);
+			if (var == NULL) {
+				error_exit(ERR_SEMANTIC_UNDEFINED, expression->lineNum,
+						   "Proměnná není definována.");
+			} else {
+				expression->dataType = var->type;
+			}
+			return expression->dataType;
+		}
+		default:
+			error_exit(ERR_INTERNAL, expression->lineNum,
+					   "Neznámý typ uzlu při semantické analýze.");
+	}
+	return DATA_UNKNOWN;
+}
 
 void semantic_analyze(ASTNode* program, SymTable* st) {
 	semantic_declare_functions(program, st);
