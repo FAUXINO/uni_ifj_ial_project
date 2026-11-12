@@ -7,6 +7,9 @@
 static void semantic_check_block(ASTNode* block, SymTable* st);
 static void semantic_check_statement(ASTNode* statement, SymTable* st);
 static DataType semantic_check_expression(ASTNode* expr, SymTable* st);
+static bool is_numeric(DataType type) {
+	return type == DATA_INT || type == DATA_DOUBLE;
+}
 
 static void semantic_declare_functions(ASTNode* program, SymTable* st) {
 	size_t main_count = 0;
@@ -119,13 +122,62 @@ static DataType semantic_check_expression(ASTNode* expression, SymTable* st) {
 			}
 			return expression->dataType;
 		}
+		case NODE_BINARY_OP: {
+			DataType left_type =
+				semantic_check_expression(expression->binaryOp.left, st);
+			DataType right_type =
+				semantic_check_expression(expression->binaryOp.right, st);
+
+			switch (expression->binaryOp.op) {
+				case OP_ADD:
+					if (left_type == DATA_STRING && right_type == DATA_STRING) {
+						expression->dataType = DATA_STRING;
+					} else {
+						expression->dataType = arithmetic_result(
+							left_type, right_type, expression->lineNum);
+					}
+					break;
+				case OP_SUB:
+				case OP_MUL:
+				case OP_DIV:
+					expression->dataType = arithmetic_result(
+						left_type, right_type, expression->lineNum);
+					break;
+				case OP_LSSR:
+				case OP_LSSREQL:
+				case OP_GRTR:
+				case OP_GRTREQL:
+					if (!((is_numeric(left_type) && is_numeric(right_type)) ||
+						  (left_type == DATA_STRING &&
+						   right_type == DATA_STRING))) {
+						error_exit(ERR_TYPE, expression->lineNum,
+								   "Operandy musí být číselného typu nebo oba "
+								   "stringy.");
+					}
+					expression->dataType = DATA_BOOL;
+					break;
+				default:
+					error_exit(ERR_INTERNAL, expression->lineNum,
+							   "Operátor zatím nepodporován.");
+					break;
+			}
+			return expression->dataType;
+		}
 		default:
 			error_exit(ERR_INTERNAL, expression->lineNum,
 					   "Neznámý typ uzlu při semantické analýze.");
 	}
 	return DATA_UNKNOWN;
 }
-
+static DataType arithmetic_result(DataType left, DataType right, int line) {
+	if (!is_numeric(left) || !is_numeric(right)) {
+		error_exit(ERR_TYPE, line, "Operandy musí být číselného typu.");
+	}
+	if (left == DATA_DOUBLE || right == DATA_DOUBLE) {
+		return DATA_DOUBLE;
+	}
+	return DATA_INT;
+}
 void semantic_analyze(ASTNode* program, SymTable* st) {
 	semantic_declare_functions(program, st);
 	semantic_check_bodies(program, st);
