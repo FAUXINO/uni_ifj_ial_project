@@ -4,20 +4,22 @@
 
 #include "error.h"
 
+static ASTNode* current_function = NULL;
 static void semantic_check_block(ASTNode* block, SymTable* st);
 static void semantic_check_statement(ASTNode* statement, SymTable* st);
 static DataType semantic_check_expression(ASTNode* expr, SymTable* st);
-static bool is_numeric(DataType type) {
-	return type == DATA_INT || type == DATA_DOUBLE;
-}
+static bool is_numeric(DataType type);
 static DataType arithmetic_result(DataType left, DataType right, int line);
 static DataType semantic_check_identifier(ASTNode* expression, SymTable* st);
 static DataType semantic_check_binary_op(ASTNode* expression, SymTable* st);
 static DataType semantic_check_unary_op(ASTNode* expression, SymTable* st);
 static bool is_assignable(DataType target, DataType source);
 static void semantic_check_assignment(ASTNode* assignment, SymTable* st);
-
 static void semantic_check_declaration(ASTNode* declaration, SymTable* st);
+static void semantic_check_scoped_block(ASTNode* block, SymTable* st);
+static void semantic_check_if(ASTNode* if_statement, SymTable* st);
+static void semantic_check_while(ASTNode* while_statement, SymTable* st);
+static void semantic_check_return(ASTNode* return_statement, SymTable* st);
 
 static void semantic_declare_functions(ASTNode* program, SymTable* st) {
 	size_t main_count = 0;
@@ -87,8 +89,10 @@ static void semantic_check_bodies(ASTNode* program, SymTable* st) {
 					"Chyba při přidávání parametru do symbolické tabulky.");
 			}
 		}
+		current_function = func;
 		semantic_check_block(func->function.body, st);
 		st_leave_scope(st);
+		current_function = NULL;
 	}
 }
 
@@ -106,9 +110,14 @@ static void semantic_check_statement(ASTNode* statement, SymTable* st) {
 		case NODE_ASSIGNMENT:
 			semantic_check_assignment(statement, st);
 			break;
-		case NODE_RETURN:
 		case NODE_IF:
+			semantic_check_if(statement, st);
+			break;
 		case NODE_WHILE:
+			semantic_check_while(statement, st);
+			break;
+		case NODE_RETURN:
+			semantic_check_return(statement, st);
 			break;
 		case NODE_EXPRESSION:
 			semantic_check_expression(statement->expressionStatement.expression,
@@ -138,6 +147,10 @@ static DataType semantic_check_expression(ASTNode* expression, SymTable* st) {
 					   "Neznámý typ uzlu při semantické analýze.");
 	}
 	return DATA_UNKNOWN;
+}
+
+static bool is_numeric(DataType type) {
+	return type == DATA_INT || type == DATA_DOUBLE;
 }
 static DataType arithmetic_result(DataType left, DataType right, int line) {
 	if (!is_numeric(left) || !is_numeric(right)) {
@@ -266,6 +279,59 @@ static void semantic_check_assignment(ASTNode* assignment, SymTable* st) {
 				   "Typ přiřazované hodnoty neodpovídá typu proměnné.");
 	}
 	assignment->dataType = var->type;
+}
+
+static void semantic_check_scoped_block(ASTNode* block, SymTable* st) {
+	if (!st_enter_scope(st)) {
+		error_exit(ERR_INTERNAL, block->lineNum,
+				   "Chyba při vstupu do nové oblasti symbolické tabulky.");
+	}
+	semantic_check_block(block, st);
+	st_leave_scope(st);
+}
+static void semantic_check_if(ASTNode* if_statement, SymTable* st) {
+	DataType condition_type =
+		semantic_check_expression(if_statement->ifStatement.condition, st);
+	if (condition_type != DATA_BOOL) {
+		error_exit(ERR_TYPE, if_statement->lineNum,
+				   "Podmínka v příkazu if musí být typu Bool.");
+	}
+	semantic_check_scoped_block(if_statement->ifStatement.thenBlock, st);
+	semantic_check_scoped_block(if_statement->ifStatement.elseBlock, st);
+}
+
+static void semantic_check_while(ASTNode* while_statement, SymTable* st) {
+	DataType condition_type = semantic_check_expression(
+		while_statement->whileStatement.condition, st);
+	if (condition_type != DATA_BOOL) {
+		error_exit(ERR_TYPE, while_statement->lineNum,
+				   "Podmínka v příkazu while musí být typu Bool.");
+	}
+	semantic_check_scoped_block(while_statement->whileStatement.body, st);
+}
+
+static void semantic_check_return(ASTNode* return_statement, SymTable* st) {
+	DataType return_type = current_function->function.returnType;
+	if (return_statement->returnStatement.expression == NULL) {
+		if (return_type != DATA_UNIT) {
+			error_exit(ERR_TYPE, return_statement->lineNum,
+					   "Funkce s návratovým typem musí vracet hodnotu.");
+		}
+	} else {
+		DataType expr_type = semantic_check_expression(
+			return_statement->returnStatement.expression, st);
+		if (return_type == DATA_UNKNOWN) {
+			error_exit(ERR_TYPE, return_statement->lineNum,
+					   "Funkce obsahující return musí mít explicitně uvedený "
+					   "návratový typ.");
+		}
+		if (return_type != DATA_UNIT &&
+			!is_assignable(return_type, expr_type)) {
+			error_exit(ERR_TYPE, return_statement->lineNum,
+					   "Typ vracené hodnoty neodpovídá deklarovanému "
+					   "návratovému typu funkce.");
+		}
+	}
 }
 void semantic_analyze(ASTNode* program, SymTable* st) {
 	semantic_declare_functions(program, st);
