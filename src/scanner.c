@@ -1118,8 +1118,14 @@ void readProgram(FILE* input) {
             //
             case 10: {
                 int count = 0;
-                while (c != EOF && c == ' ') {
-                    count++;
+                bool hasTab = false;
+
+                while (c != EOF && (c == ' ' || c == '\t')) {
+                    if (c == '\t') {
+                        hasTab = true;
+                    } else {
+                        count++;
+                    }
                     c = fgetc(input);
                 }
 
@@ -1194,6 +1200,11 @@ void readProgram(FILE* input) {
                     } else {
                         slash = true;
                     }
+                }
+
+                if (hasTab) {
+                    fprintf(stderr, "Tabulátor na začátku řádku\n");
+                    exit(1);
                 }
 
                 if (IsEmpty(&stack) || count > Top(&stack).x) {
