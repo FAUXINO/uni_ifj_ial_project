@@ -14,6 +14,8 @@ static DataType arithmetic_result(DataType left, DataType right, int line);
 static DataType semantic_check_identifier(ASTNode* expression, SymTable* st);
 static DataType semantic_check_binary_op(ASTNode* expression, SymTable* st);
 static DataType semantic_check_unary_op(ASTNode* expression, SymTable* st);
+static bool is_assignable(DataType target, DataType source);
+static void semantic_check_assignment(ASTNode* assignment, SymTable* st);
 
 static void semantic_check_declaration(ASTNode* declaration, SymTable* st);
 
@@ -102,6 +104,8 @@ static void semantic_check_statement(ASTNode* statement, SymTable* st) {
 			semantic_check_declaration(statement, st);
 			break;
 		case NODE_ASSIGNMENT:
+			semantic_check_assignment(statement, st);
+			break;
 		case NODE_RETURN:
 		case NODE_IF:
 		case NODE_WHILE:
@@ -145,18 +149,27 @@ static DataType arithmetic_result(DataType left, DataType right, int line) {
 	return DATA_INT;
 }
 static void semantic_check_declaration(ASTNode* declaration, SymTable* st) {
-	DataType init_type =
+	DataType var_type =
 		semantic_check_expression(declaration->declaration.initExpression, st);
-	if (init_type == DATA_UNKNOWN) {
+	if (var_type == DATA_UNKNOWN) {
 		error_exit(ERR_TYPE, declaration->lineNum,
 				   "Nelze určit typ inicializačního výrazu.");
 	}
-	if (!(st_add_var(st, declaration->declaration.name, init_type,
+	DataType declared_type = declaration->declaration.declaredType;
+	if (declared_type != DATA_UNKNOWN) {
+		if (!is_assignable(declared_type, var_type)) {
+			error_exit(
+				ERR_TYPE, declaration->lineNum,
+				"Typ inicializačního výrazu neodpovídá deklarovanému typu.");
+		}
+		var_type = declared_type;
+	}
+	if (!(st_add_var(st, declaration->declaration.name, var_type,
 					 declaration->declaration.isVar))) {
 		error_exit(ERR_REDEFINITION, declaration->lineNum,
 				   "Nelze přidat proměnnou do tabulky symbolů.");
 	}
-	declaration->dataType = init_type;
+	declaration->dataType = var_type;
 }
 
 static DataType semantic_check_identifier(ASTNode* expression, SymTable* st) {
@@ -233,7 +246,27 @@ static DataType semantic_check_unary_op(ASTNode* expression, SymTable* st) {
 	expression->dataType = operand_type;
 	return expression->dataType;
 }
-
+static bool is_assignable(DataType target, DataType source) {
+	return target == source || (target == DATA_DOUBLE && source == DATA_INT);
+}
+static void semantic_check_assignment(ASTNode* assignment, SymTable* st) {
+	DataType expr_type =
+		semantic_check_expression(assignment->assignment.expression, st);
+	SymVar* var = st_find_var(st, assignment->assignment.name);
+	if (var == NULL) {
+		error_exit(ERR_SEMANTIC_UNDEFINED, assignment->lineNum,
+				   "Proměnná není definována.");
+	}
+	if (!var->is_mutable) {
+		error_exit(ERR_READONLY, assignment->lineNum,
+				   "Nelze přiřadit hodnotu do neměnné proměnné.");
+	}
+	if (!is_assignable(var->type, expr_type)) {
+		error_exit(ERR_TYPE, assignment->lineNum,
+				   "Typ přiřazované hodnoty neodpovídá typu proměnné.");
+	}
+	assignment->dataType = var->type;
+}
 void semantic_analyze(ASTNode* program, SymTable* st) {
 	semantic_declare_functions(program, st);
 	semantic_check_bodies(program, st);
