@@ -1,5 +1,1 @@
-ahoj_1=
-__
-    ahoj2 2
-      ahoj3 3
-ahoj4 4
+printf '@main def run(): Unit =\n'

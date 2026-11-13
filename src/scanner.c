@@ -103,6 +103,9 @@ void readProgram(FILE* input) {
                 } else if (c == '.') {
                     ungetc(c, input);
                     state = 2;
+                } else if (c == '@') {
+                    state = 5;
+                    ungetc(c, input);
                 } else {
                     fprintf(stderr, "Chybný zápis - toto sem nepatří: %c\n", c);
                     exit(1);
@@ -965,7 +968,66 @@ void readProgram(FILE* input) {
                     break;
                 }
             }
+            case 5: {
+                int wCapacity = 8;
+                int wSize = 0;
+                char* word;
 
+                c = getc(input);
+
+                word = malloc(wCapacity * sizeof(char));
+
+                if (word == NULL) {
+                    fprintf(stderr, "Chyba při alokaci - word");
+                    exit(1);
+                }
+
+                while (isalpha(c) || isdigit(c) || c == '_') {
+                    if (wSize < wCapacity) {
+                        word[wSize++] = c;
+                    } else {
+                        char* temp =
+                            realloc(word, wCapacity * 2 * sizeof(char));
+                        wCapacity *= 2;
+                        if (temp == NULL) {
+                            fprintf(stderr, "Chyba při alokaci - word");
+                            exit(1);
+                        }
+
+                        word = temp;
+                        word[wSize++] = c;
+                    }
+                    c = getc(input);
+                }
+
+                if (wSize < wCapacity) {
+                    word[wSize] = '\0';
+                } else {
+                    char* temp = realloc(word, wCapacity * 2 * sizeof(char));
+                    wCapacity *= 2;
+                    if (temp == NULL) {
+                        fprintf(stderr, "Chyba při alokaci - word");
+                        exit(1);
+                    }
+                    word = temp;
+                    word[wSize] = '\0';
+                }
+
+                if (!strcmp(word, "main")) {
+                    state = 0;
+                    ungetc(c, input);
+                    free(word);
+                    create_new_token(&tokenArray, TOKEN_MAIN);
+
+                } else {
+                    free(word);
+                    fprintf(stderr,
+                            "Chybný zápis - po @ nenásleduje \"main\"\n");
+                    exit(1);
+                }
+
+                break;
+            }
             case 7: {
                 bool isOnMoreLines = false;
 
