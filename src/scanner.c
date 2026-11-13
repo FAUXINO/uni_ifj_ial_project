@@ -176,7 +176,6 @@ void readProgram(FILE* input) {
                 break;
             }
             case 2: {
-                // TODO: desetinná čísla
 
                 size_t nCapacity = 8;
                 size_t nSize = 0;
@@ -387,7 +386,6 @@ void readProgram(FILE* input) {
                             exit(1);
                         }
 
-                        // TODO: exponenty
                         if (c == 'e' || c == 'E') {
                             isDouble = true;
 
@@ -547,9 +545,17 @@ void readProgram(FILE* input) {
                 }
 
                 if (!isDouble) {
+
+                    if (c == 'd' || c == 'D') {
+                        fprintf(stderr,"Chyba - d/D na konci čísla co není typu Double\n");
+                        exit(1);
+                    }
+
                     int number = (int)strtol(num, NULL, 10);
                     create_new_token_with_int(&tokenArray, number);
                 } else {
+
+                    if (c == 'd' || c == 'D') c = getc(input);
                     double number = strtod(num, NULL);
                     create_new_token_with_double(&tokenArray, number);
                 }
