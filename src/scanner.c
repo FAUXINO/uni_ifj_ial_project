@@ -100,6 +100,9 @@ void readProgram(FILE* input) {
                 } else if (c == '"') {
                     ungetc(c, input);
                     state = 4;
+                } else if (c == '.') {
+                    ungetc(c, input);
+                    state = 2;
                 } else {
                     fprintf(stderr, "Chybný zápis - toto sem nepatří: %c\n", c);
                     exit(1);
@@ -176,12 +179,11 @@ void readProgram(FILE* input) {
                 break;
             }
             case 2: {
-
                 size_t nCapacity = 8;
                 size_t nSize = 0;
                 char* num;
 
-                char previousChar = '\0';
+                char previousChar = c;
 
                 bool isDouble = false;
 
@@ -192,6 +194,186 @@ void readProgram(FILE* input) {
                     exit(1);
                 }
 
+                // TODO: číslo začínající tečkou
+                if (c == '.') {
+                    c = getc(input);
+
+                    if (isdigit(c)) {
+                        isDouble = true;
+
+                        num[nSize++] = '0';
+                        num[nSize++] = '.';
+
+                        while (isdigit(c) || c == '_') {
+                            if (c == '_') {
+                                if (nSize > 0 && previousChar != '_') {
+                                    // "_" se nezapisují
+                                } else {
+                                    fprintf(stderr, "Chybný zápis _ v čísle\n");
+                                    exit(1);
+                                }
+                            } else {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        fprintf(stderr,
+                                                "Chyba při realokaci pole\n");
+                                        exit(1);
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                            }
+
+                            previousChar = c;
+                            c = fgetc(input);
+                        }
+
+                        if (previousChar == '_') {
+                            fprintf(stderr,
+                                    "Podtržítko jako první znak za desetinnou "
+                                    "tečkou\n");
+                            exit(1);
+                        }
+
+                        if (c == 'e' || c == 'E') {
+                            isDouble = true;
+
+                            if (nSize < nCapacity) {
+                                num[nSize++] = c;
+                            } else {
+                                num =
+                                    realloc(num, nCapacity * 2 * sizeof(char));
+                                nCapacity *= 2;
+
+                                if (num == NULL) {
+                                    fprintf(stderr,
+                                            "Chyba při realokaci pole\n");
+                                    exit(1);
+                                } else {
+                                    num[nSize++] = c;
+                                }
+                            }
+
+                            c = getc(input);
+
+                            if (c == '+' || c == '-') {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        fprintf(stderr,
+                                                "Chyba při realokaci pole\n");
+                                        exit(1);
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                                c = getc(input);
+                            }
+
+                            if (isdigit(c)) {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        fprintf(stderr,
+                                                "Chyba při realokaci pole\n");
+                                        exit(1);
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                            } else {
+                                fprintf(stderr,
+                                        "Chyba zapsání exponentu - za 'e' nic "
+                                        "není\n");
+                                exit(1);
+                            }
+
+                            c = getc(input);
+
+                            while (isdigit(c) || c == '_') {
+                                if (c == '_') {
+                                    if (nSize > 0 && previousChar != '_') {
+                                        // "_" se nezapisují
+                                    } else {
+                                        fprintf(stderr,
+                                                "Chybný zápis _ v čísle");
+                                        exit(1);
+                                    }
+                                } else {
+                                    if (nSize < nCapacity) {
+                                        num[nSize++] = c;
+
+                                    } else {
+                                        num = realloc(
+                                            num, nCapacity * 2 * sizeof(char));
+                                        nCapacity *= 2;
+
+                                        if (num == NULL) {
+                                            fprintf(stderr,
+                                                    "Chyba při realokaci pole");
+                                            exit(1);
+                                        } else {
+                                            num[nSize++] = c;
+                                        }
+                                    }
+                                }
+
+                                previousChar = c;
+                                c = fgetc(input);
+                            }
+                            if (previousChar == '_') {
+                                fprintf(
+                                    stderr,
+                                    "Podtržítko jako první znak za desetinnou "
+                                    "tečkou\n");
+                                exit(1);
+                            }
+                        }
+                    }
+
+                    if (nSize < nCapacity) {
+                        num[nSize++] = '\0';
+                    } else {
+                        num = realloc(num, nCapacity + sizeof(char));
+
+                        if (num == NULL) {
+                            fprintf(stderr, "Chyba při realokaci pole\n");
+                            exit(1);
+                        }
+
+                        nCapacity += 1;
+                        num[nSize++] = '\0';
+                    }
+
+                    if (isDouble) {
+                        if (c == 'd' || c == 'D') c = getc(input);
+                        double number = strtod(num, NULL);
+                        create_new_token_with_double(&tokenArray, number);
+                    } else {
+                        create_new_token(&tokenArray, TOKEN_DOT);
+                    }
+                    ungetc(c, input);
+                    free(num);
+                    state = 0;
+                    break;
+                }
                 while (isdigit(c) || c == '_') {
                     if (c == '_') {
                         if (nSize > 0 && previousChar != '_') {
@@ -545,16 +727,16 @@ void readProgram(FILE* input) {
                 }
 
                 if (!isDouble) {
-
                     if (c == 'd' || c == 'D') {
-                        fprintf(stderr,"Chyba - d/D na konci čísla co není typu Double\n");
+                        fprintf(
+                            stderr,
+                            "Chyba - d/D na konci čísla co není typu Double\n");
                         exit(1);
                     }
 
                     int number = (int)strtol(num, NULL, 10);
                     create_new_token_with_int(&tokenArray, number);
                 } else {
-
                     if (c == 'd' || c == 'D') c = getc(input);
                     double number = strtod(num, NULL);
                     create_new_token_with_double(&tokenArray, number);
