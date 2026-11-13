@@ -10,6 +10,12 @@ static DataType semantic_check_expression(ASTNode* expr, SymTable* st);
 static bool is_numeric(DataType type) {
 	return type == DATA_INT || type == DATA_DOUBLE;
 }
+static DataType arithmetic_result(DataType left, DataType right, int line);
+static DataType semantic_check_identifier(ASTNode* expression, SymTable* st);
+static DataType semantic_check_binary_op(ASTNode* expression, SymTable* st);
+static DataType semantic_check_unary_op(ASTNode* expression, SymTable* st);
+
+static void semantic_check_declaration(ASTNode* declaration, SymTable* st);
 
 static void semantic_declare_functions(ASTNode* program, SymTable* st) {
 	size_t main_count = 0;
@@ -93,6 +99,8 @@ static void semantic_check_block(ASTNode* block, SymTable* st) {
 static void semantic_check_statement(ASTNode* statement, SymTable* st) {
 	switch (statement->kind) {
 		case NODE_DECLARATION:
+			semantic_check_declaration(statement, st);
+			break;
 		case NODE_ASSIGNMENT:
 		case NODE_RETURN:
 		case NODE_IF:
@@ -113,55 +121,13 @@ static DataType semantic_check_expression(ASTNode* expression, SymTable* st) {
 		case NODE_LITERAL:
 			return expression->dataType;
 		case NODE_IDENTIFIER: {
-			SymVar* var = st_find_var(st, expression->identifier.name);
-			if (var == NULL) {
-				error_exit(ERR_SEMANTIC_UNDEFINED, expression->lineNum,
-						   "Proměnná není definována.");
-			} else {
-				expression->dataType = var->type;
-			}
-			return expression->dataType;
+			return semantic_check_identifier(expression, st);
 		}
 		case NODE_BINARY_OP: {
-			DataType left_type =
-				semantic_check_expression(expression->binaryOp.left, st);
-			DataType right_type =
-				semantic_check_expression(expression->binaryOp.right, st);
-
-			switch (expression->binaryOp.op) {
-				case OP_ADD:
-					if (left_type == DATA_STRING && right_type == DATA_STRING) {
-						expression->dataType = DATA_STRING;
-					} else {
-						expression->dataType = arithmetic_result(
-							left_type, right_type, expression->lineNum);
-					}
-					break;
-				case OP_SUB:
-				case OP_MUL:
-				case OP_DIV:
-					expression->dataType = arithmetic_result(
-						left_type, right_type, expression->lineNum);
-					break;
-				case OP_LSSR:
-				case OP_LSSREQL:
-				case OP_GRTR:
-				case OP_GRTREQL:
-					if (!((is_numeric(left_type) && is_numeric(right_type)) ||
-						  (left_type == DATA_STRING &&
-						   right_type == DATA_STRING))) {
-						error_exit(ERR_TYPE, expression->lineNum,
-								   "Operandy musí být číselného typu nebo oba "
-								   "stringy.");
-					}
-					expression->dataType = DATA_BOOL;
-					break;
-				default:
-					error_exit(ERR_INTERNAL, expression->lineNum,
-							   "Operátor zatím nepodporován.");
-					break;
-			}
-			return expression->dataType;
+			return semantic_check_binary_op(expression, st);
+		}
+		case NODE_UNARY_OP: {
+			return semantic_check_unary_op(expression, st);
 		}
 		default:
 			error_exit(ERR_INTERNAL, expression->lineNum,
@@ -178,6 +144,96 @@ static DataType arithmetic_result(DataType left, DataType right, int line) {
 	}
 	return DATA_INT;
 }
+static void semantic_check_declaration(ASTNode* declaration, SymTable* st) {
+	DataType init_type =
+		semantic_check_expression(declaration->declaration.initExpression, st);
+	if (init_type == DATA_UNKNOWN) {
+		error_exit(ERR_TYPE, declaration->lineNum,
+				   "Nelze určit typ inicializačního výrazu.");
+	}
+	if (!(st_add_var(st, declaration->declaration.name, init_type,
+					 declaration->declaration.isVar))) {
+		error_exit(ERR_REDEFINITION, declaration->lineNum,
+				   "Nelze přidat proměnnou do tabulky symbolů.");
+	}
+	declaration->dataType = init_type;
+}
+
+static DataType semantic_check_identifier(ASTNode* expression, SymTable* st) {
+	SymVar* var = st_find_var(st, expression->identifier.name);
+	if (var == NULL) {
+		error_exit(ERR_SEMANTIC_UNDEFINED, expression->lineNum,
+				   "Proměnná není definována.");
+	} else {
+		expression->dataType = var->type;
+	}
+	return expression->dataType;
+}
+static DataType semantic_check_binary_op(ASTNode* expression, SymTable* st) {
+	DataType left_type =
+		semantic_check_expression(expression->binaryOp.left, st);
+	DataType right_type =
+		semantic_check_expression(expression->binaryOp.right, st);
+
+	switch (expression->binaryOp.op) {
+		case OP_ADD:
+			if (left_type == DATA_STRING && right_type == DATA_STRING) {
+				expression->dataType = DATA_STRING;
+			} else {
+				expression->dataType = arithmetic_result(left_type, right_type,
+														 expression->lineNum);
+			}
+			break;
+		case OP_SUB:
+		case OP_MUL:
+		case OP_DIV:
+			expression->dataType =
+				arithmetic_result(left_type, right_type, expression->lineNum);
+			break;
+		case OP_LSSR:
+		case OP_LSSREQL:
+		case OP_GRTR:
+		case OP_GRTREQL:
+			if (!((is_numeric(left_type) && is_numeric(right_type)) ||
+				  (left_type == DATA_STRING && right_type == DATA_STRING))) {
+				error_exit(ERR_TYPE, expression->lineNum,
+						   "Operandy musí být číselného typu nebo oba "
+						   "stringy.");
+			}
+			expression->dataType = DATA_BOOL;
+			break;
+		case OP_EQL:
+		case OP_NEQL:
+			if (!(left_type == right_type ||
+				  (is_numeric(left_type) && is_numeric(right_type)))) {
+				error_exit(ERR_TYPE, expression->lineNum,
+						   "Operandy musí být stejného typu.");
+			}
+			expression->dataType = DATA_BOOL;
+			break;
+		default:
+			error_exit(ERR_INTERNAL, expression->lineNum,
+					   "Operátor zatím nepodporován.");
+			break;
+	}
+	return expression->dataType;
+}
+static DataType semantic_check_unary_op(ASTNode* expression, SymTable* st) {
+	DataType operand_type =
+		semantic_check_expression(expression->unaryOp.operand, st);
+	if (!(expression->unaryOp.op == OP_UNARY_PLUS ||
+		  expression->unaryOp.op == OP_UNARY_MINUS)) {
+		error_exit(ERR_INTERNAL, expression->lineNum,
+				   "Neznámý unární operátor při semantické analýze.");
+	}
+	if (!is_numeric(operand_type)) {
+		error_exit(ERR_TYPE, expression->lineNum,
+				   "Operand musí být číselného typu.");
+	}
+	expression->dataType = operand_type;
+	return expression->dataType;
+}
+
 void semantic_analyze(ASTNode* program, SymTable* st) {
 	semantic_declare_functions(program, st);
 	semantic_check_bodies(program, st);
