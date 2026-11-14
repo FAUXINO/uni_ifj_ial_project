@@ -118,7 +118,8 @@ int main()
 
 
 
-	parse(&arr);
+	ASTNode *tree = parse(&arr);
+    node_free(tree);
 	printf("ok\n");
 
 	FreeTokenArray(&arr);

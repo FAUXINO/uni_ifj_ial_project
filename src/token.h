@@ -59,6 +59,8 @@ typedef union data {
 typedef struct token {
     enum TType type;
     Token_data TokenData;
+    int line;
+    int column;
 } Token;   
 
 #endif // TOKEN_H

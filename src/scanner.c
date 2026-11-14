@@ -1,3 +1,5 @@
+#include "scanner.h"
+
 #include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -5,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "error.h"
 #include "token.h"
 #include "token_array.h"
 #include "zasobnik.h"
@@ -24,31 +27,28 @@ static const Keyword kwTable[] = {
     {"String", TOKEN_STRING}, {"Unit", TOKEN_UNIT},
 };
 
-void readProgram(FILE* input);
+void create_new_token(TokenArray* tokenArray, enum TType type);
 
-int main(int argc, char* argv[]) {
-    FILE* input = NULL;
+void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
+                                  char string[]);
+void create_new_token_with_int(TokenArray* tokenArray, int number);
+void create_new_token_with_double(TokenArray* tokenArray, double number);
 
-    if (argc == 1) {
-        input = stdin;
-    } else if (argc == 2) {
-        input = fopen(argv[1], "r");
-        if (input == NULL) {
-            fprintf(stderr, "Chyba při otevírání souboru\n");
-        }
-    } else {
-        fprintf(stderr, "Problém s argumenty!\n");
-        exit(1);
-    }
+int read_char(FILE* input);
+void unread_char(int c, FILE* input);
 
-    readProgram(input);
+static int actualLine = 1;
+static int actualColumn = 0;
+static int prevLastColumn;
 
-    return 0;
-}  // konec funkce main
+static int tokenLine;
+static int tokenColumnt;
 
 void readProgram(FILE* input) {
     int state = 10;
     int c;  // aktuální znak
+
+    int parenCounter = 0;
 
     bool isStartOfNewLine = true;
 
@@ -61,58 +61,84 @@ void readProgram(FILE* input) {
     TokenArray tokenArray;
     InitTokenArray(&tokenArray);
 
-    while ((c = fgetc(input)) != EOF) {
+    while ((c = read_char(input)) != EOF) {
         switch (state) {
             case 0:
+
+                tokenLine = actualLine;
+                tokenColumnt = actualColumn;
+
                 if (isalpha(c) || c == '_') {  // mala,velka pismen a _
                     state = 1;
-                    ungetc(c, input);     // vrátí znak zpět do bufferu a posune
-                                          // ukazatel zpět
-                } else if (isdigit(c)) {  // cisla
+                    unread_char(c, input);  // vrátí znak zpět do bufferu a
+                                            // posune ukazatel zpět
+                } else if (isdigit(c)) {    // cisla
                     state = 2;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == '=') {
-                    ungetc(c, input);
+                    unread_char(c, input);
                     state = 3;
                 } else if (c == '+') {
-                    state = 4;
-                    ungetc(c, input);
+                    create_new_token(&tokenArray, TOKEN_PLUS);
                 } else if (c == '-') {
-                    state = 5;
-                    ungetc(c, input);
+                    create_new_token(&tokenArray, TOKEN_MINUS);
                 } else if (c == '*') {
-                    state = 6;
-                    ungetc(c, input);
+                    create_new_token(&tokenArray, TOKEN_MUL);
                 } else if (c == '/') {
                     state = 7;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == '<') {
                     state = 8;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == '>') {
                     state = 9;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == '\n') {
-                    Token token;
-                    token.type = TOKEN_NEWLINE;
-                    AddToken(&tokenArray, token);
-                    isStartOfNewLine = true;
-                    state = 10;
+                    if (parenCounter == 0) {
+                        create_new_token(&tokenArray, TOKEN_NEWLINE);
+                        isStartOfNewLine = true;
+                        state = 10;
+                    } else {
+                        state = 6;
+                    }
+
+                } else if (c == ':') {
+                    create_new_token(&tokenArray, TOKEN_COLON);
+                } else if (c == '(') {
+                    parenCounter++;
+                    create_new_token(&tokenArray, TOKEN_LPAREN);
+                } else if (c == ')') {
+                    if (parenCounter > 0) {
+                        parenCounter--;
+                    }
+                    create_new_token(&tokenArray, TOKEN_RPAREN);
+                } else if (c == ',') {
+                    create_new_token(&tokenArray, TOKEN_COMMA);
+                } else if (c == ';') {
+                    create_new_token(&tokenArray, TOKEN_SEMICOL);
+                } else if (c == '!') {
+                    state = 11;
+                    unread_char(c, input);
+                } else if (c == ' ') {
+                    state = 0;
+                } else if (c == '\t') {
+                    state = 0;
+                } else if (c == '"') {
+                    unread_char(c, input);
+                    state = 4;
+                } else if (c == '.') {
+                    unread_char(c, input);
+                    state = 2;
+                } else if (c == '@') {
+                    state = 5;
+                    unread_char(c, input);
+                } else {
+                    error_exit(ERR_LEX, actualLine,
+                               "Neznámý znak");
                 }
+
                 break;
             case 1: {
-                // TODO: číst znak po znaku, ty znaky vkládat do
-                // toho bufferu, pokud v tom stavu narazím na
-                // znak který tam nepatří:
-                //   - ukončím slovo
-                //   - porovnám s tabulkou KW
-                //   - vytvořím token
-                //   - vrátím znak který přerušil (unget)
-                //   - stav 0
-                // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
-                // jestli to je identifikátor nebo tak a udělám token na základě
-                // tabulky.
-
                 int wCapacity = 8;
                 int wSize = 0;
                 char* word;
@@ -120,8 +146,7 @@ void readProgram(FILE* input) {
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
-                    fprintf(stderr, "Chyba při alokaci - word");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
                 while (isalpha(c) || isdigit(c) || c == '_') {
@@ -132,14 +157,14 @@ void readProgram(FILE* input) {
                             realloc(word, wCapacity * 2 * sizeof(char));
                         wCapacity *= 2;
                         if (temp == NULL) {
-                            fprintf(stderr, "Chyba při alokaci - word");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
                         }
 
                         word = temp;
                         word[wSize++] = c;
                     }
-                    c = fgetc(input);
+                    c = read_char(input);
                 }
 
                 if (wSize < wCapacity) {
@@ -148,65 +173,267 @@ void readProgram(FILE* input) {
                     char* temp = realloc(word, wCapacity * 2 * sizeof(char));
                     wCapacity *= 2;
                     if (temp == NULL) {
-                        fprintf(stderr, "Chyba při alokaci - word");
-                        exit(1);
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při alokaci");
                     }
                     word = temp;
                     word[wSize] = '\0';
                 }
 
                 if (wSize == 1 && word[0] == '_') {
-                    fprintf(stderr, "Chybný zápis identifikátoru");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine,
+                               "Chybný zápis identifikátoru");
                 }
 
-                ungetc(c, input);
-
-                Token token;
-                token.type = TOKEN_IDENTIFIER;
+                unread_char(c, input);
 
                 bool wasMatched = false;
 
                 for (size_t i = 0; i < sizeof(kwTable) / sizeof(kwTable[0]);
                      i++) {
                     if (!strcmp(kwTable[i].keyword, word)) {
-                        token.type = kwTable[i].type;
-
+                        create_new_token(&tokenArray, kwTable[i].type);
                         wasMatched = true;
                         free(word);
-
                         break;
                     }
                 }
 
-                if (!wasMatched) token.TokenData.string = word;
-
-                AddToken(&tokenArray, token);
+                if (!wasMatched)
+                    create_new_token_with_string(&tokenArray, TOKEN_IDENTIFIER,
+                                                 word);
 
                 state = 0;
                 break;
             }
             case 2: {
-                // TODO: číst znak po znaku, ty znaky vkládat do
-                // toho bufferu, pokud v tom stavu narazím na
-                // znak který tam nepatří:
-                //   - ukončím slovo
-                //   - porovnám s tabulkou KW
-                //   - vytvořím token
-                //   - vrátím znak který přerušil (unget)
-                //   - stav 0
-                // jinak načítám do bufferu a až narazím na mezeru, zkontroluju
-                // jestli to je identifikátor nebo tak a udělám token na základě
-                // tabulky.
-
                 size_t nCapacity = 8;
                 size_t nSize = 0;
                 char* num;
 
+                char previousChar = c;
+
+                bool isDouble = false;
+
                 num = malloc(nCapacity * sizeof(char));
-                // while (isdigit(c) || c == '_' || c == 'e' || c == 'E' || c ==
-                // '.' || c == 'd' || c == 'D') {
-                while (isdigit(c)) {
+
+                if (num == NULL) {
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
+                }
+
+                if (c == '.') {
+                    c = read_char(input);
+
+                    if (isdigit(c)) {
+                        isDouble = true;
+
+                        num[nSize++] = '0';
+                        num[nSize++] = '.';
+
+                        while (isdigit(c) || c == '_') {
+                            if (c == '_') {
+                                if (nSize > 0 && previousChar != '_') {
+                                    // "_" se nezapisují
+                                } else {
+                                    error_exit(ERR_LEX, actualLine,
+                                               "Chybný zápis _ v čísle");
+                                }
+                            } else {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                            }
+
+                            previousChar = c;
+                            c = read_char(input);
+                        }
+
+                        if (previousChar == '_') {
+                            error_exit(
+                                ERR_LEX, actualLine,
+                                "Podtržítko jako první znak za desetinnou "
+                                "tečkou");
+                        }
+
+                        if (c == 'e' || c == 'E') {
+                            isDouble = true;
+
+                            if (nSize < nCapacity) {
+                                num[nSize++] = c;
+                            } else {
+                                num =
+                                    realloc(num, nCapacity * 2 * sizeof(char));
+                                nCapacity *= 2;
+
+                                if (num == NULL) {
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+                                } else {
+                                    num[nSize++] = c;
+                                }
+                            }
+
+                            c = read_char(input);
+
+                            if (c == '+' || c == '-') {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                                c = read_char(input);
+                            }
+
+                            if (isdigit(c)) {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                            } else {
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chybné zapsání exponentu - za 'e' "
+                                           "nic není");
+                            }
+
+                            c = read_char(input);
+
+                            while (isdigit(c) || c == '_') {
+                                if (c == '_') {
+                                    if (nSize > 0 && previousChar != '_') {
+                                        // "_" se nezapisují
+                                    } else {
+                                        error_exit(ERR_LEX, actualLine,
+                                                   "Chybný zápis _ v čísle");
+                                    }
+                                } else {
+                                    if (nSize < nCapacity) {
+                                        num[nSize++] = c;
+
+                                    } else {
+                                        num = realloc(
+                                            num, nCapacity * 2 * sizeof(char));
+                                        nCapacity *= 2;
+
+                                        if (num == NULL) {
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
+                                        } else {
+                                            num[nSize++] = c;
+                                        }
+                                    }
+                                }
+
+                                previousChar = c;
+                                c = read_char(input);
+                            }
+                            if (previousChar == '_') {
+                                error_exit(
+                                    ERR_LEX, actualLine,
+                                    "Podtržítko jako první znak za desetinnou "
+                                    "tečkou");
+                            }
+                        }
+                    }
+
+                    if (nSize < nCapacity) {
+                        num[nSize++] = '\0';
+                    } else {
+                        num = realloc(num, nCapacity + sizeof(char));
+
+                        if (num == NULL) {
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
+                        }
+
+                        nCapacity += 1;
+                        num[nSize++] = '\0';
+                    }
+
+                    if (isDouble) {
+                        if (c == 'd' || c == 'D') c = read_char(input);
+                        double number = strtod(num, NULL);
+                        create_new_token_with_double(&tokenArray, number);
+                    } else {
+                        create_new_token(&tokenArray, TOKEN_DOT);
+                    }
+                    unread_char(c, input);
+                    free(num);
+                    state = 0;
+                    break;
+                }
+                while (isdigit(c) || c == '_') {
+                    if (c == '_') {
+                        if (nSize > 0 && previousChar != '_') {
+                            // "_" se nezapisují
+                        } else {
+                            error_exit(ERR_LEX, actualLine,
+                                       "Chybný zápis _ v čísle");
+                        }
+                    } else {
+                        if (nSize < nCapacity) {
+                            num[nSize++] = c;
+
+                        } else {
+                            num = realloc(num, nCapacity * 2 * sizeof(char));
+                            nCapacity *= 2;
+
+                            if (num == NULL) {
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+                            } else {
+                                num[nSize++] = c;
+                            }
+                        }
+                    }
+
+                    previousChar = c;
+                    c = read_char(input);
+                }
+
+                if (num[0] == '0' && nSize != 1) {
+                    error_exit(ERR_LEX, actualLine,
+                               "Nula na začátku číslice");
+                }
+
+                if (previousChar == '_') {
+                    error_exit(ERR_LEX, actualLine,
+                               "Podtržítko jako poslední znak číslice");
+                }
+
+                if (c == 'e' || c == 'E') {
+                    isDouble = true;
+
                     if (nSize < nCapacity) {
                         num[nSize++] = c;
                     } else {
@@ -214,14 +441,293 @@ void readProgram(FILE* input) {
                         nCapacity *= 2;
 
                         if (num == NULL) {
-                            fprintf(stderr, "Chyba při realokaci pole");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
+
                         } else {
                             num[nSize++] = c;
                         }
                     }
 
-                    c = fgetc(input);
+                    c = read_char(input);
+
+                    if (c == '+' || c == '-') {
+                        if (nSize < nCapacity) {
+                            num[nSize++] = c;
+                        } else {
+                            num = realloc(num, nCapacity * 2 * sizeof(char));
+                            nCapacity *= 2;
+
+                            if (num == NULL) {
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
+                            } else {
+                                num[nSize++] = c;
+                            }
+                        }
+                        c = read_char(input);
+                    }
+
+                    if (isdigit(c)) {
+                        if (nSize < nCapacity) {
+                            num[nSize++] = c;
+                        } else {
+                            num = realloc(num, nCapacity * 2 * sizeof(char));
+                            nCapacity *= 2;
+
+                            if (num == NULL) {
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
+                            } else {
+                                num[nSize++] = c;
+                            }
+                        }
+                    } else {
+                        error_exit(
+                            ERR_LEX, actualLine,
+                            "Chybné zapsání epxponentu - za 'e' nic není");
+                    }
+
+                    c = read_char(input);
+
+                    while (isdigit(c) || c == '_') {
+                        if (c == '_') {
+                            if (nSize > 0 && previousChar != '_') {
+                                // "_" se nezapisují
+                            } else {
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chybný zápis _ v čísle");
+                            }
+                        } else {
+                            if (nSize < nCapacity) {
+                                num[nSize++] = c;
+
+                            } else {
+                                num =
+                                    realloc(num, nCapacity * 2 * sizeof(char));
+                                nCapacity *= 2;
+
+                                if (num == NULL) {
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
+                                } else {
+                                    num[nSize++] = c;
+                                }
+                            }
+                        }
+
+                        previousChar = c;
+                        c = read_char(input);
+                    }
+
+                    if (previousChar == '_') {
+                        error_exit(ERR_LEX, actualLine,
+                                   "Podtržítko jako první znak za desetinnou "
+                                   "tečkou");
+                    }
+
+                } else if (c == '.') {
+                    previousChar = c;
+                    c = read_char(input);
+
+                    if (isdigit(c)) {
+                        isDouble = true;
+
+                        if (nSize < nCapacity) {
+                            num[nSize++] = previousChar;
+
+                        } else {
+                            num = realloc(num, nCapacity * 2 * sizeof(char));
+                            nCapacity *= 2;
+
+                            if (num == NULL) {
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
+                            } else {
+                                num[nSize++] = previousChar;
+                            }
+                        }
+
+                        while (isdigit(c) || c == '_') {
+                            if (c == '_') {
+                                if (nSize > 0 && previousChar != '_') {
+                                    // "_" se nezapisují
+                                } else {
+                                    error_exit(ERR_LEX, actualLine,
+                                               "Chybný zápis _ v čísle");
+                                }
+                            } else {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                            }
+
+                            previousChar = c;
+                            c = read_char(input);
+                        }
+
+                        if (previousChar == '_') {
+                            error_exit(
+                                ERR_LEX, actualLine,
+                                "Podtržítko jako první znak za desetinnou "
+                                "tečkou");
+                        }
+
+                        if (c == 'e' || c == 'E') {
+                            isDouble = true;
+
+                            if (nSize < nCapacity) {
+                                num[nSize++] = c;
+                            } else {
+                                num =
+                                    realloc(num, nCapacity * 2 * sizeof(char));
+                                nCapacity *= 2;
+
+                                if (num == NULL) {
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
+                                } else {
+                                    num[nSize++] = c;
+                                }
+                            }
+
+                            c = read_char(input);
+
+                            if (c == '+' || c == '-') {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                                c = read_char(input);
+                            }
+
+                            if (isdigit(c)) {
+                                if (nSize < nCapacity) {
+                                    num[nSize++] = c;
+                                } else {
+                                    num = realloc(num,
+                                                  nCapacity * 2 * sizeof(char));
+                                    nCapacity *= 2;
+
+                                    if (num == NULL) {
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
+                                    } else {
+                                        num[nSize++] = c;
+                                    }
+                                }
+                            } else {
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chyba zapsání exponentu - za 'e' "
+                                           "nic není");
+                            }
+
+                            c = read_char(input);
+
+                            while (isdigit(c) || c == '_') {
+                                if (c == '_') {
+                                    if (nSize > 0 && previousChar != '_') {
+                                        // "_" se nezapisují
+                                    } else {
+                                        error_exit(ERR_LEX, actualLine,
+                                                   "Chybný zápis _ v čísle");
+                                    }
+                                } else {
+                                    if (nSize < nCapacity) {
+                                        num[nSize++] = c;
+
+                                    } else {
+                                        num = realloc(
+                                            num, nCapacity * 2 * sizeof(char));
+                                        nCapacity *= 2;
+
+                                        if (num == NULL) {
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
+
+                                        } else {
+                                            num[nSize++] = c;
+                                        }
+                                    }
+                                }
+
+                                previousChar = c;
+                                c = read_char(input);
+                            }
+                            if (previousChar == '_') {
+                                error_exit(
+                                    ERR_LEX, actualLine,
+                                    "Podtržítko jako první znak za desetinnou "
+                                    "tečkou");
+                            }
+                        }
+
+                    } else {
+                        if (c == '_') {
+                            error_exit(
+                                ERR_LEX, actualLine,
+                                "Podtržítko jako první znak za desetinnou "
+                                "tečkou");
+                        }
+
+                        if (nSize < nCapacity) {
+                            num[nSize++] = '\0';
+                        } else {
+                            num = realloc(num, nCapacity + sizeof(char));
+
+                            if (num == NULL) {
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+                            }
+
+                            nCapacity += 1;
+                            num[nSize++] = '\0';
+                        }
+
+                        int number = (int)strtol(num, NULL, 10);
+                        create_new_token_with_int(&tokenArray, number);
+                        create_new_token(&tokenArray, TOKEN_DOT);
+                        unread_char(c, input);
+                        state = 0;
+                        free(num);
+                        break;
+                    }
+                }
+
+                if (c == '_') {
+                    error_exit(ERR_LEX, actualLine,
+                               "Podtržítko jako první znak za desetinnou "
+                               "tečkou");
                 }
 
                 if (nSize < nCapacity) {
@@ -230,139 +736,499 @@ void readProgram(FILE* input) {
                     num = realloc(num, nCapacity + sizeof(char));
 
                     if (num == NULL) {
-                        fprintf(stderr, "Chyba při realokaci pole");
-                        exit(1);
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při realokaci");
                     }
 
                     nCapacity += 1;
                     num[nSize++] = '\0';
                 }
 
-                int number = (int)strtol(num, NULL, 10);
+                if (!isDouble) {
+                    if (c == 'd' || c == 'D') {
+                        error_exit(ERR_LEX, actualLine,
+                                   "d/D na konci čísla co není typu Double");
+                    }
 
-                Token token;
-                token.type = TOKEN_INT_LITERAL;
-                token.TokenData.int_lit = number;
+                    int number = (int)strtol(num, NULL, 10);
+                    create_new_token_with_int(&tokenArray, number);
+                } else {
+                    if (c == 'd' || c == 'D') c = read_char(input);
+                    double number = strtod(num, NULL);
+                    create_new_token_with_double(&tokenArray, number);
+                }
 
-                AddToken(&tokenArray, token);
-
-                ungetc(c, input);
+                unread_char(c, input);
 
                 free(num);
                 state = 0;
                 break;
             }
             case 3: {
-                size_t outCapacity = 3;
-                size_t outSize = 0;
-                char output[outCapacity];
-                Token token;
-
-                c = fgetc(input);
+                c = read_char(input);
 
                 if (c == '=') {
-                    output[outSize++] = c;
-                    token.type = TOKEN_EQL;
+                    create_new_token(&tokenArray, TOKEN_EQL);
                 } else {
-                    token.type = TOKEN_ASSIGN;
-                    ungetc(c, input);
+                    create_new_token(&tokenArray, TOKEN_ASSIGN);
+                    unread_char(c, input);
                 }
 
-                output[outSize++] = '\0';
-                token.TokenData.string = output;
-                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 4: {
-                Token token;
-                token.type = TOKEN_PLUS;
-                AddToken(&tokenArray, token);
-                state = 0;
+                int wCapacity = 8;
+                int wSize = 0;
+                char* word;
+
+                c = read_char(input);  // přeskočení počáteční "
+                word = malloc(wCapacity * sizeof(char));
+
+                if (word == NULL) {
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
+                }
+
+                if (c == '"') {
+                    if ((c = read_char(input)) == '"') {
+                        int counter = 0;
+                        c = read_char(input);
+
+                        while (counter < 3 && c != EOF) {
+                            if (c == '"') {
+                                counter++;
+                                c = read_char(input);
+                                continue;
+                            } else {
+                                if (counter == 1) {
+                                    if (wSize < wCapacity) {
+                                        word[wSize++] = '"';
+                                    } else {
+                                        word = realloc(
+                                            word, wCapacity * 2 * sizeof(char));
+                                        wCapacity *= 2;
+
+                                        if (word == NULL) {
+                                            error_exit(ERR_INTERNAL,
+                                                       actualLine,
+                                                       "Chyba při realokaci");
+                                        } else {
+                                            word[wSize++] = '"';
+                                        }
+                                    }
+                                } else if (counter == 2) {
+                                    if (wSize + 2 < wCapacity) {
+                                        word[wSize++] = '"';
+                                        word[wSize++] = '"';
+                                    } else {
+                                        word = realloc(
+                                            word, wCapacity * 2 * sizeof(char));
+                                        wCapacity *= 2;
+
+                                        if (word == NULL) {
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
+
+                                        } else {
+                                            word[wSize++] = '"';
+                                            word[wSize++] = '"';
+                                        }
+                                    }
+                                }
+                                counter = 0;
+                            }
+
+                            if (wSize < wCapacity) {
+                                word[wSize++] = c;
+                            } else {
+                                word =
+                                    realloc(word, wCapacity * 2 * sizeof(char));
+                                wCapacity *= 2;
+
+                                if (word == NULL) {
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
+                                } else {
+                                    word[wSize++] = c;
+                                }
+                            }
+
+                            c = read_char(input);
+                        }
+
+                        if (c == EOF && counter != 3) {
+                            error_exit(ERR_LEX, actualLine,
+                                       "Chybný zápis víceřádkového stringu");
+                        } else {
+                            if (wSize < wCapacity) {
+                                word[wSize++] = '\0';
+                            } else {
+                                word =
+                                    realloc(word, wCapacity * 2 * sizeof(char));
+                                wCapacity *= 2;
+
+                                if (word == NULL) {
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
+                                } else {
+                                    word[wSize++] = '\0';
+                                }
+                            }
+
+                            create_new_token_with_string(
+                                &tokenArray, TOKEN_STRING_LITERAL, word);
+                            unread_char(c, input);
+                            state = 0;
+                            break;
+                        }
+                    } else {
+                        word[0] = '\0';
+                        create_new_token_with_string(
+                            &tokenArray, TOKEN_STRING_LITERAL, word);
+                        unread_char(c, input);
+                        state = 0;
+                        break;
+                    }
+                } else {
+                    while (c != '"') {
+                        if (wSize < wCapacity) {
+                            if (c == '\\') {
+                                c = read_char(input);
+
+                                switch (c) {
+                                    case 'n': {
+                                        word[wSize++] = '\n';
+                                        break;
+                                    }
+                                    case 't': {
+                                        word[wSize++] = '\t';
+                                        break;
+                                    }
+                                    case 'r': {
+                                        word[wSize++] = '\r';
+                                        break;
+                                    }
+                                    case '"': {
+                                        word[wSize++] = '\"';
+                                        break;
+                                    }
+                                    case '\\': {
+                                        word[wSize++] = '\\';
+                                        break;
+                                    }
+                                    default: {
+                                        free(word);
+                                        error_exit(ERR_LEX, actualLine,
+                                                   "Chybný zápis stringu");
+                                    }
+                                }
+                            } else if (c == '\n') {
+                                free(word);
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chybný zápis stringu");
+                            } else if (c == EOF) {
+                                free(word);
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chybný zápis stringu");
+                            } else {
+                                word[wSize++] = c;
+                            }
+
+                        } else {
+                            word = realloc(word, wCapacity * 2 * sizeof(char));
+                            wCapacity *= 2;
+
+                            if (word == NULL) {
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+                            } else {
+                                unread_char(c, input);
+                            }
+                        }
+                        c = read_char(input);
+                    }
+
+                    if (wSize < wCapacity) {
+                        word[wSize++] = '\0';
+                    } else {
+                        word = realloc(word, wCapacity * 2 * sizeof(char));
+                        wCapacity *= 2;
+                        if (word == NULL) {
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
+                        } else {
+                            word[wSize++] = '\0';
+                        }
+                    }
+
+                    create_new_token_with_string(&tokenArray,
+                                                 TOKEN_STRING_LITERAL, word);
+
+                    state = 0;
+                    break;
+                }
                 break;
             }
             case 5: {
-                Token token;
-                token.type = TOKEN_MINUS;
-                AddToken(&tokenArray, token);
-                state = 0;
+                int wCapacity = 8;
+                int wSize = 0;
+                char* word;
+
+                c = read_char(input);
+
+                word = malloc(wCapacity * sizeof(char));
+
+                if (word == NULL) {
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
+                }
+
+                while (isalpha(c) || isdigit(c) || c == '_') {
+                    if (wSize < wCapacity) {
+                        word[wSize++] = c;
+                    } else {
+                        char* temp =
+                            realloc(word, wCapacity * 2 * sizeof(char));
+                        wCapacity *= 2;
+                        if (temp == NULL) {
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při alokaci");
+                        }
+
+                        word = temp;
+                        word[wSize++] = c;
+                    }
+                    c = read_char(input);
+                }
+
+                if (wSize < wCapacity) {
+                    word[wSize] = '\0';
+                } else {
+                    char* temp = realloc(word, wCapacity * 2 * sizeof(char));
+                    wCapacity *= 2;
+                    if (temp == NULL) {
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při alokaci");
+                    }
+                    word = temp;
+                    word[wSize] = '\0';
+                }
+
+                if (!strcmp(word, "main")) {
+                    state = 0;
+                    unread_char(c, input);
+                    free(word);
+                    create_new_token(&tokenArray, TOKEN_MAIN);
+
+                } else {
+                    free(word);
+                    error_exit(ERR_LEX, actualLine, "Po @ nenásleduje main");
+                }
+
                 break;
             }
             case 6: {
-                Token token;
-                token.type = TOKEN_MUL;
-                AddToken(&tokenArray, token);
+                int counter = 0;
+
+                while (c != EOF && c == ' ') {
+                    counter++;
+                    c = read_char(input);
+                }
+
+                if (c == EOF) break;
+                if (c == '\n') break;
+
+                if (Top(&stack).x >= counter) {
+                    error_exit(ERR_LEX, actualLine,
+                               "Chybné odsazení u víceřádkového výrazu");
+                }
+
+                unread_char(c, input);
                 state = 0;
+
                 break;
             }
             case 7: {
-                Token token;
-                token.type = TOKEN_DIV;
-                AddToken(&tokenArray, token);
+                bool isOnMoreLines = false;
+
+                c = read_char(input);
+
+                if (c == '/') {
+                    while (c != '\n' && c != EOF) c = read_char(input);
+                    unread_char(c, input);
+
+                } else if (c == '*') {
+                    int counter = 1;
+
+                    while (counter != 0) {
+                        c = read_char(input);
+                        if (c == EOF) break;
+
+                        if (c == '/') {
+                            c = read_char(input);
+                            if (c == '*') {
+                                counter++;
+                            } else {
+                                unread_char(c, input);
+                            }
+                        } else if (c == '*') {
+                            c = read_char(input);
+                            if (c == '/') {
+                                counter--;
+                            } else {
+                                unread_char(c, input);
+                            }
+                        } else if (c == '\n') {
+                            isOnMoreLines = true;
+                        }
+                    }
+
+                    if (counter > 0) {
+                        error_exit(ERR_LEX, actualLine,
+                                   "Neukončený komentář");
+                    }
+
+                    if (isOnMoreLines) {
+                        do {
+                            c = read_char(input);
+                        } while (c == ' ' || c == '\t');
+
+                        if (c != '\n' && c != EOF) {
+                            error_exit(
+                                ERR_LEX, actualLine,
+                                "Za víceřádkovým komentářem následuje kód");
+                        }
+                        unread_char(c, input);
+                    }
+
+                } else {
+                    unread_char(c, input);
+                    create_new_token(&tokenArray, TOKEN_DIV);
+                }
+
                 state = 0;
                 break;
             }
             case 8: {
-                size_t outCapacity = 3;
-                size_t outSize = 0;
-                char output[outCapacity];
-                Token token;
-
-                output[outSize++] = c;
-
-                c = fgetc(input);
+                c = read_char(input);
 
                 if (c == '=') {
-                    output[outSize++] = c;
-                    token.type = TOKEN_LSSREQL;
+                    create_new_token(&tokenArray, TOKEN_LSSREQL);
                 } else {
-                    token.type = TOKEN_LSSR;
-                    ungetc(c, input);
+                    create_new_token(&tokenArray, TOKEN_LSSR);
+                    unread_char(c, input);
                 }
-                output[outSize++] = '\0';
-                token.TokenData.string = output;
-                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
             case 9: {
-                size_t outCapacity = 3;
-                size_t outSize = 0;
-                char output[outCapacity];
-                Token token;
-
-                output[outSize++] = c;
-
-                c = fgetc(input);
+                c = read_char(input);
 
                 if (c == '=') {
-                    output[outSize++] = c;
-                    token.type = TOKEN_GRTREQL;
+                    create_new_token(&tokenArray, TOKEN_GRTREQL);
                 } else {
-                    token.type = TOKEN_GRTR;
-                    ungetc(c, input);
+                    create_new_token(&tokenArray, TOKEN_GRTR);
+                    unread_char(c, input);
                 }
-
-                output[outSize++] = '\0';
-                token.TokenData.string = output;
-                AddToken(&tokenArray, token);
                 state = 0;
                 break;
             }
+            //
+            // stav při znaku '\n'
+            //
             case 10: {
                 int count = 0;
-                while (c != EOF && c == ' ') {
-                    count++;  // počítá počet mezer před prvním slovem v řádku
-                    c = fgetc(input);
+                bool hasTab = false;
+
+                while (c != EOF && (c == ' ' || c == '\t')) {
+                    if (c == '\t') {
+                        hasTab = true;
+                    } else {
+                        count++;
+                    }
+                    c = read_char(input);
                 }
+
+                tokenLine = actualLine;
+                tokenColumnt = actualColumn;
 
                 if (c == '\n') {
                     state = 10;
                     break;
                 }
 
-                if (c == EOF) {
-                    break;
+                if (c == EOF) break;
+
+                // kontrola komentáře
+                bool slash = false;
+                bool isOnMoreLines = false;
+                if (c == '/') {
+                    c = read_char(input);
+
+                    if (c == '/') {
+                        while (c != '\n' && c != EOF) c = read_char(input);
+                        state = 10;
+                        break;
+
+                    } else if (c == '*') {
+                        int counter = 1;
+
+                        while (counter != 0) {
+                            c = read_char(input);
+                            if (c == EOF) break;
+
+                            if (c == '/') {
+                                c = read_char(input);
+                                if (c == '*') {
+                                    counter++;
+                                } else {
+                                    unread_char(c, input);
+                                }
+                            } else if (c == '*') {
+                                c = read_char(input);
+                                if (c == '/') {
+                                    counter--;
+                                } else {
+                                    unread_char(c, input);
+                                }
+                            } else if (c == '\n') {
+                                isOnMoreLines = true;
+                            }
+                        }
+
+                        if (counter > 0) {
+                            error_exit(ERR_LEX, actualLine,
+                                       "Neukončený komentář");
+                        }
+
+                        do {
+                            c = read_char(input);
+                        } while (c == ' ' || c == '\t');
+
+                        if (isOnMoreLines) {
+                            if (c != '\n' && c != EOF) {
+                                error_exit(
+                                    ERR_LEX, actualLine,
+                                    "Za víceřádkovým komentářem následuje kód");
+                            }
+                        }
+
+                        if (c == '\n') {
+                            state = 10;
+                            break;
+                        }
+
+                        if (c == EOF) break;
+
+                    } else {
+                        slash = true;
+                    }
+                }
+
+                if (hasTab) {
+                    error_exit(ERR_LEX, actualLine,
+                               "Tabulátor na začátku řádku");
                 }
 
                 if (IsEmpty(&stack) || count > Top(&stack).x) {
@@ -370,49 +1236,127 @@ void readProgram(FILE* input) {
                     data.x = count;
                     Push(&stack, data);
 
-                    Token token;
-                    token.type = TOKEN_INDENT;
-                    AddToken(&tokenArray, token);
+                    create_new_token(&tokenArray, TOKEN_INDENT);
 
                 } else if (!IsEmpty(&stack) && count < Top(&stack).x) {
                     while (Top(&stack).x > count) {
                         Pop(&stack);
-                        Token token;
-                        token.type = TOKEN_DEDENT;
-                        AddToken(&tokenArray, token);
+                        create_new_token(&tokenArray, TOKEN_DEDENT);
                     }
 
                     if (Top(&stack).x != count) {
-                        fprintf(stderr, "Chyba v odsazení\n");
-                        exit(1);
+                        error_exit(ERR_LEX, actualLine, "Chybné odsazení");
                     }
                 }
 
                 isStartOfNewLine = false;
-                ungetc(c, input);
+
+                if (slash) create_new_token(&tokenArray, TOKEN_DIV);
+
+                unread_char(c, input);
+
+                state = 0;
+                break;
+            }
+            case 11: {
+                c = read_char(input);
+
+                if (c == '=') {
+                    create_new_token(&tokenArray, TOKEN_NEQL);
+                } else {
+                    error_exit(ERR_LEX, actualLine, "Chybný formát zápisu \"!\"");
+                }
+
                 state = 0;
                 break;
             }
         }
     }
 
-    Token token;
     if (!isStartOfNewLine) {
-        token.type = TOKEN_NEWLINE;
-        AddToken(&tokenArray, token);
+        create_new_token(&tokenArray, TOKEN_NEWLINE);
     }
 
     while (Top(&stack).x > 0) {
         Pop(&stack);
-        token.type = TOKEN_DEDENT;
-        AddToken(&tokenArray, token);
+        create_new_token(&tokenArray, TOKEN_DEDENT);
     }
 
-    token.type = TOKEN_EOF;
-    AddToken(&tokenArray, token);
+    create_new_token(&tokenArray, TOKEN_EOF);
 
     Pop(&stack);
 
     PrintTokenArray(&tokenArray);
     FreeTokenArray(&tokenArray);
 }  // konec funkce readProgram
+
+void create_new_token(TokenArray* tokenArray, enum TType type) {
+    Token token;
+    token.type = type;
+    token.TokenData.string = NULL;
+    token.line = tokenLine;
+    token.column = tokenColumnt;
+    AddToken(tokenArray, token);
+}
+
+void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
+                                  char string[]) {
+    Token token;
+    token.type = type;
+    token.TokenData.string = string;
+    token.line = tokenLine;
+    token.column = tokenColumnt;
+    AddToken(tokenArray, token);
+}
+
+void create_new_token_with_int(TokenArray* tokenArray, int number) {
+    Token token;
+    token.type = TOKEN_INT_LITERAL;
+    token.TokenData.int_lit = number;
+    token.line = tokenLine;
+    token.column = tokenColumnt;
+    AddToken(tokenArray, token);
+}
+
+void create_new_token_with_double(TokenArray* tokenArray, double number) {
+    Token token;
+    token.type = TOKEN_DOUBLE_LITERAL;
+    token.TokenData.double_lit = number;
+    token.line = tokenLine;
+    token.column = tokenColumnt;
+
+    AddToken(tokenArray, token);
+}
+
+int read_char(FILE* input) {
+    int c = getc(input);
+
+    if (c == EOF) {
+        return c;
+    }
+
+    if (c == '\n') {
+        prevLastColumn = actualColumn;
+        actualColumn = 0;
+        actualLine++;
+    } else {
+        actualColumn++;
+    }
+
+    return c;
+}
+
+void unread_char(int c, FILE* input) {
+    if (c == EOF) {
+        return;
+    }
+
+    if (c == '\n') {
+        actualLine--;
+        actualColumn = prevLastColumn;
+    } else {
+        actualColumn--;
+    }
+
+    ungetc(c, input);
+}

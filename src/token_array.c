@@ -67,31 +67,36 @@ void PrintTokenArray(TokenArray* tokenArray) {
     for (size_t i = 0; i < tokenArray->size; i++) {
         switch (tokenArray->token[i].type) {
             case TOKEN_INT_LITERAL: {
-                printf("%ld - %s - %d\n", i,
+                printf("[%d:%d] - %s - %d\n", tokenArray->token[i].line,
+                       tokenArray->token[i].column,
                        TokenTypeToString(tokenArray->token[i].type),
                        tokenArray->token[i].TokenData.int_lit);
                 break;
             }
             case TOKEN_DOUBLE_LITERAL: {
-                printf("%ld - %s - %f\n", i,
+                printf("[%d:%d] - %s - %f\n", tokenArray->token[i].line,
+                       tokenArray->token[i].column,
                        TokenTypeToString(tokenArray->token[i].type),
                        tokenArray->token[i].TokenData.double_lit);
                 break;
             }
             case TOKEN_STRING_LITERAL: {
-                printf("%ld - %s - %s\n", i,
+                printf("[%d:%d] - %s - %s\n", tokenArray->token[i].line,
+                       tokenArray->token[i].column,
                        TokenTypeToString(tokenArray->token[i].type),
                        tokenArray->token[i].TokenData.string);
                 break;
             }
             case TOKEN_IDENTIFIER: {
-                printf("%ld - %s - %s\n", i,
+                printf("[%d:%d] - %s - %s\n", tokenArray->token[i].line,
+                       tokenArray->token[i].column,
                        TokenTypeToString(tokenArray->token[i].type),
                        tokenArray->token[i].TokenData.string);
                 break;
             }
             default: {
-                printf("%ld - %s\n", i,
+                printf("[%d:%d] - %s\n", tokenArray->token[i].line,
+                       tokenArray->token[i].column,
                        TokenTypeToString(tokenArray->token[i].type));
                 break;
             }
