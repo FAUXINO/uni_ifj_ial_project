@@ -166,3 +166,11 @@ void ht_delete(HashTable* ht, const char* key) {
 	ht->occupied--;
 	ht->deleted++;
 }
+
+void ht_foreach(const HashTable* ht, void (*callback)(void* data)) {
+	for (size_t i = 0; i < ht->capacity; i++) {
+		if (ht->slots[i].status == HT_SLOT_OCCUPIED) {
+			callback(ht->slots[i].data);
+		}
+	}
+}
