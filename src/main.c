@@ -36,8 +36,7 @@ int main(int argc, char* argv[]) {
 	// Sémantická analýza
 
 	// Generování cílového kódu IFJcode26
-	emit_header();
-	// generate_code(root);
+	code_gen(root);
 
 	// Úklid paměti na konci překladu
 	node_free(root);
