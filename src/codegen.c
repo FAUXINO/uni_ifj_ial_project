@@ -14,30 +14,179 @@ static void gen_statement(ASTNode* stmt);
 static void gen_block(ASTNode* block, bool keep_result);
 static void gen_function(ASTNode* node);
 static void gen_if(ASTNode* stmt, bool keep_result);
+static void emit_builtin_functions(void);
 
 static ASTNode* current_function;
+
+static void emit_builtin_functions(void) {
+	/* toStr(Any) -> String */
+	fputs(
+		"LABEL $builtin$toStr\n"
+		"CREATEFRAME\n"
+		"PUSHFRAME\n"
+		"DEFVAR LF@v\n"
+		"POPS LF@v\n"
+		"DEFVAR LF@t\n"
+		"TYPE LF@t LF@v\n"
+		"JUMPIFEQ $builtin$toStr$int LF@t string@int\n"
+		"JUMPIFEQ $builtin$toStr$float LF@t string@float\n"
+		"JUMPIFEQ $builtin$toStr$bool LF@t string@bool\n"
+		"JUMPIFEQ $builtin$toStr$nil LF@t string@nil\n"
+		"JUMP $builtin$toStr$end\n"
+		"LABEL $builtin$toStr$int\n"
+		"INT2STR LF@v LF@v\n"
+		"JUMP $builtin$toStr$end\n"
+		"LABEL $builtin$toStr$float\n"
+		"FLOAT2STR LF@v LF@v\n"
+		"JUMP $builtin$toStr$end\n"
+		"LABEL $builtin$toStr$bool\n"
+		"JUMPIFEQ $builtin$toStr$true LF@v bool@true\n"
+		"MOVE LF@v string@false\n"
+		"JUMP $builtin$toStr$end\n"
+		"LABEL $builtin$toStr$true\n"
+		"MOVE LF@v string@true\n"
+		"JUMP $builtin$toStr$end\n"
+		"LABEL $builtin$toStr$nil\n"
+		"MOVE LF@v string@()\n"
+		"LABEL $builtin$toStr$end\n"
+		"PUSHS LF@v\n"
+		"POPFRAME\n"
+		"RETURN\n",
+		stdout);
+
+	/* ord(String s, Int i) -> Int, mimo rozsah -1 */
+	fputs(
+		"LABEL $builtin$ord\n"
+		"CREATEFRAME\n"
+		"PUSHFRAME\n"
+		"DEFVAR LF@i\n"
+		"POPS LF@i\n"
+		"DEFVAR LF@s\n"
+		"POPS LF@s\n"
+		"DEFVAR LF@len\n"
+		"DEFVAR LF@cond\n"
+		"DEFVAR LF@r\n"
+		"STRLEN LF@len LF@s\n"
+		"LT LF@cond LF@i int@0\n"
+		"JUMPIFEQ $builtin$ord$bad LF@cond bool@true\n"
+		"LT LF@cond LF@i LF@len\n"
+		"JUMPIFEQ $builtin$ord$bad LF@cond bool@false\n"
+		"STRI2INT LF@r LF@s LF@i\n"
+		"PUSHS LF@r\n"
+		"JUMP $builtin$ord$end\n"
+		"LABEL $builtin$ord$bad\n"
+		"PUSHS int@-1\n"
+		"LABEL $builtin$ord$end\n"
+		"POPFRAME\n"
+		"RETURN\n",
+		stdout);
+
+	/* subStr(String s, Int i, Int j) -> String, znaky s[i] .. s[j-1] */
+	fputs(
+		"LABEL $builtin$subStr\n"
+		"CREATEFRAME\n"
+		"PUSHFRAME\n"
+		"DEFVAR LF@j\n"
+		"POPS LF@j\n"
+		"DEFVAR LF@i\n"
+		"POPS LF@i\n"
+		"DEFVAR LF@s\n"
+		"POPS LF@s\n"
+		"DEFVAR LF@len\n"
+		"DEFVAR LF@cond\n"
+		"DEFVAR LF@res\n"
+		"DEFVAR LF@ch\n"
+		"DEFVAR LF@k\n"
+		"STRLEN LF@len LF@s\n"
+		/* kontroly mezí */
+		"LT LF@cond LF@i int@0\n"
+		"JUMPIFEQ $builtin$subStr$err LF@cond bool@true\n"
+		"LT LF@cond LF@j int@0\n"
+		"JUMPIFEQ $builtin$subStr$err LF@cond bool@true\n"
+		"GT LF@cond LF@i LF@j\n"
+		"JUMPIFEQ $builtin$subStr$err LF@cond bool@true\n"
+		"LT LF@cond LF@i LF@len\n"
+		"JUMPIFEQ $builtin$subStr$err LF@cond bool@false\n"
+		"GT LF@cond LF@j LF@len\n"
+		"JUMPIFEQ $builtin$subStr$err LF@cond bool@true\n"
+		/* skládání výsledku */
+		"MOVE LF@res string@\n"
+		"MOVE LF@k LF@i\n"
+		"LABEL $builtin$subStr$loop\n"
+		"LT LF@cond LF@k LF@j\n"
+		"JUMPIFEQ $builtin$subStr$done LF@cond bool@false\n"
+		"GETCHAR LF@ch LF@s LF@k\n"
+		"CONCAT LF@res LF@res LF@ch\n"
+		"ADD LF@k LF@k int@1\n"
+		"JUMP $builtin$subStr$loop\n"
+		"LABEL $builtin$subStr$done\n"
+		"PUSHS LF@res\n"
+		"POPFRAME\n"
+		"RETURN\n"
+		"LABEL $builtin$subStr$err\n"
+		"EXIT int@40\n",
+		stdout);
+}
 
 static bool gen_builtin_call(ASTNode* call) {
 	if (call == NULL || call->functionCall.name == NULL) {
 		return false;
 	}
+	const char* name = call->functionCall.name;
+	Nodelist* args = &call->functionCall.args;
 	if (strcmp(call->functionCall.name, "print") == 0) {
 		gen_expression(call->functionCall.args.items[0]);
 		fprintf(stdout, "POPS GF@$tmp1\n");
-		fprintf(stdout, "WRITE GF@$tmp1\n");
-		fprintf(stdout, "PUSHS nil@nil\n");
+		int n = get_unique_label_id();
+		fprintf(stdout, "JUMPIFNEQ $print$val$%d GF@$tmp1 nil@nil\n", n);
+		fprintf(stdout, "WRITE string@()\nJUMP $print$end$%d\n", n);
+		fprintf(stdout, "LABEL $print$val$%d\nWRITE GF@$tmp1\n", n);
+		fprintf(stdout, "LABEL $print$end$%d\nPUSHS nil@nil\n", n);
 		return true;
 	} else if (strcmp(call->functionCall.name, "readInt") == 0) {
 		fprintf(stdout, "READ GF@$tmp1 int\n");
-		fprintf(stdout, "PUSHS GF@$tmp1\n");
+		int n = get_unique_label_id();
+		fprintf(stdout, "JUMPIFNEQ $read$ok$%d GF@$tmp1 nil@nil\n", n);
+		fprintf(stdout, "MOVE GF@$tmp1 int@0\n");
+		fprintf(stdout, "LABEL $read$ok$%d\nPUSHS GF@$tmp1\n", n);
 		return true;
 	} else if (strcmp(call->functionCall.name, "readDouble") == 0) {
 		fprintf(stdout, "READ GF@$tmp1 float\n");
-		fprintf(stdout, "PUSHS GF@$tmp1\n");
+		int n = get_unique_label_id();
+		fprintf(stdout, "JUMPIFNEQ $read$ok$%d GF@$tmp1 nil@nil\n", n);
+		fprintf(stdout, "MOVE GF@$tmp1 ");
+		emit_double_literal(0.0);
+		fprintf(stdout, "\n");
+		fprintf(stdout, "LABEL $read$ok$%d\nPUSHS GF@$tmp1\n", n);
+
 		return true;
 	} else if (strcmp(call->functionCall.name, "readLine") == 0) {
 		fprintf(stdout, "READ GF@$tmp1 string\n");
+		int n = get_unique_label_id();
+		fprintf(stdout, "JUMPIFNEQ $read$ok$%d GF@$tmp1 nil@nil\n", n);
+		fprintf(stdout, "MOVE GF@$tmp1 string@\n");
+		fprintf(stdout, "LABEL $read$ok$%d\nPUSHS GF@$tmp1\n", n);
+		return true;
+	} else if (strcmp(call->functionCall.name, "toInt") == 0) {
+		gen_expression(args->items[0]);
+		fprintf(stdout, "FLOAT2INTS\n");
+		return true;
+	} else if (strcmp(call->functionCall.name, "chr") == 0) {
+		gen_expression(args->items[0]);
+		fprintf(stdout, "INT2CHARS\n");
+		return true;
+	} else if (strcmp(call->functionCall.name, "strLength") == 0) {
+		gen_expression(args->items[0]);
+		fprintf(stdout, "POPS GF@$tmp1\n");
+		fprintf(stdout, "STRLEN GF@$tmp1 GF@$tmp1\n");
 		fprintf(stdout, "PUSHS GF@$tmp1\n");
+		return true;
+	} else if (strcmp(name, "toStr") == 0 || strcmp(name, "ord") == 0 ||
+			   strcmp(name, "subStr") == 0) {
+		for (size_t i = 0; i < args->size; i++) {
+			gen_expression(args->items[i]);
+		}
+		fprintf(stdout, "CALL $builtin$%s\n", name);
 		return true;
 	}
 	return false;
@@ -88,31 +237,33 @@ static void gen_if(ASTNode* stmt, bool keep_result) {
 
 static void gen_block(ASTNode* block, bool keep_result) {
 	if (block == NULL || block->block.statements.size == 0) {
+		if (keep_result) {
+			fprintf(stdout, "PUSHS nil@nil\n");
+			return;
+		}
 		return;
 	}
-	if (keep_result) {
-		fprintf(stdout, "PUSHS nil@nil\n");
-		return;
-	}
+
 	for (size_t i = 0; i < block->block.statements.size; i++) {
+		ASTNode* stmt = block->block.statements.items[i];
 		if (keep_result == false || i != (block->block.statements.size - 1)) {
-			gen_statement(block->block.statements.items[i]);
+			gen_statement(stmt);
 		} else {
-			switch (block->kind) {
+			switch (stmt->kind) {
 				case NODE_EXPRESSION:
-					gen_expression(block->expressionStatement.expression);
+					gen_expression(stmt->expressionStatement.expression);
 					break;
 				case NODE_IF:
-					gen_if(block, true);
+					gen_if(stmt, true);
 					break;
 				case NODE_BLOCK:
-					gen_block(block, true);
+					gen_block(stmt, true);
 					break;
 				case NODE_RETURN:
-					gen_statement(block);
+					gen_statement(stmt);
 					break;
 				default:
-					gen_statement(block);
+					gen_statement(stmt);
 					fprintf(stdout, "PUSHS nil@nil\n");
 					break;
 			}
@@ -322,7 +473,7 @@ static void gen_function(ASTNode* node) {
 		fprintf(stdout, "POPS GF@$trash\nPUSHS nil@nil\n");
 	}
 
-	fprintf(stdout, "\nPOPFRAME\n");
+	fprintf(stdout, "POPFRAME\n");
 	fprintf(stdout, "RETURN\n");
 }
 
@@ -349,6 +500,7 @@ void code_gen(ASTNode* node) {
 	for (size_t i = 0; i < node->program.functions.size; i++) {
 		gen_function(node->program.functions.items[i]);
 	}
+	emit_builtin_functions();
 }
 
 void emit_header(void) { fprintf(stdout, ".IFJcode26\n"); }
