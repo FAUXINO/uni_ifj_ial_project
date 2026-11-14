@@ -12,7 +12,7 @@ bool st_init(SymTable* st) {
 		return false;
 	}
 	InitStack(&st->scopes);
-	if(!st_add_builtins(st)) {
+	if (!st_add_builtins(st)) {
 		st_destroy(st);
 		return false;
 	}
@@ -33,11 +33,7 @@ bool st_enter_scope(SymTable* st) {
 void st_leave_scope(SymTable* st) {
 	if (!IsEmpty(&st->scopes)) {
 		HashTable* table = Top(&st->scopes).ptr;
-		for (size_t i = 0; i < table->capacity; i++) {
-			if (table->slots[i].status == HT_SLOT_OCCUPIED) {
-				free(table->slots[i].data);
-			}
-		}
+		ht_foreach(table, free);
 		ht_destroy(table);
 		Pop(&st->scopes);
 	}
@@ -88,15 +84,16 @@ bool st_add_func(SymTable* st, const char* name, SymFunc* func) {
 SymFunc* st_find_func(SymTable* st, const char* name) {
 	return ht_get(st->functions, name);
 }
-
+static void free_symfunc(void* data) {
+	SymFunc* func = (SymFunc*)data;
+	free(func->param_types);
+	free(func);
+}
 void st_destroy(SymTable* st) {
-	for (size_t i = 0; i < st->functions->capacity; i++) {
-		if (st->functions->slots[i].status == HT_SLOT_OCCUPIED) {
-			SymFunc* func = st->functions->slots[i].data;
-			free(func->param_types);
-			free(func);
-		}
+	if (st->functions == NULL) {
+		return;
 	}
+	ht_foreach(st->functions, free_symfunc);
 	ht_destroy(st->functions);
 	while (!IsEmpty(&st->scopes)) {
 		st_leave_scope(st);
