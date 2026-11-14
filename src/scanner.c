@@ -37,6 +37,8 @@ void readProgram(FILE* input) {
     int state = 10;
     int c;  // aktuální znak
 
+    int parenCounter = 0;
+
     bool isStartOfNewLine = true;
 
     TStack stack;
@@ -77,14 +79,23 @@ void readProgram(FILE* input) {
                     state = 9;
                     ungetc(c, input);
                 } else if (c == '\n') {
-                    create_new_token(&tokenArray, TOKEN_NEWLINE);
-                    isStartOfNewLine = true;
-                    state = 10;
+                    if (parenCounter == 0) {
+                        create_new_token(&tokenArray, TOKEN_NEWLINE);
+                        isStartOfNewLine = true;
+                        state = 10;
+                    } else {
+                        state = 6;
+                    }
+
                 } else if (c == ':') {
                     create_new_token(&tokenArray, TOKEN_COLON);
                 } else if (c == '(') {
+                    parenCounter++;
                     create_new_token(&tokenArray, TOKEN_LPAREN);
                 } else if (c == ')') {
+                    if (parenCounter > 0) {
+                        parenCounter--;
+                    }
                     create_new_token(&tokenArray, TOKEN_RPAREN);
                 } else if (c == ',') {
                     create_new_token(&tokenArray, TOKEN_COMMA);
@@ -1025,6 +1036,27 @@ void readProgram(FILE* input) {
                             "Chybný zápis - po @ nenásleduje \"main\"\n");
                     exit(1);
                 }
+
+                break;
+            }
+            case 6: {
+                int counter = 0;
+
+                while (c != EOF && c == ' ') {
+                    counter++;
+                    c = fgetc(input);
+                }
+
+                if (c == EOF) break;
+                if (c == '\n') break;
+
+                if (Top(&stack).x >= counter) {
+                    fprintf(stderr, "Chyba odsazení u víceřádkového výrazu");
+                    exit(1);
+                } 
+
+                ungetc(c, input);
+                state = 0;
 
                 break;
             }
