@@ -13,8 +13,9 @@ static void gen_expression(ASTNode* expr);
 static void gen_statement(ASTNode* stmt);
 static void gen_block(ASTNode* block, bool keep_result);
 static void gen_function(ASTNode* node);
+static void gen_if(ASTNode* stmt, bool keep_result);
 
-ASTNode* current_function;
+static ASTNode* current_function;
 
 static bool gen_builtin_call(ASTNode* call) {
 	if (call == NULL || call->functionCall.name == NULL) {
@@ -42,9 +43,140 @@ static bool gen_builtin_call(ASTNode* call) {
 	return false;
 }
 
-static void gen_block(ASTNode* block, bool keep_result) {}
+static void gen_predeclare(ASTNode* node) {
+	if (node == NULL) {
+		return;
+	}
+	switch (node->kind) {
+		case NODE_BLOCK:
+			for (size_t i = 0; i < node->block.statements.size; i++) {
+				gen_predeclare(node->block.statements.items[i]);
+			}
+			break;
+		case NODE_DECLARATION:
+			fprintf(stdout, "DEFVAR LF@%s\n", node->declaration.name);
+			break;
+		case NODE_IF:
+			gen_predeclare(node->ifStatement.thenBlock);
+			gen_predeclare(node->ifStatement.elseBlock);
+			break;
+		case NODE_WHILE:
+			gen_predeclare(node->whileStatement.body);
+			break;
+		default:
+			break;
+	}
+}
 
-static void gen_statement(ASTNode* stmt) {}
+static void gen_if(ASTNode* stmt, bool keep_result) {
+	if (stmt == NULL) {
+		return;
+	}
+	int n = get_unique_label_id();
+	gen_expression(stmt->ifStatement.condition);
+	fprintf(stdout, "PUSHS bool@false\nJUMPIFEQS $if$else$%d\n", n);
+	gen_block(stmt->ifStatement.thenBlock, keep_result);
+	fprintf(stdout, "JUMP $if$end$%d\n", n);
+	fprintf(stdout, "LABEL $if$else$%d\n", n);
+	if (stmt->ifStatement.elseBlock != NULL) {
+		gen_block(stmt->ifStatement.elseBlock, keep_result);
+	} else if (keep_result) {
+		fprintf(stdout, "PUSHS nil@nil\n");
+	}
+	fprintf(stdout, "LABEL $if$end$%d\n", n);
+}
+
+static void gen_block(ASTNode* block, bool keep_result) {
+	if (block == NULL || block->block.statements.size == 0) {
+		return;
+	}
+	if (keep_result) {
+		fprintf(stdout, "PUSHS nil@nil\n");
+		return;
+	}
+	for (size_t i = 0; i < block->block.statements.size; i++) {
+		if (keep_result == false || i != (block->block.statements.size - 1)) {
+			gen_statement(block->block.statements.items[i]);
+		} else {
+			switch (block->kind) {
+				case NODE_EXPRESSION:
+					gen_expression(block->expressionStatement.expression);
+					break;
+				case NODE_IF:
+					gen_if(block, true);
+					break;
+				case NODE_BLOCK:
+					gen_block(block, true);
+					break;
+				case NODE_RETURN:
+					gen_statement(block);
+					break;
+				default:
+					gen_statement(block);
+					fprintf(stdout, "PUSHS nil@nil\n");
+					break;
+			}
+		}
+	}
+}
+
+static void gen_statement(ASTNode* stmt) {
+	if (stmt == NULL) {
+		return;
+	}
+
+	switch (stmt->kind) {
+		case NODE_BLOCK:
+			gen_block(stmt, false);
+			break;
+		case NODE_DECLARATION:
+			if (stmt->declaration.initExpression != NULL) {
+				gen_expression(stmt->declaration.initExpression);
+				fprintf(stdout, "POPS LF@%s\n", stmt->declaration.name);
+			}
+			if (stmt->declaration.initExpression == NULL) {
+				fprintf(stdout, "MOVE LF@%s nil@nil\n", stmt->declaration.name);
+			}
+
+			break;
+		case NODE_ASSIGNMENT:
+			gen_expression(stmt->assignment.expression);
+			fprintf(stdout, "POPS LF@%s\n", stmt->assignment.name);
+			break;
+		case NODE_EXPRESSION:
+			gen_expression(stmt->expressionStatement.expression);
+			fprintf(stdout, "POPS GF@$trash\n");
+			break;
+		case NODE_IF: {
+			gen_if(stmt, false);
+			break;
+		}
+		case NODE_WHILE: {
+			int n = get_unique_label_id();
+			fprintf(stdout, "LABEL $while$start$%d\n", n);
+			gen_expression(stmt->whileStatement.condition);
+			fprintf(stdout, "PUSHS bool@false\n");
+			fprintf(stdout, "JUMPIFEQS $while$end$%d\n", n);
+			gen_block(stmt->whileStatement.body, false);
+			fprintf(stdout, "JUMP $while$start$%d\n", n);
+			fprintf(stdout, "LABEL $while$end$%d\n", n);
+			break;
+		}
+		case NODE_RETURN:
+			if (stmt->returnStatement.expression != NULL) {
+				gen_expression(stmt->returnStatement.expression);
+			} else {
+				fprintf(stdout, "PUSHS nil@nil\n");
+			}
+			if (current_function->function.returnType == DATA_UNIT) {
+				fprintf(stdout, "POPS GF@$trash\nPUSHS nil@nil\n");
+			}
+			fprintf(stdout, "POPFRAME\nRETURN\n");
+			break;
+		default:
+			break;
+	}
+}
 
 static void gen_expression(ASTNode* expr) {
 	if (expr == NULL) {
@@ -174,6 +306,7 @@ static void gen_function(ASTNode* node) {
 	if (node == NULL || node->kind != NODE_FUNCTION) {
 		return;
 	}
+	current_function = node;
 	fprintf(stdout, "LABEL $%s\n", node->function.name);
 
 	fprintf(stdout, "CREATEFRAME\n");
@@ -183,9 +316,12 @@ static void gen_function(ASTNode* node) {
 		fprintf(stdout, "DEFVAR LF@%s\n", node->function.params[i - 1].name);
 		fprintf(stdout, "POPS LF@%s\n", node->function.params[i - 1].name);
 	}
-	// TODO: generování těla func_node->function.body
-	fprintf(stdout, "PUSHS ");
-	emit_nil_literal();
+	gen_predeclare(node->function.body);
+	gen_block(node->function.body, true);
+	if (node->function.returnType == DATA_UNIT) {
+		fprintf(stdout, "POPS GF@$trash\nPUSHS nil@nil\n");
+	}
+
 	fprintf(stdout, "\nPOPFRAME\n");
 	fprintf(stdout, "RETURN\n");
 }
