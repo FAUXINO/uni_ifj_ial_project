@@ -9,6 +9,14 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#include "ast.h"
+
+/**
+ * Spuštění generování celého programu IFJcode26.
+ * @param node Ukazatel na kořenový uzel stromu.
+ */
+void code_gen(ASTNode* node);
+
 /**
  * Vypíše úvodní hlavičku cílového kódu .IFJcode26 na standardní výstup.
  */
