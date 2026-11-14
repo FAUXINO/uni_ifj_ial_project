@@ -7,8 +7,170 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
-void gen_function(ASTNode* node) {
+static void gen_expression(ASTNode* expr);
+static void gen_statement(ASTNode* stmt);
+static void gen_block(ASTNode* block, bool keep_result);
+static void gen_function(ASTNode* node);
+
+ASTNode* current_function;
+
+static bool gen_builtin_call(ASTNode* call) {
+	if (call == NULL || call->functionCall.name == NULL) {
+		return false;
+	}
+	if (strcmp(call->functionCall.name, "print") == 0) {
+		gen_expression(call->functionCall.args.items[0]);
+		fprintf(stdout, "POPS GF@$tmp1\n");
+		fprintf(stdout, "WRITE GF@$tmp1\n");
+		fprintf(stdout, "PUSHS nil@nil\n");
+		return true;
+	} else if (strcmp(call->functionCall.name, "readInt") == 0) {
+		fprintf(stdout, "READ GF@$tmp1 int\n");
+		fprintf(stdout, "PUSHS GF@$tmp1\n");
+		return true;
+	} else if (strcmp(call->functionCall.name, "readDouble") == 0) {
+		fprintf(stdout, "READ GF@$tmp1 float\n");
+		fprintf(stdout, "PUSHS GF@$tmp1\n");
+		return true;
+	} else if (strcmp(call->functionCall.name, "readLine") == 0) {
+		fprintf(stdout, "READ GF@$tmp1 string\n");
+		fprintf(stdout, "PUSHS GF@$tmp1\n");
+		return true;
+	}
+	return false;
+}
+
+static void gen_block(ASTNode* block, bool keep_result) {}
+
+static void gen_statement(ASTNode* stmt) {}
+
+static void gen_expression(ASTNode* expr) {
+	if (expr == NULL) {
+		return;
+	}
+	switch (expr->kind) {
+		case NODE_LITERAL:
+			fprintf(stdout, "PUSHS ");
+			switch (expr->dataType) {
+				case DATA_INT:
+					emit_int_literal(expr->literal.value.intValue);
+					break;
+				case DATA_BOOL:
+					emit_bool_literal(expr->literal.value.boolValue);
+					break;
+				case DATA_DOUBLE:
+					emit_double_literal(expr->literal.value.doubleValue);
+					break;
+				case DATA_STRING:
+					emit_string_literal(expr->literal.value.stringValue);
+					break;
+				default:
+					emit_nil_literal();
+			}
+			fprintf(stdout, "\n");
+			break;
+		case NODE_IDENTIFIER:
+			fprintf(stdout, "PUSHS LF@%s\n", expr->identifier.name);
+			break;
+		case NODE_BINARY_OP:
+			gen_expression(expr->binaryOp.left);
+			gen_expression(expr->binaryOp.right);
+			switch (expr->binaryOp.op) {
+				case OP_ADD:
+					if (expr->dataType == DATA_STRING) {
+						fprintf(stdout, "POPS GF@$tmp2\n");
+						fprintf(stdout, "POPS GF@$tmp1\n");
+						fprintf(stdout, "CONCAT GF@$tmp1 GF@$tmp1 GF@$tmp2\n");
+						fprintf(stdout, "PUSHS GF@$tmp1\n");
+					} else {
+						fprintf(stdout, "ADDS\n");
+					}
+					break;
+				case OP_SUB:
+					fprintf(stdout, "SUBS\n");
+					break;
+				case OP_MUL:
+					fprintf(stdout, "MULS\n");
+					break;
+				case OP_DIV:
+					if (expr->binaryOp.right->dataType == DATA_INT &&
+						expr->binaryOp.left->dataType == DATA_INT) {
+						fprintf(stdout, "IDIVS\n");
+					} else {
+						fprintf(stdout, "DIVS\n");
+					}
+					break;
+				case OP_LSSR:
+					fprintf(stdout, "LTS\n");
+					break;
+				case OP_GRTR:
+					fprintf(stdout, "GTS\n");
+					break;
+				case OP_EQL:
+					fprintf(stdout, "EQS\n");
+					break;
+				case OP_AND:
+					fprintf(stdout, "ANDS\n");
+					break;
+				case OP_OR:
+					fprintf(stdout, "ORS\n");
+					break;
+				case OP_NEQL:
+					fprintf(stdout, "EQS\nNOTS\n");
+					break;
+				case OP_LSSREQL:
+					fprintf(stdout, "GTS\nNOTS\n");
+					break;
+				case OP_GRTREQL:
+					fprintf(stdout, "LTS\nNOTS\n");
+					break;
+				default:
+					break;
+			}
+			break;
+		case NODE_UNARY_OP:
+			switch (expr->unaryOp.op) {
+				case OP_UNARY_PLUS:
+					gen_expression(expr->unaryOp.operand);
+					break;
+
+				case OP_NOT:
+					gen_expression(expr->unaryOp.operand);
+					fprintf(stdout, "NOTS\n");
+					break;
+				case OP_UNARY_MINUS:
+					fprintf(stdout, "PUSHS ");
+					if (expr->dataType == DATA_INT) {
+						emit_int_literal(0);
+					} else if (expr->dataType == DATA_DOUBLE) {
+						emit_double_literal(0.0);
+					}
+					fprintf(stdout, "\n");
+
+					gen_expression(expr->unaryOp.operand);
+					fprintf(stdout, "SUBS\n");
+					break;
+				default:
+					break;
+			}
+			break;
+		case NODE_FUNCTION_CALL:
+			if (gen_builtin_call(expr)) {
+				break;
+			}
+			for (size_t i = 0; i < expr->functionCall.args.size; i++) {
+				gen_expression(expr->functionCall.args.items[i]);
+			}
+			fprintf(stdout, "CALL $%s\n", expr->functionCall.name);
+			break;
+		default:
+			break;
+	}
+}
+
+static void gen_function(ASTNode* node) {
 	if (node == NULL || node->kind != NODE_FUNCTION) {
 		return;
 	}
