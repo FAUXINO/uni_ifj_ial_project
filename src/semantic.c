@@ -20,6 +20,9 @@ static void semantic_check_scoped_block(ASTNode* block, SymTable* st);
 static void semantic_check_if(ASTNode* if_statement, SymTable* st);
 static void semantic_check_while(ASTNode* while_statement, SymTable* st);
 static void semantic_check_return(ASTNode* return_statement, SymTable* st);
+static DataType semantic_check_function_call(ASTNode* call, SymTable* st);
+static DataType block_result_type(ASTNode* block);
+static bool block_ends_validly(ASTNode* block, DataType declared);
 
 static void semantic_declare_functions(ASTNode* program, SymTable* st) {
 	size_t main_count = 0;
@@ -91,6 +94,23 @@ static void semantic_check_bodies(ASTNode* program, SymTable* st) {
 		}
 		current_function = func;
 		semantic_check_block(func->function.body, st);
+		DataType result = block_result_type(func->function.body);
+		DataType declared_return_type = func->function.returnType;
+		if (declared_return_type != DATA_UNKNOWN &&
+			declared_return_type != DATA_UNIT && result != DATA_UNKNOWN &&
+			!is_assignable(declared_return_type, result)) {
+			error_exit(ERR_TYPE, func->lineNum,
+					   "Návratový typ funkce neodpovídá typu posledního výrazu "
+					   "v těle funkce.");
+		}
+		Nodelist* statements = &func->function.body->block.statements;
+		if (statements->size > 0 &&
+			statements->items[statements->size - 1]->kind == NODE_IF &&
+			!block_ends_validly(func->function.body, declared_return_type)) {
+			error_exit(ERR_TYPE, func->lineNum,
+					   "Návratový typ funkce neodpovídá typu posledního výrazu "
+					   "v těle funkce.");
+		}
 		st_leave_scope(st);
 		current_function = NULL;
 	}
@@ -133,15 +153,14 @@ static DataType semantic_check_expression(ASTNode* expression, SymTable* st) {
 	switch (expression->kind) {
 		case NODE_LITERAL:
 			return expression->dataType;
-		case NODE_IDENTIFIER: {
+		case NODE_IDENTIFIER:
 			return semantic_check_identifier(expression, st);
-		}
-		case NODE_BINARY_OP: {
+		case NODE_BINARY_OP:
 			return semantic_check_binary_op(expression, st);
-		}
-		case NODE_UNARY_OP: {
+		case NODE_UNARY_OP:
 			return semantic_check_unary_op(expression, st);
-		}
+		case NODE_FUNCTION_CALL:
+			return semantic_check_function_call(expression, st);
 		default:
 			error_exit(ERR_INTERNAL, expression->lineNum,
 					   "Neznámý typ uzlu při semantické analýze.");
@@ -332,6 +351,66 @@ static void semantic_check_return(ASTNode* return_statement, SymTable* st) {
 					   "návratovému typu funkce.");
 		}
 	}
+}
+
+static DataType semantic_check_function_call(ASTNode* call, SymTable* st) {
+	SymFunc* func = st_find_func(st, call->functionCall.name);
+	if (func == NULL) {
+		error_exit(ERR_SEMANTIC_UNDEFINED, call->lineNum,
+				   "Funkce není definována.");
+	}
+	if (func->param_count != call->functionCall.args.size) {
+		error_exit(ERR_CALL, call->lineNum,
+				   "Nesprávný počet argumentů při volání funkce.");
+	}
+	for (size_t i = 0; i < call->functionCall.args.size; i++) {
+		DataType arg_type =
+			semantic_check_expression(call->functionCall.args.items[i], st);
+		if (func->param_types[i] != DATA_ANY &&
+			!is_assignable(func->param_types[i], arg_type)) {
+			error_exit(ERR_CALL, call->lineNum,
+					   "Typ argumentu neodpovídá deklarovanému typu "
+					   "parametru funkce.");
+		}
+	}
+	call->dataType = func->return_type;
+	return func->return_type;
+}
+
+static DataType block_result_type(ASTNode* block) {
+	if (block->block.statements.size == 0) {
+		return DATA_UNIT;
+	}
+	ASTNode* last =
+		block->block.statements.items[block->block.statements.size - 1];
+	switch (last->kind) {
+		case NODE_EXPRESSION:
+			return last->expressionStatement.expression->dataType;
+		case NODE_ASSIGNMENT:
+		case NODE_WHILE:
+		case NODE_DECLARATION:
+			return DATA_UNIT;
+		default:
+			return DATA_UNKNOWN;
+	}
+}
+static bool block_ends_validly(ASTNode* block, DataType declared) {
+	if (declared == DATA_UNIT) {
+		return true;
+	}
+	if (block->block.statements.size == 0) {
+		return declared == DATA_UNKNOWN;
+	}
+	ASTNode* last =
+		block->block.statements.items[block->block.statements.size - 1];
+	if (last->kind == NODE_RETURN) {
+		return true;
+	}
+	if (last->kind == NODE_IF) {
+		return block_ends_validly(last->ifStatement.thenBlock, declared) &&
+			   block_ends_validly(last->ifStatement.elseBlock, declared);
+	}
+	return declared == DATA_UNKNOWN && block_result_type(block) == DATA_UNIT;
 }
 void semantic_analyze(ASTNode* program, SymTable* st) {
 	semantic_declare_functions(program, st);
