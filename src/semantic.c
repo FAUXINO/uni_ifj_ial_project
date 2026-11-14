@@ -1,10 +1,13 @@
 #include "semantic.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 #include "error.h"
 
 static ASTNode* current_function = NULL;
+static ASTNode* current_program = NULL;
+static int* function_state = NULL;
 static void semantic_check_block(ASTNode* block, SymTable* st);
 static void semantic_check_statement(ASTNode* statement, SymTable* st);
 static DataType semantic_check_expression(ASTNode* expr, SymTable* st);
@@ -23,6 +26,8 @@ static void semantic_check_return(ASTNode* return_statement, SymTable* st);
 static DataType semantic_check_function_call(ASTNode* call, SymTable* st);
 static DataType block_result_type(ASTNode* block);
 static bool block_ends_validly(ASTNode* block, DataType declared);
+static void semantic_check_function_body(ASTNode* func, SymTable* st);
+static size_t find_function_index(const char* name);
 
 static void semantic_declare_functions(ASTNode* program, SymTable* st) {
 	size_t main_count = 0;
@@ -80,39 +85,10 @@ static void semantic_declare_functions(ASTNode* program, SymTable* st) {
 static void semantic_check_bodies(ASTNode* program, SymTable* st) {
 	for (size_t i = 0; i < program->program.functions.size; i++) {
 		ASTNode* func = program->program.functions.items[i];
-		if (st_enter_scope(st) == false) {
-			error_exit(ERR_INTERNAL, func->lineNum,
-					   "Chyba při vstupu do nové oblasti symbolické tabulky.");
+		if (function_state[i] == 2) {
+			continue;
 		}
-		for (size_t j = 0; j < func->function.paramCount; j++) {
-			if (!st_add_var(st, func->function.params[j].name,
-							func->function.params[j].type, false)) {
-				error_exit(
-					ERR_REDEFINITION, func->lineNum,
-					"Chyba při přidávání parametru do symbolické tabulky.");
-			}
-		}
-		current_function = func;
-		semantic_check_block(func->function.body, st);
-		DataType result = block_result_type(func->function.body);
-		DataType declared_return_type = func->function.returnType;
-		if (declared_return_type != DATA_UNKNOWN &&
-			declared_return_type != DATA_UNIT && result != DATA_UNKNOWN &&
-			!is_assignable(declared_return_type, result)) {
-			error_exit(ERR_TYPE, func->lineNum,
-					   "Návratový typ funkce neodpovídá typu posledního výrazu "
-					   "v těle funkce.");
-		}
-		Nodelist* statements = &func->function.body->block.statements;
-		if (statements->size > 0 &&
-			statements->items[statements->size - 1]->kind == NODE_IF &&
-			!block_ends_validly(func->function.body, declared_return_type)) {
-			error_exit(ERR_TYPE, func->lineNum,
-					   "Návratový typ funkce neodpovídá typu posledního výrazu "
-					   "v těle funkce.");
-		}
-		st_leave_scope(st);
-		current_function = NULL;
+		semantic_check_function_body(func, st);
 	}
 }
 
@@ -373,6 +349,25 @@ static DataType semantic_check_function_call(ASTNode* call, SymTable* st) {
 					   "parametru funkce.");
 		}
 	}
+	if (!func->is_builtin) {
+		size_t index = find_function_index(call->functionCall.name);
+		if (function_state[index] == 1 && func->return_type == DATA_UNKNOWN) {
+			error_exit(
+				ERR_TYPE, call->lineNum,
+				"Funkce je volána rekurzivně, ale návratový typ ještě nebyl "
+				"určen.");
+		}
+		if (function_state[index] == 0) {
+			ASTNode* saved_function = current_function;
+			TStack save_scope = st->scopes;
+			InitStack(&st->scopes);
+			semantic_check_function_body(
+				current_program->program.functions.items[index], st);
+			st->scopes = save_scope;
+			current_function = saved_function;
+		}
+	}
+
 	call->dataType = func->return_type;
 	return func->return_type;
 }
@@ -412,7 +407,76 @@ static bool block_ends_validly(ASTNode* block, DataType declared) {
 	}
 	return declared == DATA_UNKNOWN && block_result_type(block) == DATA_UNIT;
 }
+static void semantic_check_function_body(ASTNode* func, SymTable* st) {
+	size_t index = find_function_index(func->function.name);
+	function_state[index] = 1;
+	if (st_enter_scope(st) == false) {
+		error_exit(ERR_INTERNAL, func->lineNum,
+				   "Chyba při vstupu do nové oblasti symbolické tabulky.");
+	}
+	for (size_t j = 0; j < func->function.paramCount; j++) {
+		if (!st_add_var(st, func->function.params[j].name,
+						func->function.params[j].type, false)) {
+			error_exit(ERR_REDEFINITION, func->lineNum,
+					   "Chyba při přidávání parametru do symbolické tabulky.");
+		}
+	}
+	current_function = func;
+	semantic_check_block(func->function.body, st);
+	DataType result = block_result_type(func->function.body);
+	DataType declared_return_type = func->function.returnType;
+	if (declared_return_type != DATA_UNKNOWN &&
+		declared_return_type != DATA_UNIT && result != DATA_UNKNOWN &&
+		!is_assignable(declared_return_type, result)) {
+		error_exit(ERR_TYPE, func->lineNum,
+				   "Návratový typ funkce neodpovídá typu posledního výrazu "
+				   "v těle funkce.");
+	}
+	Nodelist* statements = &func->function.body->block.statements;
+	if (statements->size > 0 &&
+		statements->items[statements->size - 1]->kind == NODE_IF &&
+		!block_ends_validly(func->function.body, declared_return_type)) {
+		error_exit(ERR_TYPE, func->lineNum,
+				   "Tělo funkce končící příkazem if musí ve všech větvích "
+				   "vracet hodnotu příkazem return.");
+	}
+	if (declared_return_type == DATA_UNKNOWN) {
+		DataType inferred = result;
+		if (inferred == DATA_UNKNOWN) {
+			inferred = DATA_UNIT;
+		}
+		func->function.returnType = inferred;
+		SymFunc* sym_func = st_find_func(st, func->function.name);
+		sym_func->return_type = inferred;
+	}
+	if (func->function.isMain && func->function.returnType != DATA_UNIT) {
+		error_exit(ERR_TYPE, func->lineNum,
+				   "Funkce main musí mít návratový typ Unit.");
+	}
+	st_leave_scope(st);
+	current_function = NULL;
+	function_state[index] = 2;
+}
+
+static size_t find_function_index(const char* name) {
+	for (size_t i = 0; i < current_program->program.functions.size; i++) {
+		if (strcmp(current_program->program.functions.items[i]->function.name,
+				   name) == 0) {
+			return i;
+		}
+	}
+	return current_program->program.functions.size;
+}
+
 void semantic_analyze(ASTNode* program, SymTable* st) {
 	semantic_declare_functions(program, st);
+	current_program = program;
+	function_state = calloc(program->program.functions.size, sizeof(int));
+	if (function_state == NULL) {
+		error_exit(ERR_INTERNAL, 0, "Alokace paměti selhala.");
+	}
 	semantic_check_bodies(program, st);
+	free(function_state);
+	function_state = NULL;
+	current_program = NULL;
 }
