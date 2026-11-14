@@ -11,6 +11,8 @@
 #include "token_array.h"
 #include "zasobnik.h"
 
+#include "error.h"
+
 typedef struct {
     const char* keyword;
     enum TType type;
@@ -132,8 +134,7 @@ void readProgram(FILE* input) {
                     state = 5;
                     unread_char(c, input);
                 } else {
-                    fprintf(stderr, "Chybný zápis - toto sem nepatří: %c\n", c);
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine, "Chybný zápis - nedefinovaný stav");
                 }
 
                 break;
