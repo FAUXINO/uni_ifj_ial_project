@@ -33,6 +33,16 @@ void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
 void create_new_token_with_int(TokenArray* tokenArray, int number);
 void create_new_token_with_double(TokenArray* tokenArray, double number);
 
+int read_char(FILE* input);
+void unread_char(int c, FILE* input);
+
+static int actualLine = 1;
+static int actualColumn = 0;
+static int prevLastColumn;
+
+static int tokenLine;
+static int tokenColumnt;
+
 void readProgram(FILE* input) {
     int state = 10;
     int c;  // aktuální znak
@@ -50,18 +60,22 @@ void readProgram(FILE* input) {
     TokenArray tokenArray;
     InitTokenArray(&tokenArray);
 
-    while ((c = fgetc(input)) != EOF) {
+    while ((c = read_char(input)) != EOF) {
         switch (state) {
             case 0:
+
+                tokenLine = actualLine;
+                tokenColumnt = actualColumn;
+
                 if (isalpha(c) || c == '_') {  // mala,velka pismen a _
                     state = 1;
-                    ungetc(c, input);     // vrátí znak zpět do bufferu a
-                                          // posune ukazatel zpět
-                } else if (isdigit(c)) {  // cisla
+                    unread_char(c, input);  // vrátí znak zpět do bufferu a
+                                            // posune ukazatel zpět
+                } else if (isdigit(c)) {    // cisla
                     state = 2;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == '=') {
-                    ungetc(c, input);
+                    unread_char(c, input);
                     state = 3;
                 } else if (c == '+') {
                     create_new_token(&tokenArray, TOKEN_PLUS);
@@ -71,13 +85,13 @@ void readProgram(FILE* input) {
                     create_new_token(&tokenArray, TOKEN_MUL);
                 } else if (c == '/') {
                     state = 7;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == '<') {
                     state = 8;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == '>') {
                     state = 9;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == '\n') {
                     if (parenCounter == 0) {
                         create_new_token(&tokenArray, TOKEN_NEWLINE);
@@ -103,20 +117,20 @@ void readProgram(FILE* input) {
                     create_new_token(&tokenArray, TOKEN_SEMICOL);
                 } else if (c == '!') {
                     state = 11;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else if (c == ' ') {
                     state = 0;
                 } else if (c == '\t') {
                     state = 0;
                 } else if (c == '"') {
-                    ungetc(c, input);
+                    unread_char(c, input);
                     state = 4;
                 } else if (c == '.') {
-                    ungetc(c, input);
+                    unread_char(c, input);
                     state = 2;
                 } else if (c == '@') {
                     state = 5;
-                    ungetc(c, input);
+                    unread_char(c, input);
                 } else {
                     fprintf(stderr, "Chybný zápis - toto sem nepatří: %c\n", c);
                     exit(1);
@@ -150,7 +164,7 @@ void readProgram(FILE* input) {
                         word = temp;
                         word[wSize++] = c;
                     }
-                    c = fgetc(input);
+                    c = read_char(input);
                 }
 
                 if (wSize < wCapacity) {
@@ -171,7 +185,7 @@ void readProgram(FILE* input) {
                     exit(1);
                 }
 
-                ungetc(c, input);
+                unread_char(c, input);
 
                 bool wasMatched = false;
 
@@ -210,7 +224,7 @@ void readProgram(FILE* input) {
 
                 // TODO: číslo začínající tečkou
                 if (c == '.') {
-                    c = getc(input);
+                    c = read_char(input);
 
                     if (isdigit(c)) {
                         isDouble = true;
@@ -246,7 +260,7 @@ void readProgram(FILE* input) {
                             }
 
                             previousChar = c;
-                            c = fgetc(input);
+                            c = read_char(input);
                         }
 
                         if (previousChar == '_') {
@@ -275,7 +289,7 @@ void readProgram(FILE* input) {
                                 }
                             }
 
-                            c = getc(input);
+                            c = read_char(input);
 
                             if (c == '+' || c == '-') {
                                 if (nSize < nCapacity) {
@@ -293,7 +307,7 @@ void readProgram(FILE* input) {
                                         num[nSize++] = c;
                                     }
                                 }
-                                c = getc(input);
+                                c = read_char(input);
                             }
 
                             if (isdigit(c)) {
@@ -319,7 +333,7 @@ void readProgram(FILE* input) {
                                 exit(1);
                             }
 
-                            c = getc(input);
+                            c = read_char(input);
 
                             while (isdigit(c) || c == '_') {
                                 if (c == '_') {
@@ -350,7 +364,7 @@ void readProgram(FILE* input) {
                                 }
 
                                 previousChar = c;
-                                c = fgetc(input);
+                                c = read_char(input);
                             }
                             if (previousChar == '_') {
                                 fprintf(
@@ -377,13 +391,13 @@ void readProgram(FILE* input) {
                     }
 
                     if (isDouble) {
-                        if (c == 'd' || c == 'D') c = getc(input);
+                        if (c == 'd' || c == 'D') c = read_char(input);
                         double number = strtod(num, NULL);
                         create_new_token_with_double(&tokenArray, number);
                     } else {
                         create_new_token(&tokenArray, TOKEN_DOT);
                     }
-                    ungetc(c, input);
+                    unread_char(c, input);
                     free(num);
                     state = 0;
                     break;
@@ -414,7 +428,7 @@ void readProgram(FILE* input) {
                     }
 
                     previousChar = c;
-                    c = fgetc(input);
+                    c = read_char(input);
                 }
 
                 if (num[0] == '0' && nSize != 1) {
@@ -444,7 +458,7 @@ void readProgram(FILE* input) {
                         }
                     }
 
-                    c = getc(input);
+                    c = read_char(input);
 
                     if (c == '+' || c == '-') {
                         if (nSize < nCapacity) {
@@ -460,7 +474,7 @@ void readProgram(FILE* input) {
                                 num[nSize++] = c;
                             }
                         }
-                        c = getc(input);
+                        c = read_char(input);
                     }
 
                     if (isdigit(c)) {
@@ -483,7 +497,7 @@ void readProgram(FILE* input) {
                         exit(1);
                     }
 
-                    c = getc(input);
+                    c = read_char(input);
 
                     while (isdigit(c) || c == '_') {
                         if (c == '_') {
@@ -512,7 +526,7 @@ void readProgram(FILE* input) {
                         }
 
                         previousChar = c;
-                        c = fgetc(input);
+                        c = read_char(input);
                     }
 
                     if (previousChar == '_') {
@@ -524,7 +538,7 @@ void readProgram(FILE* input) {
 
                 } else if (c == '.') {
                     previousChar = c;
-                    c = getc(input);
+                    c = read_char(input);
 
                     if (isdigit(c)) {
                         isDouble = true;
@@ -572,7 +586,7 @@ void readProgram(FILE* input) {
                             }
 
                             previousChar = c;
-                            c = fgetc(input);
+                            c = read_char(input);
                         }
 
                         if (previousChar == '_') {
@@ -601,7 +615,7 @@ void readProgram(FILE* input) {
                                 }
                             }
 
-                            c = getc(input);
+                            c = read_char(input);
 
                             if (c == '+' || c == '-') {
                                 if (nSize < nCapacity) {
@@ -619,7 +633,7 @@ void readProgram(FILE* input) {
                                         num[nSize++] = c;
                                     }
                                 }
-                                c = getc(input);
+                                c = read_char(input);
                             }
 
                             if (isdigit(c)) {
@@ -645,7 +659,7 @@ void readProgram(FILE* input) {
                                 exit(1);
                             }
 
-                            c = getc(input);
+                            c = read_char(input);
 
                             while (isdigit(c) || c == '_') {
                                 if (c == '_') {
@@ -676,7 +690,7 @@ void readProgram(FILE* input) {
                                 }
 
                                 previousChar = c;
-                                c = fgetc(input);
+                                c = read_char(input);
                             }
                             if (previousChar == '_') {
                                 fprintf(
@@ -712,7 +726,7 @@ void readProgram(FILE* input) {
                         int number = (int)strtol(num, NULL, 10);
                         create_new_token_with_int(&tokenArray, number);
                         create_new_token(&tokenArray, TOKEN_DOT);
-                        ungetc(c, input);
+                        unread_char(c, input);
                         state = 0;
                         free(num);
                         break;
@@ -751,25 +765,25 @@ void readProgram(FILE* input) {
                     int number = (int)strtol(num, NULL, 10);
                     create_new_token_with_int(&tokenArray, number);
                 } else {
-                    if (c == 'd' || c == 'D') c = getc(input);
+                    if (c == 'd' || c == 'D') c = read_char(input);
                     double number = strtod(num, NULL);
                     create_new_token_with_double(&tokenArray, number);
                 }
 
-                ungetc(c, input);
+                unread_char(c, input);
 
                 free(num);
                 state = 0;
                 break;
             }
             case 3: {
-                c = fgetc(input);
+                c = read_char(input);
 
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_EQL);
                 } else {
                     create_new_token(&tokenArray, TOKEN_ASSIGN);
-                    ungetc(c, input);
+                    unread_char(c, input);
                 }
 
                 state = 0;
@@ -780,7 +794,7 @@ void readProgram(FILE* input) {
                 int wSize = 0;
                 char* word;
 
-                c = getc(input);  // přeskočení počáteční "
+                c = read_char(input);  // přeskočení počáteční "
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
@@ -789,14 +803,14 @@ void readProgram(FILE* input) {
                 }
 
                 if (c == '"') {
-                    if ((c = getc(input)) == '"') {
+                    if ((c = read_char(input)) == '"') {
                         int counter = 0;
-                        c = getc(input);
+                        c = read_char(input);
 
                         while (counter < 3 && c != EOF) {
                             if (c == '"') {
                                 counter++;
-                                c = getc(input);
+                                c = read_char(input);
                                 continue;
                             } else {
                                 if (counter == 1) {
@@ -858,7 +872,7 @@ void readProgram(FILE* input) {
                                 }
                             }
 
-                            c = getc(input);
+                            c = read_char(input);
                         }
 
                         if (c == EOF && counter != 3) {
@@ -885,7 +899,7 @@ void readProgram(FILE* input) {
 
                             create_new_token_with_string(
                                 &tokenArray, TOKEN_STRING_LITERAL, word);
-                            ungetc(c, input);
+                            unread_char(c, input);
                             state = 0;
                             break;
                         }
@@ -893,7 +907,7 @@ void readProgram(FILE* input) {
                         word[0] = '\0';
                         create_new_token_with_string(
                             &tokenArray, TOKEN_STRING_LITERAL, word);
-                        ungetc(c, input);
+                        unread_char(c, input);
                         state = 0;
                         break;
                     }
@@ -901,7 +915,7 @@ void readProgram(FILE* input) {
                     while (c != '"') {
                         if (wSize < wCapacity) {
                             if (c == '\\') {
-                                c = getc(input);
+                                c = read_char(input);
 
                                 switch (c) {
                                     case 'n': {
@@ -952,10 +966,10 @@ void readProgram(FILE* input) {
                                         "Chyba při realokaci - word - řetězce");
                                 exit(1);
                             } else {
-                                ungetc(c, input);
+                                unread_char(c, input);
                             }
                         }
-                        c = getc(input);
+                        c = read_char(input);
                     }
 
                     if (wSize < wCapacity) {
@@ -984,7 +998,7 @@ void readProgram(FILE* input) {
                 int wSize = 0;
                 char* word;
 
-                c = getc(input);
+                c = read_char(input);
 
                 word = malloc(wCapacity * sizeof(char));
 
@@ -1008,7 +1022,7 @@ void readProgram(FILE* input) {
                         word = temp;
                         word[wSize++] = c;
                     }
-                    c = getc(input);
+                    c = read_char(input);
                 }
 
                 if (wSize < wCapacity) {
@@ -1026,7 +1040,7 @@ void readProgram(FILE* input) {
 
                 if (!strcmp(word, "main")) {
                     state = 0;
-                    ungetc(c, input);
+                    unread_char(c, input);
                     free(word);
                     create_new_token(&tokenArray, TOKEN_MAIN);
 
@@ -1044,7 +1058,7 @@ void readProgram(FILE* input) {
 
                 while (c != EOF && c == ' ') {
                     counter++;
-                    c = fgetc(input);
+                    c = read_char(input);
                 }
 
                 if (c == EOF) break;
@@ -1053,9 +1067,9 @@ void readProgram(FILE* input) {
                 if (Top(&stack).x >= counter) {
                     fprintf(stderr, "Chyba odsazení u víceřádkového výrazu");
                     exit(1);
-                } 
+                }
 
-                ungetc(c, input);
+                unread_char(c, input);
                 state = 0;
 
                 break;
@@ -1063,32 +1077,32 @@ void readProgram(FILE* input) {
             case 7: {
                 bool isOnMoreLines = false;
 
-                c = fgetc(input);
+                c = read_char(input);
 
                 if (c == '/') {
-                    while (c != '\n' && c != EOF) c = fgetc(input);
-                    ungetc(c, input);
+                    while (c != '\n' && c != EOF) c = read_char(input);
+                    unread_char(c, input);
 
                 } else if (c == '*') {
                     int counter = 1;
 
                     while (counter != 0) {
-                        c = fgetc(input);
+                        c = read_char(input);
                         if (c == EOF) break;
 
                         if (c == '/') {
-                            c = fgetc(input);
+                            c = read_char(input);
                             if (c == '*') {
                                 counter++;
                             } else {
-                                ungetc(c, input);
+                                unread_char(c, input);
                             }
                         } else if (c == '*') {
-                            c = fgetc(input);
+                            c = read_char(input);
                             if (c == '/') {
                                 counter--;
                             } else {
-                                ungetc(c, input);
+                                unread_char(c, input);
                             }
                         } else if (c == '\n') {
                             isOnMoreLines = true;
@@ -1102,7 +1116,7 @@ void readProgram(FILE* input) {
 
                     if (isOnMoreLines) {
                         do {
-                            c = fgetc(input);
+                            c = read_char(input);
                         } while (c == ' ' || c == '\t');
 
                         if (c != '\n' && c != EOF) {
@@ -1110,11 +1124,11 @@ void readProgram(FILE* input) {
                                     "Za víceřádkovým komentářem je kód!\n");
                             exit(1);
                         }
-                        ungetc(c, input);
+                        unread_char(c, input);
                     }
 
                 } else {
-                    ungetc(c, input);
+                    unread_char(c, input);
                     create_new_token(&tokenArray, TOKEN_DIV);
                 }
 
@@ -1122,25 +1136,25 @@ void readProgram(FILE* input) {
                 break;
             }
             case 8: {
-                c = fgetc(input);
+                c = read_char(input);
 
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_LSSREQL);
                 } else {
                     create_new_token(&tokenArray, TOKEN_LSSR);
-                    ungetc(c, input);
+                    unread_char(c, input);
                 }
                 state = 0;
                 break;
             }
             case 9: {
-                c = fgetc(input);
+                c = read_char(input);
 
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_GRTREQL);
                 } else {
                     create_new_token(&tokenArray, TOKEN_GRTR);
-                    ungetc(c, input);
+                    unread_char(c, input);
                 }
                 state = 0;
                 break;
@@ -1158,8 +1172,11 @@ void readProgram(FILE* input) {
                     } else {
                         count++;
                     }
-                    c = fgetc(input);
+                    c = read_char(input);
                 }
+
+                tokenLine = actualLine;
+                tokenColumnt = actualColumn;
 
                 if (c == '\n') {
                     state = 10;
@@ -1172,10 +1189,10 @@ void readProgram(FILE* input) {
                 bool slash = false;
                 bool isOnMoreLines = false;
                 if (c == '/') {
-                    c = fgetc(input);
+                    c = read_char(input);
 
                     if (c == '/') {
-                        while (c != '\n' && c != EOF) c = fgetc(input);
+                        while (c != '\n' && c != EOF) c = read_char(input);
                         state = 10;
                         break;
 
@@ -1183,22 +1200,22 @@ void readProgram(FILE* input) {
                         int counter = 1;
 
                         while (counter != 0) {
-                            c = fgetc(input);
+                            c = read_char(input);
                             if (c == EOF) break;
 
                             if (c == '/') {
-                                c = fgetc(input);
+                                c = read_char(input);
                                 if (c == '*') {
                                     counter++;
                                 } else {
-                                    ungetc(c, input);
+                                    unread_char(c, input);
                                 }
                             } else if (c == '*') {
-                                c = fgetc(input);
+                                c = read_char(input);
                                 if (c == '/') {
                                     counter--;
                                 } else {
-                                    ungetc(c, input);
+                                    unread_char(c, input);
                                 }
                             } else if (c == '\n') {
                                 isOnMoreLines = true;
@@ -1211,7 +1228,7 @@ void readProgram(FILE* input) {
                         }
 
                         do {
-                            c = fgetc(input);
+                            c = read_char(input);
                         } while (c == ' ' || c == '\t');
 
                         if (isOnMoreLines) {
@@ -1262,13 +1279,13 @@ void readProgram(FILE* input) {
 
                 if (slash) create_new_token(&tokenArray, TOKEN_DIV);
 
-                ungetc(c, input);
+                unread_char(c, input);
 
                 state = 0;
                 break;
             }
             case 11: {
-                c = fgetc(input);
+                c = read_char(input);
 
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_NEQL);
@@ -1304,6 +1321,8 @@ void create_new_token(TokenArray* tokenArray, enum TType type) {
     Token token;
     token.type = type;
     token.TokenData.string = NULL;
+    token.line = tokenLine;
+    token.column = tokenColumnt;
     AddToken(tokenArray, token);
 }
 
@@ -1312,7 +1331,8 @@ void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
     Token token;
     token.type = type;
     token.TokenData.string = string;
-
+    token.line = tokenLine;
+    token.column = tokenColumnt;
     AddToken(tokenArray, token);
 }
 
@@ -1320,6 +1340,8 @@ void create_new_token_with_int(TokenArray* tokenArray, int number) {
     Token token;
     token.type = TOKEN_INT_LITERAL;
     token.TokenData.int_lit = number;
+    token.line = tokenLine;
+    token.column = tokenColumnt;
     AddToken(tokenArray, token);
 }
 
@@ -1327,5 +1349,41 @@ void create_new_token_with_double(TokenArray* tokenArray, double number) {
     Token token;
     token.type = TOKEN_DOUBLE_LITERAL;
     token.TokenData.double_lit = number;
+    token.line = tokenLine;
+    token.column = tokenColumnt;
+
     AddToken(tokenArray, token);
+}
+
+int read_char(FILE* input) {
+    int c = getc(input);
+
+    if (c == EOF) {
+        return c;
+    }
+
+    if (c == '\n') {
+        prevLastColumn = actualColumn;
+        actualColumn = 0;
+        actualLine++;
+    } else {
+        actualColumn++;
+    }
+
+    return c;
+}
+
+void unread_char(int c, FILE* input) {
+    if (c == EOF) {
+        return;
+    }
+
+    if (c == '\n') {
+        actualLine--;
+        actualColumn = prevLastColumn;
+    } else {
+        actualColumn--;
+    }
+
+    ungetc(c, input);
 }
