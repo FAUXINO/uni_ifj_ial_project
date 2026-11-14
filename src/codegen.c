@@ -99,7 +99,6 @@ static void emit_builtin_functions(void) {
 		"DEFVAR LF@k\n"
 		"STRLEN LF@len LF@s\n"
 		/* kontroly mezí */
-		// TODO: OVĚŘIT podle specifikace
 		"LT LF@cond LF@i int@0\n"
 		"JUMPIFEQ $builtin$subStr$err LF@cond bool@true\n"
 		"LT LF@cond LF@j int@0\n"
@@ -163,7 +162,10 @@ static bool gen_builtin_call(ASTNode* call) {
 		return true;
 	} else if (strcmp(call->functionCall.name, "readLine") == 0) {
 		fprintf(stdout, "READ GF@$tmp1 string\n");
-		fprintf(stdout, "PUSHS GF@$tmp1\n");
+		int n = get_unique_label_id();
+		fprintf(stdout, "JUMPIFNEQ $read$ok$%d GF@$tmp1 nil@nil\n", n);
+		fprintf(stdout, "MOVE GF@$tmp1 string@\n");
+		fprintf(stdout, "LABEL $read$ok$%d\nPUSHS GF@$tmp1\n", n);
 		return true;
 	} else if (strcmp(call->functionCall.name, "toInt") == 0) {
 		gen_expression(args->items[0]);
