@@ -7,11 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "error.h"
 #include "token.h"
 #include "token_array.h"
 #include "zasobnik.h"
-
-#include "error.h"
 
 typedef struct {
     const char* keyword;
@@ -134,7 +133,8 @@ void readProgram(FILE* input) {
                     state = 5;
                     unread_char(c, input);
                 } else {
-                    error_exit(ERR_LEX, actualLine, "Chybný zápis - nedefinovaný stav");
+                    error_exit(ERR_LEX, actualLine,
+                               "Neznámý znak");
                 }
 
                 break;
@@ -146,8 +146,7 @@ void readProgram(FILE* input) {
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
-                    fprintf(stderr, "Chyba při alokaci - word");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
                 while (isalpha(c) || isdigit(c) || c == '_') {
@@ -158,8 +157,8 @@ void readProgram(FILE* input) {
                             realloc(word, wCapacity * 2 * sizeof(char));
                         wCapacity *= 2;
                         if (temp == NULL) {
-                            fprintf(stderr, "Chyba při alokaci - word");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
                         }
 
                         word = temp;
@@ -174,16 +173,16 @@ void readProgram(FILE* input) {
                     char* temp = realloc(word, wCapacity * 2 * sizeof(char));
                     wCapacity *= 2;
                     if (temp == NULL) {
-                        fprintf(stderr, "Chyba při alokaci - word");
-                        exit(1);
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při alokaci");
                     }
                     word = temp;
                     word[wSize] = '\0';
                 }
 
                 if (wSize == 1 && word[0] == '_') {
-                    fprintf(stderr, "Chybný zápis identifikátoru");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine,
+                               "Chybný zápis identifikátoru");
                 }
 
                 unread_char(c, input);
@@ -219,11 +218,9 @@ void readProgram(FILE* input) {
                 num = malloc(nCapacity * sizeof(char));
 
                 if (num == NULL) {
-                    fprintf(stderr, "Chyba alokace čísla");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
-                // TODO: číslo začínající tečkou
                 if (c == '.') {
                     c = read_char(input);
 
@@ -238,8 +235,8 @@ void readProgram(FILE* input) {
                                 if (nSize > 0 && previousChar != '_') {
                                     // "_" se nezapisují
                                 } else {
-                                    fprintf(stderr, "Chybný zápis _ v čísle\n");
-                                    exit(1);
+                                    error_exit(ERR_LEX, actualLine,
+                                               "Chybný zápis _ v čísle");
                                 }
                             } else {
                                 if (nSize < nCapacity) {
@@ -251,9 +248,8 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -265,10 +261,10 @@ void readProgram(FILE* input) {
                         }
 
                         if (previousChar == '_') {
-                            fprintf(stderr,
-                                    "Podtržítko jako první znak za desetinnou "
-                                    "tečkou\n");
-                            exit(1);
+                            error_exit(
+                                ERR_LEX, actualLine,
+                                "Podtržítko jako první znak za desetinnou "
+                                "tečkou");
                         }
 
                         if (c == 'e' || c == 'E') {
@@ -282,9 +278,8 @@ void readProgram(FILE* input) {
                                 nCapacity *= 2;
 
                                 if (num == NULL) {
-                                    fprintf(stderr,
-                                            "Chyba při realokaci pole\n");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
                                 } else {
                                     num[nSize++] = c;
                                 }
@@ -301,9 +296,8 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -320,18 +314,16 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
                                     } else {
                                         num[nSize++] = c;
                                     }
                                 }
                             } else {
-                                fprintf(stderr,
-                                        "Chyba zapsání exponentu - za 'e' nic "
-                                        "není\n");
-                                exit(1);
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chybné zapsání exponentu - za 'e' "
+                                           "nic není");
                             }
 
                             c = read_char(input);
@@ -341,9 +333,8 @@ void readProgram(FILE* input) {
                                     if (nSize > 0 && previousChar != '_') {
                                         // "_" se nezapisují
                                     } else {
-                                        fprintf(stderr,
-                                                "Chybný zápis _ v čísle");
-                                        exit(1);
+                                        error_exit(ERR_LEX, actualLine,
+                                                   "Chybný zápis _ v čísle");
                                     }
                                 } else {
                                     if (nSize < nCapacity) {
@@ -355,9 +346,8 @@ void readProgram(FILE* input) {
                                         nCapacity *= 2;
 
                                         if (num == NULL) {
-                                            fprintf(stderr,
-                                                    "Chyba při realokaci pole");
-                                            exit(1);
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
                                         } else {
                                             num[nSize++] = c;
                                         }
@@ -368,11 +358,10 @@ void readProgram(FILE* input) {
                                 c = read_char(input);
                             }
                             if (previousChar == '_') {
-                                fprintf(
-                                    stderr,
+                                error_exit(
+                                    ERR_LEX, actualLine,
                                     "Podtržítko jako první znak za desetinnou "
-                                    "tečkou\n");
-                                exit(1);
+                                    "tečkou");
                             }
                         }
                     }
@@ -383,8 +372,8 @@ void readProgram(FILE* input) {
                         num = realloc(num, nCapacity + sizeof(char));
 
                         if (num == NULL) {
-                            fprintf(stderr, "Chyba při realokaci pole\n");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
                         }
 
                         nCapacity += 1;
@@ -408,8 +397,8 @@ void readProgram(FILE* input) {
                         if (nSize > 0 && previousChar != '_') {
                             // "_" se nezapisují
                         } else {
-                            fprintf(stderr, "Chybný zápis _ v čísle");
-                            exit(1);
+                            error_exit(ERR_LEX, actualLine,
+                                       "Chybný zápis _ v čísle");
                         }
                     } else {
                         if (nSize < nCapacity) {
@@ -420,8 +409,8 @@ void readProgram(FILE* input) {
                             nCapacity *= 2;
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
                             } else {
                                 num[nSize++] = c;
                             }
@@ -433,13 +422,13 @@ void readProgram(FILE* input) {
                 }
 
                 if (num[0] == '0' && nSize != 1) {
-                    fprintf(stderr, "nula na začátku číslice\n");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine,
+                               "Nula na začátku číslice");
                 }
 
                 if (previousChar == '_') {
-                    fprintf(stderr, "podtžítko na konci\n");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine,
+                               "Podtržítko jako poslední znak číslice");
                 }
 
                 if (c == 'e' || c == 'E') {
@@ -452,8 +441,9 @@ void readProgram(FILE* input) {
                         nCapacity *= 2;
 
                         if (num == NULL) {
-                            fprintf(stderr, "Chyba při realokaci pole\n");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
+
                         } else {
                             num[nSize++] = c;
                         }
@@ -469,8 +459,9 @@ void readProgram(FILE* input) {
                             nCapacity *= 2;
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole\n");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
                             } else {
                                 num[nSize++] = c;
                             }
@@ -486,16 +477,17 @@ void readProgram(FILE* input) {
                             nCapacity *= 2;
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole\n");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
                             } else {
                                 num[nSize++] = c;
                             }
                         }
                     } else {
-                        fprintf(stderr,
-                                "Chyba zapsání exponentu - za 'e' nic není\n");
-                        exit(1);
+                        error_exit(
+                            ERR_LEX, actualLine,
+                            "Chybné zapsání epxponentu - za 'e' nic není");
                     }
 
                     c = read_char(input);
@@ -505,8 +497,8 @@ void readProgram(FILE* input) {
                             if (nSize > 0 && previousChar != '_') {
                                 // "_" se nezapisují
                             } else {
-                                fprintf(stderr, "Chybný zápis _ v čísle");
-                                exit(1);
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chybný zápis _ v čísle");
                             }
                         } else {
                             if (nSize < nCapacity) {
@@ -518,8 +510,9 @@ void readProgram(FILE* input) {
                                 nCapacity *= 2;
 
                                 if (num == NULL) {
-                                    fprintf(stderr, "Chyba při realokaci pole");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
                                 } else {
                                     num[nSize++] = c;
                                 }
@@ -531,10 +524,9 @@ void readProgram(FILE* input) {
                     }
 
                     if (previousChar == '_') {
-                        fprintf(stderr,
-                                "Podtržítko jako první znak za desetinnou "
-                                "tečkou\n");
-                        exit(1);
+                        error_exit(ERR_LEX, actualLine,
+                                   "Podtržítko jako první znak za desetinnou "
+                                   "tečkou");
                     }
 
                 } else if (c == '.') {
@@ -552,8 +544,9 @@ void readProgram(FILE* input) {
                             nCapacity *= 2;
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole\n");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
                             } else {
                                 num[nSize++] = previousChar;
                             }
@@ -564,8 +557,8 @@ void readProgram(FILE* input) {
                                 if (nSize > 0 && previousChar != '_') {
                                     // "_" se nezapisují
                                 } else {
-                                    fprintf(stderr, "Chybný zápis _ v čísle\n");
-                                    exit(1);
+                                    error_exit(ERR_LEX, actualLine,
+                                               "Chybný zápis _ v čísle");
                                 }
                             } else {
                                 if (nSize < nCapacity) {
@@ -577,9 +570,9 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -591,10 +584,10 @@ void readProgram(FILE* input) {
                         }
 
                         if (previousChar == '_') {
-                            fprintf(stderr,
-                                    "Podtržítko jako první znak za desetinnou "
-                                    "tečkou\n");
-                            exit(1);
+                            error_exit(
+                                ERR_LEX, actualLine,
+                                "Podtržítko jako první znak za desetinnou "
+                                "tečkou");
                         }
 
                         if (c == 'e' || c == 'E') {
@@ -608,9 +601,9 @@ void readProgram(FILE* input) {
                                 nCapacity *= 2;
 
                                 if (num == NULL) {
-                                    fprintf(stderr,
-                                            "Chyba při realokaci pole\n");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
                                 } else {
                                     num[nSize++] = c;
                                 }
@@ -627,9 +620,9 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -646,18 +639,17 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
                                     } else {
                                         num[nSize++] = c;
                                     }
                                 }
                             } else {
-                                fprintf(stderr,
-                                        "Chyba zapsání exponentu - za 'e' nic "
-                                        "není\n");
-                                exit(1);
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chyba zapsání exponentu - za 'e' "
+                                           "nic není");
                             }
 
                             c = read_char(input);
@@ -667,9 +659,8 @@ void readProgram(FILE* input) {
                                     if (nSize > 0 && previousChar != '_') {
                                         // "_" se nezapisují
                                     } else {
-                                        fprintf(stderr,
-                                                "Chybný zápis _ v čísle");
-                                        exit(1);
+                                        error_exit(ERR_LEX, actualLine,
+                                                   "Chybný zápis _ v čísle");
                                     }
                                 } else {
                                     if (nSize < nCapacity) {
@@ -681,9 +672,9 @@ void readProgram(FILE* input) {
                                         nCapacity *= 2;
 
                                         if (num == NULL) {
-                                            fprintf(stderr,
-                                                    "Chyba při realokaci pole");
-                                            exit(1);
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
+
                                         } else {
                                             num[nSize++] = c;
                                         }
@@ -694,20 +685,19 @@ void readProgram(FILE* input) {
                                 c = read_char(input);
                             }
                             if (previousChar == '_') {
-                                fprintf(
-                                    stderr,
+                                error_exit(
+                                    ERR_LEX, actualLine,
                                     "Podtržítko jako první znak za desetinnou "
-                                    "tečkou\n");
-                                exit(1);
+                                    "tečkou");
                             }
                         }
 
                     } else {
                         if (c == '_') {
-                            fprintf(stderr,
-                                    "Podtržítko jako první znak za desetinnou "
-                                    "tečkou\n");
-                            exit(1);
+                            error_exit(
+                                ERR_LEX, actualLine,
+                                "Podtržítko jako první znak za desetinnou "
+                                "tečkou");
                         }
 
                         if (nSize < nCapacity) {
@@ -716,8 +706,8 @@ void readProgram(FILE* input) {
                             num = realloc(num, nCapacity + sizeof(char));
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole\n");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
                             }
 
                             nCapacity += 1;
@@ -735,10 +725,9 @@ void readProgram(FILE* input) {
                 }
 
                 if (c == '_') {
-                    fprintf(
-                        stderr,
-                        "Podtržítko jako první znak za desetinnou tečkou\n");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine,
+                               "Podtržítko jako první znak za desetinnou "
+                               "tečkou");
                 }
 
                 if (nSize < nCapacity) {
@@ -747,8 +736,8 @@ void readProgram(FILE* input) {
                     num = realloc(num, nCapacity + sizeof(char));
 
                     if (num == NULL) {
-                        fprintf(stderr, "Chyba při realokaci pole\n");
-                        exit(1);
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při realokaci");
                     }
 
                     nCapacity += 1;
@@ -757,10 +746,8 @@ void readProgram(FILE* input) {
 
                 if (!isDouble) {
                     if (c == 'd' || c == 'D') {
-                        fprintf(
-                            stderr,
-                            "Chyba - d/D na konci čísla co není typu Double\n");
-                        exit(1);
+                        error_exit(ERR_LEX, actualLine,
+                                   "d/D na konci čísla co není typu Double");
                     }
 
                     int number = (int)strtol(num, NULL, 10);
@@ -799,8 +786,7 @@ void readProgram(FILE* input) {
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
-                    fprintf(stderr, "Chyba při alokaci - word\n");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
                 if (c == '"') {
@@ -823,11 +809,9 @@ void readProgram(FILE* input) {
                                         wCapacity *= 2;
 
                                         if (word == NULL) {
-                                            fprintf(stderr,
-                                                    "Chyba při realokaci - "
-                                                    "word - "
-                                                    "víceřádkové řetězce\n");
-                                            exit(1);
+                                            error_exit(ERR_INTERNAL,
+                                                       actualLine,
+                                                       "Chyba při realokaci");
                                         } else {
                                             word[wSize++] = '"';
                                         }
@@ -842,11 +826,9 @@ void readProgram(FILE* input) {
                                         wCapacity *= 2;
 
                                         if (word == NULL) {
-                                            fprintf(stderr,
-                                                    "Chyba při realokaci - "
-                                                    "word - "
-                                                    "víceřádkové řetězce\n");
-                                            exit(1);
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
+
                                         } else {
                                             word[wSize++] = '"';
                                             word[wSize++] = '"';
@@ -864,10 +846,9 @@ void readProgram(FILE* input) {
                                 wCapacity *= 2;
 
                                 if (word == NULL) {
-                                    fprintf(stderr,
-                                            "Chyba při realokaci - word - "
-                                            "víceřádkové řetězce\n");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
                                 } else {
                                     word[wSize++] = c;
                                 }
@@ -877,9 +858,8 @@ void readProgram(FILE* input) {
                         }
 
                         if (c == EOF && counter != 3) {
-                            fprintf(stderr,
-                                    "Chyba zápisu víceřádkového stringu\n");
-                            exit(1);
+                            error_exit(ERR_LEX, actualLine,
+                                       "Chybný zápis víceřádkového stringu");
                         } else {
                             if (wSize < wCapacity) {
                                 word[wSize++] = '\0';
@@ -889,10 +869,9 @@ void readProgram(FILE* input) {
                                 wCapacity *= 2;
 
                                 if (word == NULL) {
-                                    fprintf(stderr,
-                                            "Chyba při realokaci - word - "
-                                            "víceřádkové řetězce\n");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
                                 } else {
                                     word[wSize++] = '\0';
                                 }
@@ -940,20 +919,19 @@ void readProgram(FILE* input) {
                                         break;
                                     }
                                     default: {
-                                        fprintf(stderr,
-                                                "Chyba při zápisu stringu\n");
                                         free(word);
-                                        exit(1);
+                                        error_exit(ERR_LEX, actualLine,
+                                                   "Chybný zápis stringu");
                                     }
                                 }
                             } else if (c == '\n') {
-                                fprintf(stderr, "Chyba při zápisu stringu\n");
                                 free(word);
-                                exit(1);
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chybný zápis stringu");
                             } else if (c == EOF) {
-                                fprintf(stderr, "Chyba při zápisu stringu\n");
                                 free(word);
-                                exit(1);
+                                error_exit(ERR_LEX, actualLine,
+                                           "Chybný zápis stringu");
                             } else {
                                 word[wSize++] = c;
                             }
@@ -963,9 +941,8 @@ void readProgram(FILE* input) {
                             wCapacity *= 2;
 
                             if (word == NULL) {
-                                fprintf(stderr,
-                                        "Chyba při realokaci - word - řetězce");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
                             } else {
                                 unread_char(c, input);
                             }
@@ -979,9 +956,8 @@ void readProgram(FILE* input) {
                         word = realloc(word, wCapacity * 2 * sizeof(char));
                         wCapacity *= 2;
                         if (word == NULL) {
-                            fprintf(stderr,
-                                    "Chyba při realokaci - word - řetězce");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
                         } else {
                             word[wSize++] = '\0';
                         }
@@ -993,6 +969,7 @@ void readProgram(FILE* input) {
                     state = 0;
                     break;
                 }
+                break;
             }
             case 5: {
                 int wCapacity = 8;
@@ -1004,8 +981,7 @@ void readProgram(FILE* input) {
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
-                    fprintf(stderr, "Chyba při alokaci - word");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
                 while (isalpha(c) || isdigit(c) || c == '_') {
@@ -1016,8 +992,8 @@ void readProgram(FILE* input) {
                             realloc(word, wCapacity * 2 * sizeof(char));
                         wCapacity *= 2;
                         if (temp == NULL) {
-                            fprintf(stderr, "Chyba při alokaci - word");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při alokaci");
                         }
 
                         word = temp;
@@ -1032,8 +1008,8 @@ void readProgram(FILE* input) {
                     char* temp = realloc(word, wCapacity * 2 * sizeof(char));
                     wCapacity *= 2;
                     if (temp == NULL) {
-                        fprintf(stderr, "Chyba při alokaci - word");
-                        exit(1);
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při alokaci");
                     }
                     word = temp;
                     word[wSize] = '\0';
@@ -1047,9 +1023,7 @@ void readProgram(FILE* input) {
 
                 } else {
                     free(word);
-                    fprintf(stderr,
-                            "Chybný zápis - po @ nenásleduje \"main\"\n");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine, "Po @ nenásleduje main");
                 }
 
                 break;
@@ -1066,8 +1040,8 @@ void readProgram(FILE* input) {
                 if (c == '\n') break;
 
                 if (Top(&stack).x >= counter) {
-                    fprintf(stderr, "Chyba odsazení u víceřádkového výrazu");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine,
+                               "Chybné odsazení u víceřádkového výrazu");
                 }
 
                 unread_char(c, input);
@@ -1111,8 +1085,8 @@ void readProgram(FILE* input) {
                     }
 
                     if (counter > 0) {
-                        fprintf(stderr, "Neukončený komentář\n");
-                        exit(1);
+                        error_exit(ERR_LEX, actualLine,
+                                   "Neukončený komentář");
                     }
 
                     if (isOnMoreLines) {
@@ -1121,9 +1095,9 @@ void readProgram(FILE* input) {
                         } while (c == ' ' || c == '\t');
 
                         if (c != '\n' && c != EOF) {
-                            fprintf(stderr,
-                                    "Za víceřádkovým komentářem je kód!\n");
-                            exit(1);
+                            error_exit(
+                                ERR_LEX, actualLine,
+                                "Za víceřádkovým komentářem následuje kód");
                         }
                         unread_char(c, input);
                     }
@@ -1224,8 +1198,8 @@ void readProgram(FILE* input) {
                         }
 
                         if (counter > 0) {
-                            fprintf(stderr, "Neukončený komentář\n");
-                            exit(1);
+                            error_exit(ERR_LEX, actualLine,
+                                       "Neukončený komentář");
                         }
 
                         do {
@@ -1234,9 +1208,9 @@ void readProgram(FILE* input) {
 
                         if (isOnMoreLines) {
                             if (c != '\n' && c != EOF) {
-                                fprintf(stderr,
-                                        "Za víceřádkovým komentářem je kód!\n");
-                                exit(1);
+                                error_exit(
+                                    ERR_LEX, actualLine,
+                                    "Za víceřádkovým komentářem následuje kód");
                             }
                         }
 
@@ -1253,8 +1227,8 @@ void readProgram(FILE* input) {
                 }
 
                 if (hasTab) {
-                    fprintf(stderr, "Tabulátor na začátku řádku\n");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine,
+                               "Tabulátor na začátku řádku");
                 }
 
                 if (IsEmpty(&stack) || count > Top(&stack).x) {
@@ -1271,8 +1245,7 @@ void readProgram(FILE* input) {
                     }
 
                     if (Top(&stack).x != count) {
-                        fprintf(stderr, "Chyba v odsazení\n");
-                        exit(1);
+                        error_exit(ERR_LEX, actualLine, "Chybné odsazení");
                     }
                 }
 
@@ -1291,8 +1264,7 @@ void readProgram(FILE* input) {
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_NEQL);
                 } else {
-                    fprintf(stderr, "Chybný formát zápisu \"!\"\n");
-                    exit(1);
+                    error_exit(ERR_LEX, actualLine, "Chybný formát zápisu \"!\"");
                 }
 
                 state = 0;
