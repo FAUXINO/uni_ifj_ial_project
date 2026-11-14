@@ -7,11 +7,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "error.h"
 #include "token.h"
 #include "token_array.h"
 #include "zasobnik.h"
-
-#include "error.h"
 
 typedef struct {
     const char* keyword;
@@ -134,7 +133,8 @@ void readProgram(FILE* input) {
                     state = 5;
                     unread_char(c, input);
                 } else {
-                    error_exit(ERR_LEX, actualLine, "Chybný zápis - nedefinovaný stav");
+                    error_exit(ERR_LEX, actualLine,
+                               "Chybný zápis - nedefinovaný stav");
                 }
 
                 break;
@@ -146,8 +146,7 @@ void readProgram(FILE* input) {
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
-                    fprintf(stderr, "Chyba při alokaci - word");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
                 while (isalpha(c) || isdigit(c) || c == '_') {
@@ -158,8 +157,8 @@ void readProgram(FILE* input) {
                             realloc(word, wCapacity * 2 * sizeof(char));
                         wCapacity *= 2;
                         if (temp == NULL) {
-                            fprintf(stderr, "Chyba při alokaci - word");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
                         }
 
                         word = temp;
@@ -174,8 +173,8 @@ void readProgram(FILE* input) {
                     char* temp = realloc(word, wCapacity * 2 * sizeof(char));
                     wCapacity *= 2;
                     if (temp == NULL) {
-                        fprintf(stderr, "Chyba při alokaci - word");
-                        exit(1);
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při alokaci");
                     }
                     word = temp;
                     word[wSize] = '\0';
@@ -219,8 +218,7 @@ void readProgram(FILE* input) {
                 num = malloc(nCapacity * sizeof(char));
 
                 if (num == NULL) {
-                    fprintf(stderr, "Chyba alokace čísla");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
                 // TODO: číslo začínající tečkou
@@ -251,9 +249,8 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -282,9 +279,8 @@ void readProgram(FILE* input) {
                                 nCapacity *= 2;
 
                                 if (num == NULL) {
-                                    fprintf(stderr,
-                                            "Chyba při realokaci pole\n");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
                                 } else {
                                     num[nSize++] = c;
                                 }
@@ -301,9 +297,8 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -320,9 +315,8 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -355,9 +349,8 @@ void readProgram(FILE* input) {
                                         nCapacity *= 2;
 
                                         if (num == NULL) {
-                                            fprintf(stderr,
-                                                    "Chyba při realokaci pole");
-                                            exit(1);
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
                                         } else {
                                             num[nSize++] = c;
                                         }
@@ -383,8 +376,8 @@ void readProgram(FILE* input) {
                         num = realloc(num, nCapacity + sizeof(char));
 
                         if (num == NULL) {
-                            fprintf(stderr, "Chyba při realokaci pole\n");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
                         }
 
                         nCapacity += 1;
@@ -420,8 +413,8 @@ void readProgram(FILE* input) {
                             nCapacity *= 2;
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
                             } else {
                                 num[nSize++] = c;
                             }
@@ -452,8 +445,9 @@ void readProgram(FILE* input) {
                         nCapacity *= 2;
 
                         if (num == NULL) {
-                            fprintf(stderr, "Chyba při realokaci pole\n");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při realokaci");
+
                         } else {
                             num[nSize++] = c;
                         }
@@ -469,8 +463,9 @@ void readProgram(FILE* input) {
                             nCapacity *= 2;
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole\n");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
                             } else {
                                 num[nSize++] = c;
                             }
@@ -486,8 +481,9 @@ void readProgram(FILE* input) {
                             nCapacity *= 2;
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole\n");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
                             } else {
                                 num[nSize++] = c;
                             }
@@ -518,8 +514,9 @@ void readProgram(FILE* input) {
                                 nCapacity *= 2;
 
                                 if (num == NULL) {
-                                    fprintf(stderr, "Chyba při realokaci pole");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
                                 } else {
                                     num[nSize++] = c;
                                 }
@@ -552,8 +549,9 @@ void readProgram(FILE* input) {
                             nCapacity *= 2;
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole\n");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
+
                             } else {
                                 num[nSize++] = previousChar;
                             }
@@ -577,9 +575,9 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -608,9 +606,9 @@ void readProgram(FILE* input) {
                                 nCapacity *= 2;
 
                                 if (num == NULL) {
-                                    fprintf(stderr,
-                                            "Chyba při realokaci pole\n");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
                                 } else {
                                     num[nSize++] = c;
                                 }
@@ -627,9 +625,9 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -646,9 +644,9 @@ void readProgram(FILE* input) {
                                     nCapacity *= 2;
 
                                     if (num == NULL) {
-                                        fprintf(stderr,
-                                                "Chyba při realokaci pole\n");
-                                        exit(1);
+                                        error_exit(ERR_INTERNAL, actualLine,
+                                                   "Chyba při realokaci");
+
                                     } else {
                                         num[nSize++] = c;
                                     }
@@ -681,9 +679,9 @@ void readProgram(FILE* input) {
                                         nCapacity *= 2;
 
                                         if (num == NULL) {
-                                            fprintf(stderr,
-                                                    "Chyba při realokaci pole");
-                                            exit(1);
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
+
                                         } else {
                                             num[nSize++] = c;
                                         }
@@ -716,8 +714,8 @@ void readProgram(FILE* input) {
                             num = realloc(num, nCapacity + sizeof(char));
 
                             if (num == NULL) {
-                                fprintf(stderr, "Chyba při realokaci pole\n");
-                                exit(1);
+                                error_exit(ERR_INTERNAL, actualLine,
+                                           "Chyba při realokaci");
                             }
 
                             nCapacity += 1;
@@ -747,8 +745,8 @@ void readProgram(FILE* input) {
                     num = realloc(num, nCapacity + sizeof(char));
 
                     if (num == NULL) {
-                        fprintf(stderr, "Chyba při realokaci pole\n");
-                        exit(1);
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při realokaci");
                     }
 
                     nCapacity += 1;
@@ -799,8 +797,7 @@ void readProgram(FILE* input) {
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
-                    fprintf(stderr, "Chyba při alokaci - word\n");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
                 if (c == '"') {
@@ -842,11 +839,9 @@ void readProgram(FILE* input) {
                                         wCapacity *= 2;
 
                                         if (word == NULL) {
-                                            fprintf(stderr,
-                                                    "Chyba při realokaci - "
-                                                    "word - "
-                                                    "víceřádkové řetězce\n");
-                                            exit(1);
+                                            error_exit(ERR_INTERNAL, actualLine,
+                                                       "Chyba při realokaci");
+
                                         } else {
                                             word[wSize++] = '"';
                                             word[wSize++] = '"';
@@ -864,10 +859,9 @@ void readProgram(FILE* input) {
                                 wCapacity *= 2;
 
                                 if (word == NULL) {
-                                    fprintf(stderr,
-                                            "Chyba při realokaci - word - "
-                                            "víceřádkové řetězce\n");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
                                 } else {
                                     word[wSize++] = c;
                                 }
@@ -889,10 +883,9 @@ void readProgram(FILE* input) {
                                 wCapacity *= 2;
 
                                 if (word == NULL) {
-                                    fprintf(stderr,
-                                            "Chyba při realokaci - word - "
-                                            "víceřádkové řetězce\n");
-                                    exit(1);
+                                    error_exit(ERR_INTERNAL, actualLine,
+                                               "Chyba při realokaci");
+
                                 } else {
                                     word[wSize++] = '\0';
                                 }
@@ -1004,8 +997,7 @@ void readProgram(FILE* input) {
                 word = malloc(wCapacity * sizeof(char));
 
                 if (word == NULL) {
-                    fprintf(stderr, "Chyba při alokaci - word");
-                    exit(1);
+                    error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
                 while (isalpha(c) || isdigit(c) || c == '_') {
@@ -1016,8 +1008,8 @@ void readProgram(FILE* input) {
                             realloc(word, wCapacity * 2 * sizeof(char));
                         wCapacity *= 2;
                         if (temp == NULL) {
-                            fprintf(stderr, "Chyba při alokaci - word");
-                            exit(1);
+                            error_exit(ERR_INTERNAL, actualLine,
+                                       "Chyba při alokaci");
                         }
 
                         word = temp;
@@ -1032,8 +1024,8 @@ void readProgram(FILE* input) {
                     char* temp = realloc(word, wCapacity * 2 * sizeof(char));
                     wCapacity *= 2;
                     if (temp == NULL) {
-                        fprintf(stderr, "Chyba při alokaci - word");
-                        exit(1);
+                        error_exit(ERR_INTERNAL, actualLine,
+                                   "Chyba při alokaci");
                     }
                     word = temp;
                     word[wSize] = '\0';
