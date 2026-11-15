@@ -5,7 +5,7 @@ CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -pedantic -g
 TARGET = ifj26
 
-SRCS = main.c scanner.c parser.c codegen.c token.c token_array.c zasobnik.c
+SRCS = src/main.c src/scanner.c src/parser.c src/codegen.c src/token_array.c src/zasobnik.c src/ast.c src/error.c src/expression.c src/semantic.c src/symtable.c src/hashtable.c
 OBJS = $(SRCS:.c=.o)
 
 .PHONY: build all check build-check test clean
