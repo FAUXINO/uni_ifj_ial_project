@@ -30,7 +30,7 @@ build-check: check build
 
 # Cíl pro spuštění automatických testů
 test: build
-	@echo "Testovaci skript zatim neni pripojen."
+	bash tests/run_tests.sh
 
 clean:
 	rm -f $(OBJS) $(TARGET)
