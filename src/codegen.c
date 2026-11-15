@@ -17,6 +17,18 @@ static void gen_if(ASTNode* stmt, bool keep_result);
 static void emit_builtin_functions(void);
 
 static ASTNode* current_function;
+static ASTNode* current_program;
+
+static void gen_expression_as(ASTNode* expr, DataType target) {
+	if (expr == NULL) {
+		return;
+	}
+
+	gen_expression(expr);
+	if (target == DATA_DOUBLE && expr->dataType == DATA_INT) {
+		fprintf(stdout, "INT2FLOATS\n");
+	}
+}
 
 static void emit_builtin_functions(void) {
 	/* toStr(Any) -> String */
@@ -168,7 +180,7 @@ static bool gen_builtin_call(ASTNode* call) {
 		fprintf(stdout, "LABEL $read$ok$%d\nPUSHS GF@$tmp1\n", n);
 		return true;
 	} else if (strcmp(call->functionCall.name, "toInt") == 0) {
-		gen_expression(args->items[0]);
+		gen_expression_as(args->items[0], DATA_DOUBLE);
 		fprintf(stdout, "FLOAT2INTS\n");
 		return true;
 	} else if (strcmp(call->functionCall.name, "chr") == 0) {
@@ -251,7 +263,8 @@ static void gen_block(ASTNode* block, bool keep_result) {
 		} else {
 			switch (stmt->kind) {
 				case NODE_EXPRESSION:
-					gen_expression(stmt->expressionStatement.expression);
+					gen_expression_as(stmt->expressionStatement.expression,
+									  current_function->function.returnType);
 					break;
 				case NODE_IF:
 					gen_if(stmt, true);
@@ -282,7 +295,8 @@ static void gen_statement(ASTNode* stmt) {
 			break;
 		case NODE_DECLARATION:
 			if (stmt->declaration.initExpression != NULL) {
-				gen_expression(stmt->declaration.initExpression);
+				gen_expression_as(stmt->declaration.initExpression,
+								  stmt->dataType);
 				fprintf(stdout, "POPS LF@%s\n", stmt->declaration.name);
 			}
 			if (stmt->declaration.initExpression == NULL) {
@@ -291,7 +305,7 @@ static void gen_statement(ASTNode* stmt) {
 
 			break;
 		case NODE_ASSIGNMENT:
-			gen_expression(stmt->assignment.expression);
+			gen_expression_as(stmt->assignment.expression, stmt->dataType);
 			fprintf(stdout, "POPS LF@%s\n", stmt->assignment.name);
 			break;
 		case NODE_EXPRESSION:
@@ -315,7 +329,8 @@ static void gen_statement(ASTNode* stmt) {
 		}
 		case NODE_RETURN:
 			if (stmt->returnStatement.expression != NULL) {
-				gen_expression(stmt->returnStatement.expression);
+				gen_expression_as(stmt->returnStatement.expression,
+								  current_function->function.returnType);
 			} else {
 				fprintf(stdout, "PUSHS nil@nil\n");
 			}
@@ -357,9 +372,18 @@ static void gen_expression(ASTNode* expr) {
 		case NODE_IDENTIFIER:
 			fprintf(stdout, "PUSHS LF@%s\n", expr->identifier.name);
 			break;
-		case NODE_BINARY_OP:
-			gen_expression(expr->binaryOp.left);
-			gen_expression(expr->binaryOp.right);
+		case NODE_BINARY_OP: {
+			if (expr->binaryOp.left->dataType == DATA_DOUBLE ||
+				expr->binaryOp.right->dataType == DATA_DOUBLE) {
+				gen_expression_as(expr->binaryOp.left, DATA_DOUBLE);
+				gen_expression_as(expr->binaryOp.right, DATA_DOUBLE);
+			} else {
+				gen_expression_as(expr->binaryOp.left,
+								  expr->binaryOp.left->dataType);
+				gen_expression_as(expr->binaryOp.right,
+								  expr->binaryOp.left->dataType);
+			}
+
 			switch (expr->binaryOp.op) {
 				case OP_ADD:
 					if (expr->dataType == DATA_STRING) {
@@ -412,7 +436,9 @@ static void gen_expression(ASTNode* expr) {
 				default:
 					break;
 			}
+
 			break;
+		}
 		case NODE_UNARY_OP:
 			switch (expr->unaryOp.op) {
 				case OP_UNARY_PLUS:
@@ -439,15 +465,31 @@ static void gen_expression(ASTNode* expr) {
 					break;
 			}
 			break;
-		case NODE_FUNCTION_CALL:
+		case NODE_FUNCTION_CALL: {
 			if (gen_builtin_call(expr)) {
 				break;
 			}
+			ASTNode* callee = NULL;
+			for (size_t i = 0; i < current_program->program.functions.size;
+				 i++) {
+				if (strcmp(current_program->program.functions.items[i]
+							   ->function.name,
+						   expr->functionCall.name) == 0) {
+					callee = current_program->program.functions.items[i];
+					break;
+				}
+			}
 			for (size_t i = 0; i < expr->functionCall.args.size; i++) {
-				gen_expression(expr->functionCall.args.items[i]);
+				if (callee != NULL) {
+					gen_expression_as(expr->functionCall.args.items[i],
+									  callee->function.params[i].type);
+				} else {
+					gen_expression(expr->functionCall.args.items[i]);
+				}
 			}
 			fprintf(stdout, "CALL $%s\n", expr->functionCall.name);
 			break;
+		}
 		default:
 			break;
 	}
@@ -478,6 +520,7 @@ static void gen_function(ASTNode* node) {
 }
 
 void code_gen(ASTNode* node) {
+	current_program = node;
 	if (node == NULL || node->kind != NODE_PROGRAM) {
 		return;
 	}
