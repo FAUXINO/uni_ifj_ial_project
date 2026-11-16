@@ -1,0 +1,20 @@
+import ifj26.*
+
+@main def run(): Unit =
+  val x: Double = 5
+  val s1 = toStr(x)
+  print(s1)
+  print("\n")
+  val y = 1 + 2.5
+  val s2 = toStr(y)
+  print(s2)
+  print("\n")
+  val z = 2.5 + 1
+  val s3 = toStr(z)
+  print(s3)
+  print("\n")
+  val n = 3
+  val w = n / 2.0
+  val s4 = toStr(w)
+  print(s4)
+  print("\n")
