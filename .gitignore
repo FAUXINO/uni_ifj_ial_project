@@ -7,6 +7,7 @@ ifj26
 # Výstupy testů a dočasné soubory
 *.ifjcode
 *.out
+!tests/**/*.out
 *.log
 
 # Systémové a editorové soubory

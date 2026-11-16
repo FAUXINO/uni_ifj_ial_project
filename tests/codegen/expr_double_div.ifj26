@@ -1,0 +1,7 @@
+import ifj26.*
+
+@main def run(): Unit =
+  val a = 7.0 / 2.0
+  val s = toStr(a)
+  print(s)
+  print("\n")
