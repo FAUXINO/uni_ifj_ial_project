@@ -43,7 +43,7 @@ fail() {
     failed_tests+=("$1")
 }
 
-for ifj_file in "$TEST_DIR"/*.ifj26; do
+for ifj_file in "$TEST_DIR"/*.ifj26 "$TEST_DIR"/*/*.ifj26; do
     # Pokud složka neobsahuje žádný .ifj26, glob zůstane nerozvinutý
     [ -f "$ifj_file" ] || continue
 
@@ -51,7 +51,7 @@ for ifj_file in "$TEST_DIR"/*.ifj26; do
     rc_file="${base}.rc"
     in_file="${base}.in"
     out_file="${base}.out"
-    test_name=$(basename "$ifj_file")
+    test_name="${ifj_file#$TEST_DIR/}"
 
     # Očekávaný návratový kód (výchozí 0)
     if [ -f "$rc_file" ]; then
