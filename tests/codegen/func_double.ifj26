@@ -1,0 +1,29 @@
+import ifj26.*
+
+def asDouble(): Double =
+  5
+
+def ident(x: Double): Double =
+  x
+
+def widen(n: Int): Double =
+  return n
+
+@main def run(): Unit =
+  val a = asDouble()
+  val s1 = toStr(a)
+  print(s1)
+  print("\n")
+  val n = 3
+  val b = ident(n)
+  val s2 = toStr(b)
+  print(s2)
+  print("\n")
+  val c = ident(2)
+  val s3 = toStr(c)
+  print(s3)
+  print("\n")
+  val d = widen(7)
+  val s4 = toStr(d)
+  print(s4)
+  print("\n")

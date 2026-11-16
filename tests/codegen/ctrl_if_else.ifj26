@@ -1,0 +1,16 @@
+import ifj26.*
+
+def sign(n: Int): Unit =
+  if n < 0 then
+    print("neg\n")
+  else
+    if n == 0 then
+      print("zero\n")
+    else
+      print("pos\n")
+
+@main def run(): Unit =
+  val m = -3
+  sign(m)
+  sign(0)
+  sign(5)

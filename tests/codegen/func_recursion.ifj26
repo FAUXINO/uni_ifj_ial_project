@@ -1,0 +1,16 @@
+import ifj26.*
+
+def fib(n: Int): Int =
+  if n < 2 then
+    return n
+  else
+    val a = n - 1
+    val b = n - 2
+    val fa = fib(a)
+    val fb = fib(b)
+    return fa + fb
+
+@main def run(): Unit =
+  val r = fib(10)
+  print(r)
+  print("\n")

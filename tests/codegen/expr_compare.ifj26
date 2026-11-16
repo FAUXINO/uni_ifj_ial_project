@@ -1,0 +1,33 @@
+import ifj26.*
+
+def cmp(a: Int, b: Int): Unit =
+  if a < b then
+    print("1")
+  else
+    print("0")
+  if a <= b then
+    print("1")
+  else
+    print("0")
+  if a > b then
+    print("1")
+  else
+    print("0")
+  if a >= b then
+    print("1")
+  else
+    print("0")
+  if a == b then
+    print("1")
+  else
+    print("0")
+  if a != b then
+    print("1")
+  else
+    print("0")
+  print("\n")
+
+@main def run(): Unit =
+  cmp(1, 2)
+  cmp(2, 2)
+  cmp(3, 2)
