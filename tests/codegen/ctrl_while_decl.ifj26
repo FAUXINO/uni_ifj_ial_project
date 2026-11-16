@@ -1,0 +1,11 @@
+import ifj26.*
+
+@main def run(): Unit =
+  var i = 0
+  var sum = 0
+  while i < 3 do
+    val sq = i * i
+    sum = sum + sq
+    i = i + 1
+  print(sum)
+  print("\n")
