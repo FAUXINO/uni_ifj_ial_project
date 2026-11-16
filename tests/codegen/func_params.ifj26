@@ -1,0 +1,16 @@
+import ifj26.*
+
+def sub(a: Int, b: Int): Int =
+  a - b
+
+def join(a: String, b: String, c: String): String =
+  val ab = a + b
+  ab + c
+
+@main def run(): Unit =
+  val r = sub(10, 3)
+  print(r)
+  print("\n")
+  val s = join("x", "y", "z")
+  print(s)
+  print("\n")

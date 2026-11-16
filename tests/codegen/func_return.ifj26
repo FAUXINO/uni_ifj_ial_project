@@ -1,0 +1,36 @@
+import ifj26.*
+
+def implicitRet(n: Int): Int =
+  val m = n + 1
+  m * 2
+
+def explicitRet(n: Int): Int =
+  if n > 0 then
+    return 1
+  else
+    return 0
+
+def firstOver(limit: Int): Int =
+  var i = 0
+  while i < 100 do
+    if i * i > limit then
+      return i
+    else
+      print("")
+    i = i + 1
+  return -1
+
+@main def run(): Unit =
+  val a = implicitRet(4)
+  print(a)
+  print("\n")
+  val b = explicitRet(5)
+  print(b)
+  print("\n")
+  val k = -1
+  val c = explicitRet(k)
+  print(c)
+  print("\n")
+  val d = firstOver(10)
+  print(d)
+  print("\n")

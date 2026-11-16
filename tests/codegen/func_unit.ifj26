@@ -1,0 +1,14 @@
+import ifj26.*
+
+def hello(): Unit =
+  print("hi\n")
+
+def noisy(): Unit =
+  val a = 5
+  a + 1
+
+@main def run(): Unit =
+  hello()
+  noisy()
+  hello()
+  print("ok\n")
