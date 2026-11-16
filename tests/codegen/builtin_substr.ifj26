@@ -1,0 +1,19 @@
+import ifj26.*
+
+@main def run(): Unit =
+  val s = "abcdef"
+  val a = subStr(s, 0, 3)
+  print(a)
+  print("\n")
+  val b = subStr(s, 2, 5)
+  print(b)
+  print("\n")
+  val c = subStr(s, 1, 1)
+  print(c)
+  print("\n")
+  val d = subStr(s, 0, 6)
+  print(d)
+  print("\n")
+  val e = subStr(s, 5, 6)
+  print(e)
+  print("\n")
