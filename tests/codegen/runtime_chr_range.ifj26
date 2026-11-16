@@ -1,0 +1,7 @@
+import ifj26.*
+
+@main def run(): Unit =
+  print("before\n")
+  val r = chr(200)
+  print(r)
+  print("\n")
