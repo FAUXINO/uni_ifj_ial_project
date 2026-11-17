@@ -322,7 +322,13 @@ ASTNode* preceden_function_call(Parser* parser) {
 
 	while (peek_at(parser, 0)->type == TOKEN_COMMA) {
 		advance(parser);
-		// TODO trail comma
+		if (peek_at(parser, 0)->type == TOKEN_RPAREN) {
+			if (newline_before_current(parser)) {
+				break;
+			} else {
+				syntax_error(parser, "expected argument after comma");
+			}
+		}
 		nodelist_add(&funcNode->functionCall.args, preceden_argument(parser));
 	}
 
