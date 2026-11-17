@@ -318,6 +318,11 @@ ASTNode* preceden_function_call(Parser* parser) {
 		expect(parser, TOKEN_RPAREN);
 		return funcNode;
 	}
+
+	// AI (Claude): kostra cteni args funkce, pres preceden_argument(prvni
+	// argument a smycka pres carky) Kontrola koncove carky dopsana rucne
+	// Prompt: "Uprav cteni argumentu v preceden_function_call tak, aby
+	// pouzivalo prcden_argument"
 	nodelist_add(&funcNode->functionCall.args, preceden_argument(parser));
 
 	while (peek_at(parser, 0)->type == TOKEN_COMMA) {
