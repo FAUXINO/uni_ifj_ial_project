@@ -2,6 +2,8 @@
 #define SCANNER_H
 #include <stdio.h>
 
-void readProgram(FILE* input);
+#include "token_array.h"
+
+TokenArray get_token(FILE* input);
 
 #endif

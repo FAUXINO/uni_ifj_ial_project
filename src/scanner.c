@@ -44,7 +44,7 @@ static int prevLastColumn;
 static int tokenLine;
 static int tokenColumnt;
 
-void readProgram(FILE* input) {
+TokenArray get_token(FILE* input) {
     int state = 10;
     int c;  // aktuální znak
 
@@ -1287,7 +1287,10 @@ void readProgram(FILE* input) {
     Pop(&stack);
 
     PrintTokenArray(&tokenArray);
-    FreeTokenArray(&tokenArray);
+
+    return tokenArray;
+
+    // FreeTokenArray(&tokenArray);
 }  // konec funkce readProgram
 
 void create_new_token(TokenArray* tokenArray, enum TType type) {
