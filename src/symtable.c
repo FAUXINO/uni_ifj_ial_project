@@ -158,6 +158,10 @@ static bool st_add_builtins(SymTable* st) {
 	if (!st_add_builtin(st, "toInt", DATA_INT, 1, toInt_params)) {
 		return false;
 	}
+	DataType floor_params[] = {DATA_DOUBLE};
+	if (!st_add_builtin(st, "$floor", DATA_DOUBLE, 1, floor_params)) {
+		return false;
+	}
 	DataType toStr_params[] = {DATA_ANY};
 	if (!st_add_builtin(st, "toStr", DATA_STRING, 1, toStr_params)) {
 		return false;
@@ -169,6 +173,9 @@ static bool st_add_builtins(SymTable* st) {
 		return false;
 	}
 	if (!st_add_builtin(st, "readInt", DATA_INT, 0, NULL)) {
+		return false;
+	}
+	if (!st_add_builtin(st, "readBoolean", DATA_BOOL, 0, NULL)) {
 		return false;
 	}
 	return true;
