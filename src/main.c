@@ -14,38 +14,38 @@
 #include "token_array.h"
 
 int main(int argc, char* argv[]) {
-	FILE* input = NULL;
+    FILE* input = NULL;
 
-	if (argc == 1) {
-		input = stdin;
-	} else if (argc == 2) {
-		input = fopen(argv[1], "r");
-		if (input == NULL) {
-			error_exit(ERR_INTERNAL, 0, "Chyba při otevírání souboru");
-		}
-	} else {
-		error_exit(ERR_INTERNAL, 0, "Problém s argumenty");
-	}
+    if (argc == 1) {
+        input = stdin;
+    } else if (argc == 2) {
+        input = fopen(argv[1], "r");
+        if (input == NULL) {
+            error_exit(ERR_INTERNAL, 0, "Chyba při otevírání souboru");
+        }
+    } else {
+        error_exit(ERR_INTERNAL, 0, "Problém s argumenty");
+    }
 
-	// Lexikální analýza
-	TokenArray tokens = readProgram(input);
+    // Lexikální analýza
+    TokenArray tokens = get_token(input);
 
-	// Syntaktická analýza
-	ASTNode* root = parse(&tokens);
+    // Syntaktická analýza
+    ASTNode* root = parse(&tokens);
 
-	// Sémantická analýza
+    // Sémantická analýza
 
-	// Generování cílového kódu IFJcode26
-	code_gen(root);
+    // Generování cílového kódu IFJcode26
+    code_gen(root);
 
-	// Úklid paměti na konci překladu
-	node_free(root);
-	// pro uvolnění AST
-	FreeTokenArray(&tokens);
+    // Úklid paměti na konci překladu
+    node_free(root);
+    // pro uvolnění AST
+    FreeTokenArray(&tokens);
 
-	if (input != stdin) {
-		fclose(input);
-	}
+    if (input != stdin) {
+        fclose(input);
+    }
 
-	return 0;
+    return 0;
 }
