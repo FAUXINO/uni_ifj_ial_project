@@ -133,8 +133,7 @@ TokenArray get_token(FILE* input) {
                     state = 5;
                     unread_char(c, input);
                 } else {
-                    error_exit(ERR_LEX, actualLine,
-                               "Neznámý znak");
+                    error_exit(ERR_LEX, actualLine, "Neznámý znak");
                 }
 
                 break;
@@ -422,8 +421,7 @@ TokenArray get_token(FILE* input) {
                 }
 
                 if (num[0] == '0' && nSize != 1) {
-                    error_exit(ERR_LEX, actualLine,
-                               "Nula na začátku číslice");
+                    error_exit(ERR_LEX, actualLine, "Nula na začátku číslice");
                 }
 
                 if (previousChar == '_') {
@@ -809,8 +807,7 @@ TokenArray get_token(FILE* input) {
                                         wCapacity *= 2;
 
                                         if (word == NULL) {
-                                            error_exit(ERR_INTERNAL,
-                                                       actualLine,
+                                            error_exit(ERR_INTERNAL, actualLine,
                                                        "Chyba při realokaci");
                                         } else {
                                             word[wSize++] = '"';
@@ -1085,8 +1082,7 @@ TokenArray get_token(FILE* input) {
                     }
 
                     if (counter > 0) {
-                        error_exit(ERR_LEX, actualLine,
-                                   "Neukončený komentář");
+                        error_exit(ERR_LEX, actualLine, "Neukončený komentář");
                     }
 
                     if (isOnMoreLines) {
@@ -1264,7 +1260,8 @@ TokenArray get_token(FILE* input) {
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_NEQL);
                 } else {
-                    error_exit(ERR_LEX, actualLine, "Chybný formát zápisu \"!\"");
+                    error_exit(ERR_LEX, actualLine,
+                               "Chybný formát zápisu \"!\"");
                 }
 
                 state = 0;
@@ -1286,7 +1283,7 @@ TokenArray get_token(FILE* input) {
 
     Pop(&stack);
 
-    PrintTokenArray(&tokenArray);
+    // PrintTokenArray(&tokenArray);
 
     return tokenArray;
 
