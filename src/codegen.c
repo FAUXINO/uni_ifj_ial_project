@@ -9,6 +9,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "error.h"
+typedef struct ScopeEntry {
+	char* orig;
+	char* unique;
+} ScopeEntry;
+
 static void gen_expression(ASTNode* expr);
 static void gen_statement(ASTNode* stmt);
 static void gen_block(ASTNode* block, bool keep_result);
@@ -18,6 +24,129 @@ static void emit_builtin_functions(void);
 
 static ASTNode* current_function;
 static ASTNode* current_program;
+
+static ScopeEntry* scope = NULL;
+static size_t scope_size = 0;
+static size_t scope_capacity = 0;
+static int scope_counter = 0;
+
+static void scope_push(char* orig, char* unique) {
+	if (scope_size == scope_capacity) {
+		if (scope_capacity == 0) {
+			scope_capacity = 16;
+		} else {
+			scope_capacity *= 2;
+		}
+		ScopeEntry* tmp = realloc(scope, scope_capacity * sizeof(ScopeEntry));
+		if (tmp == NULL) {
+			error_exit(ERR_INTERNAL, 0, "Memory reallocation failed");
+		}
+		scope = tmp;
+	}
+	scope[scope_size].orig = orig;
+	scope[scope_size].unique = unique;
+
+	scope_size++;
+}
+
+static void scope_pop_to(size_t old_size) {
+	while (scope_size > old_size) {
+		scope_size--;
+		free(scope[scope_size].orig);
+		free(scope[scope_size].unique);
+	}
+}
+
+static char* scope_lookup(const char* name) {
+	for (size_t i = scope_size; i > 0; i--) {
+		if (strcmp(scope[i - 1].orig, name) == 0) {
+			return scope[i - 1].unique;
+		}
+	}
+	return NULL;
+}
+
+static void rename_ref(char** name_ptr) {
+	char* tmp = scope_lookup(*name_ptr);
+	if (tmp == NULL) {
+		return;
+	}
+	char* copy = strdup(tmp);
+	if (copy == NULL) {
+		error_exit(ERR_INTERNAL, 0, "Duplication of strings failed");
+	}
+	free(*name_ptr);
+	*name_ptr = copy;
+}
+
+static void rename_vars(ASTNode* node) {
+	if (node == NULL) {
+		return;
+	}
+	switch (node->kind) {
+		case NODE_BLOCK: {
+			size_t tmp = scope_size;
+			for (size_t i = 0; i < node->block.statements.size; i++) {
+				rename_vars(node->block.statements.items[i]);
+			}
+			scope_pop_to(tmp);
+			break;
+		}
+		case NODE_DECLARATION: {
+			rename_vars(node->declaration.initExpression);
+			char buf[256];
+			snprintf(buf, sizeof buf, "%s$%d", node->declaration.name,
+					 ++scope_counter);
+			char* for_scope = strdup(buf);
+			if (for_scope == NULL) {
+				error_exit(ERR_INTERNAL, 0, "Duplication of strings failed");
+			}
+			char* for_node = strdup(buf);
+			if (for_node == NULL) {
+				error_exit(ERR_INTERNAL, 0, "Duplication of strings failed");
+			}
+			scope_push(node->declaration.name, for_scope);
+			node->declaration.name = for_node;
+			break;
+		}
+		case NODE_ASSIGNMENT:
+			rename_ref(&node->assignment.name);
+			rename_vars(node->assignment.expression);
+			break;
+		case NODE_IDENTIFIER:
+			rename_ref(&node->identifier.name);
+			break;
+		case NODE_IF:
+			rename_vars(node->ifStatement.condition);
+			rename_vars(node->ifStatement.thenBlock);
+			rename_vars(node->ifStatement.elseBlock);
+			break;
+		case NODE_WHILE:
+			rename_vars(node->whileStatement.condition);
+			rename_vars(node->whileStatement.body);
+			break;
+		case NODE_RETURN:
+			rename_vars(node->returnStatement.expression);
+			break;
+		case NODE_EXPRESSION:
+			rename_vars(node->expressionStatement.expression);
+			break;
+		case NODE_BINARY_OP:
+			rename_vars(node->binaryOp.left);
+			rename_vars(node->binaryOp.right);
+			break;
+		case NODE_UNARY_OP:
+			rename_vars(node->unaryOp.operand);
+			break;
+		case NODE_FUNCTION_CALL:
+			for (size_t i = 0; i < node->functionCall.args.size; i++) {
+				rename_vars(node->functionCall.args.items[i]);
+			}
+			break;
+		default:
+			break;
+	}
+}
 
 static void gen_expression_as(ASTNode* expr, DataType target) {
 	if (expr == NULL) {
@@ -509,6 +638,7 @@ static void gen_function(ASTNode* node) {
 		fprintf(stdout, "DEFVAR LF@%s\n", node->function.params[i - 1].name);
 		fprintf(stdout, "POPS LF@%s\n", node->function.params[i - 1].name);
 	}
+	rename_vars(node->function.body);
 	gen_predeclare(node->function.body);
 	gen_block(node->function.body, true);
 	if (node->function.returnType == DATA_UNIT) {
@@ -544,6 +674,10 @@ void code_gen(ASTNode* node) {
 		gen_function(node->program.functions.items[i]);
 	}
 	emit_builtin_functions();
+	free(scope);
+	scope_capacity = 0;
+	scope_size = 0;
+	scope = NULL;
 }
 
 void emit_header(void) { fprintf(stdout, ".IFJcode26\n"); }
