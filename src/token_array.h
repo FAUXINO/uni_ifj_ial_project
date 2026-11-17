@@ -1,4 +1,4 @@
-#ifndef TAKEN_ARRAY_H
+#ifndef TOKEN_ARRAY_H
 #define TOKEN_ARRAY_H
 #include <stddef.h>
 
@@ -25,4 +25,4 @@ void PrintTokenArray(TokenArray* tokenArray);
 
 const char* TokenTypeToString(enum TType type);
 
-#endif  // !TAKEN_ARRAY_H
+#endif
