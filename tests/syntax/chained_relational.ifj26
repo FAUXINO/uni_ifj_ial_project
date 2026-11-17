@@ -1,0 +1,6 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: chained_relational"
+import ifj26.*
+
+@main def run(): Unit =
+    val a = 1
+    val b = a < 5 < 10

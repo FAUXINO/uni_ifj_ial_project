@@ -1,3 +1,4 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: trailing_arg_ok"
 import ifj26.*
 
 @main def run(): Unit =

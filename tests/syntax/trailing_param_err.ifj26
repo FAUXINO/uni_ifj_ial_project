@@ -1,3 +1,4 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: trailing_param_err"
 import ifj26.*
 
 def f(a: Int,) = a

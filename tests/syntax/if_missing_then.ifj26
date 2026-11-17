@@ -1,0 +1,9 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: if_missing_then"
+import ifj26.*
+
+@main def run(): Unit =
+    var x = 5
+    if x < 10
+        print(x)
+    else
+        print(0)
