@@ -1,0 +1,6 @@
+import ifj26.*
+
+@main def run(): Unit =
+    var x = 5
+    val y = -x
+    print(y)
