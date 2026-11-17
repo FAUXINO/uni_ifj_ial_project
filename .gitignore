@@ -3,6 +3,9 @@ test_parser
 # Přeložené objektové soubory a spustitelný soubor
 *.o
 ifj26
+/src/parser
+/src/scanner
+/src/scanner-test
 
 # Výstupy testů a dočasné soubory
 *.ifjcode

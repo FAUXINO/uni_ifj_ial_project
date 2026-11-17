@@ -14,7 +14,7 @@
 - hodnota, kterou funkce vrací, je hodnota posledního příkazu funkce, nebo hodnota z `return` a když je návratový typ `Unit` tak vrací `nil`
 
 ### Proměnné
-- lokální proměnné a parametry funkcí jsou v `LF@jmeno`
+- lokální proměnné jsou v `LF@jmeno$n`, kde n je unikátní číslo, parametry funkcí jsou v `LF@jmeno`
 - pomocné globální proměnné generátoru jsou `GF@$tmp1`, `GF@$tmp2` a `GF@$trash`
 - `DEFVAR` se vždy generuje na začátku funkce, protože druhý `DEFVAR` by skončil chybou 52
 
