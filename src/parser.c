@@ -46,10 +46,7 @@ ASTNode* expression_statement(Parser* parser);
 void advance(Parser* parser) { parser->currentIndex++; }
 
 void syntax_error(Parser* parser, char* message) {
-	(void)parser;  // nepouzity param, kvuli warningu
-				   // slo by smazat parser u kazdeho volani, ale nechavam to pro
-				   // pripad, ze by se chtelo pridat cislo radku
-	error_exit(ERR_SYNTAX, 0, message);
+	error_exit(ERR_SYNTAX, peek_at(parser, 0)->line, message);
 }
 
 Token* expect(Parser* parser, enum TType expectedType) {
@@ -87,7 +84,7 @@ void prolog(Parser* parser) {
 
 // 2. program
 ASTNode* program(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_PROGRAM, 0);
+	ASTNode* node = create_ast_node(NODE_PROGRAM, peek_at(parser, 0)->line);
 	nodelist_init(&node->program.functions);
 	prolog(parser);
 	expect(parser, TOKEN_NEWLINE);
@@ -114,7 +111,7 @@ void function_rest(Parser* parser, Nodelist* list) {
 
 // 5. function
 ASTNode* function(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_FUNCTION, 0);
+	ASTNode* node = create_ast_node(NODE_FUNCTION, peek_at(parser, 0)->line);
 	node->function.isMain = main_opt(parser);
 	expect(parser, TOKEN_DEF);
 	node->function.name =
@@ -277,9 +274,10 @@ ASTNode* function_body(Parser* parser) {
 	if (peek_at(parser, 0)->type == TOKEN_NEWLINE) {
 		return block(parser);
 	} else if (expression_start(peek_at(parser, 0)->type) == true) {
-		ASTNode* node1 = create_ast_node(NODE_BLOCK, 0);
+		ASTNode* node1 = create_ast_node(NODE_BLOCK, peek_at(parser, 0)->line);
 		nodelist_init(&node1->block.statements);
-		ASTNode* node2 = create_ast_node(NODE_EXPRESSION, 0);
+		ASTNode* node2 =
+			create_ast_node(NODE_EXPRESSION, peek_at(parser, 0)->line);
 		node2->expressionStatement.expression = expression(parser);
 		nodelist_add(&node1->block.statements, node2);
 		expect(parser, TOKEN_NEWLINE);
@@ -324,7 +322,7 @@ ASTNode* expression(Parser* parser) { return preceden_analyze(parser); }
 
 // 26. block
 ASTNode* block(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_BLOCK, 0);
+	ASTNode* node = create_ast_node(NODE_BLOCK, peek_at(parser, 0)->line);
 	nodelist_init(&node->block.statements);
 	expect(parser, TOKEN_NEWLINE);
 	expect(parser, TOKEN_INDENT);
@@ -369,6 +367,10 @@ void block_statement(Parser* parser, Nodelist* list) {
 			break;
 		}
 		default:
+			if (type == TOKEN_PLUS || type == TOKEN_MINUS) {
+				syntax_error(parser, "line cannot start with unary operator");
+			}
+
 			if (expression_start(peek_at(parser, 0)->type) == true ||
 				type == TOKEN_VAR || type == TOKEN_VAL ||
 				type == TOKEN_RETURN) {
@@ -406,7 +408,7 @@ void simple_statement_rest(Parser* parser, Nodelist* list) {
 
 // 35. declaration_var
 ASTNode* declaration_var(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_DECLARATION, 0);
+	ASTNode* node = create_ast_node(NODE_DECLARATION, peek_at(parser, 0)->line);
 	node->declaration.isVar = var_kind(parser);
 	node->declaration.name =
 		strdup(expect(parser, TOKEN_IDENTIFIER)->TokenData.string);
@@ -456,7 +458,7 @@ DataType type_opt(Parser* parser) {
 
 // 40. return_statement
 ASTNode* return_statement(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_RETURN, 0);
+	ASTNode* node = create_ast_node(NODE_RETURN, peek_at(parser, 0)->line);
 	expect(parser, TOKEN_RETURN);
 	node->returnStatement.expression = expression_opt(parser);
 	return node;
@@ -481,7 +483,7 @@ ASTNode* expression_opt(Parser* parser) {
 
 // 43. if_statement
 ASTNode* if_statement(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_IF, 0);
+	ASTNode* node = create_ast_node(NODE_IF, peek_at(parser, 0)->line);
 	expect(parser, TOKEN_IF);
 	node->ifStatement.condition = expression(parser);
 	expect(parser, TOKEN_THEN);
@@ -493,7 +495,7 @@ ASTNode* if_statement(Parser* parser) {
 
 // 44. while_statement
 ASTNode* while_statement(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_WHILE, 0);
+	ASTNode* node = create_ast_node(NODE_WHILE, peek_at(parser, 0)->line);
 	expect(parser, TOKEN_WHILE);
 	node->whileStatement.condition = expression(parser);
 	expect(parser, TOKEN_DO);
@@ -527,7 +529,7 @@ ASTNode* simple_statement(Parser* parser) {
 
 // 49. assignment
 ASTNode* assignment(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_ASSIGNMENT, 0);
+	ASTNode* node = create_ast_node(NODE_ASSIGNMENT, peek_at(parser, 0)->line);
 	node->assignment.name =
 		strdup(expect(parser, TOKEN_IDENTIFIER)->TokenData.string);
 	if (node->assignment.name == NULL) {
@@ -541,7 +543,7 @@ ASTNode* assignment(Parser* parser) {
 
 // 50. expression_statement
 ASTNode* expression_statement(Parser* parser) {
-	ASTNode* node = create_ast_node(NODE_EXPRESSION, 0);
+	ASTNode* node = create_ast_node(NODE_EXPRESSION, peek_at(parser, 0)->line);
 	node->expressionStatement.expression = expression(parser);
 	return node;
 }
