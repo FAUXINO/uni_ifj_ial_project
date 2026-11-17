@@ -2,7 +2,7 @@
 # Autor: Jan Blaška (xblaskj00)
 
 CC = gcc
-CFLAGS = -std=c11 -Wall -Wextra -pedantic -g
+CFLAGS = -std=c11 -Wall -Wextra -pedantic -g -D_POSIX_C_SOURCE=200809L
 TARGET = ifj26
 
 SRCS = src/main.c src/scanner.c src/parser.c src/codegen.c src/token_array.c src/zasobnik.c src/ast.c src/error.c src/expression.c src/semantic.c src/symtable.c src/hashtable.c
