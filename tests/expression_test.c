@@ -57,6 +57,8 @@ enum TType word_to_type(char *word) {
 		return TOKEN_TRUE;
 	} else if (strcmp(word, "false") == 0) {
 		return TOKEN_FALSE;
+	} else if (strcmp(word, ".") == 0) {
+		return TOKEN_DOT;
 	} else {
 		return TOKEN_IDENTIFIER;
 	}

@@ -15,6 +15,7 @@ OperatorType token_to_operator(enum TType type);
 ASTNode* preceden_term_node(Token* token);
 ASTNode* preceden_unit_literal(Parser* parser);
 ASTNode* preceden_argument(Parser* parser);
+static const char* preceden_member_to_fce(const char* member);
 
 typedef enum {
 	PRECEDEN_UNARY,
@@ -28,25 +29,27 @@ typedef enum {
 	PRECEDEN_AND,
 	PRECEDEN_OR,
 	PRECEDEN_NOT,
+	PRECEDEN_DOT,
 	PRECEDEN_STACK_BOTTOM,	// konec zasobniku a konec vyrazu na vstupu
 } PrecedenIndex;
 
 typedef enum { ITEM_TERMINAL, ITEM_NETERMINAL, ITEM_MARK } PrecedenItemType;
 
-static const char precTable[12][12] = {
-	//  u+-  */   +-   rel  eq   (    )    id   &&   ||   !    $
-	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '>'},  // u+-
-	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '>'},  // */
-	{'<', '<', '>', '>', '>', '<', '>', '<', '>', '>', '<', '>'},  // +-
-	{'<', '<', '<', '_', '>', '<', '>', '<', '>', '>', '<', '>'},  // rel
-	{'<', '<', '<', '<', '_', '<', '>', '<', '>', '>', '<', '>'},  // eq
-	{'<', '<', '<', '<', '<', '<', '=', '<', '<', '<', '<', '_'},  // (
-	{'_', '>', '>', '>', '>', '_', '>', '_', '>', '>', '_', '>'},  // )
-	{'_', '>', '>', '>', '>', '_', '>', '_', '>', '>', '_', '>'},  // id
-	{'<', '<', '<', '<', '<', '<', '>', '<', '>', '>', '<', '>'},  // &&
-	{'<', '<', '<', '<', '<', '<', '>', '<', '<', '>', '<', '>'},  // ||
-	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '>'},  // !
-	{'<', '<', '<', '<', '<', '<', '_', '<', '<', '<', '<', 'D'},  // $
+static const char precTable[13][13] = {
+	//  u+-  */   +-   rel  eq   (    )    id   &&   ||   !  dot  $
+	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '<', '>'},	// u+-
+	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '<', '>'},	// */
+	{'<', '<', '>', '>', '>', '<', '>', '<', '>', '>', '<', '<', '>'},	// +-
+	{'<', '<', '<', '_', '>', '<', '>', '<', '>', '>', '<', '<', '>'},	// rel
+	{'<', '<', '<', '<', '_', '<', '>', '<', '>', '>', '<', '<', '>'},	// eq
+	{'<', '<', '<', '<', '<', '<', '=', '<', '<', '<', '<', '<', '_'},	// (
+	{'_', '>', '>', '>', '>', '_', '>', '_', '>', '>', '_', '>', '>'},	// )
+	{'_', '>', '>', '>', '>', '_', '>', '_', '>', '>', '_', '>', '>'},	// id
+	{'<', '<', '<', '<', '<', '<', '>', '<', '>', '>', '<', '<', '>'},	// &&
+	{'<', '<', '<', '<', '<', '<', '>', '<', '<', '>', '<', '<', '>'},	// ||
+	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '<', '>'},	// !
+	{'_', '_', '_', '_', '_', '_', '_', '=', '_', '_', '_', '_', '_'},	// dot
+	{'<', '<', '<', '<', '<', '<', '_', '<', '<', '<', '<', '<', 'D'},	// $
 };
 
 typedef struct {
@@ -175,6 +178,9 @@ PrecedenIndex token_to_preceden(enum TType type) {
 		case TOKEN_NOT:
 			return PRECEDEN_NOT;
 			break;
+		case TOKEN_DOT:
+			return PRECEDEN_DOT;
+			break;
 		default:
 			return PRECEDEN_STACK_BOTTOM;
 			break;
@@ -275,6 +281,21 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 		arr[0]->index == PRECEDEN_ID)  // rule 14
 	{
 		newNode = preceden_term_node(arr[0]->token);
+	} else if (i == 3 && arr[2]->type == ITEM_NETERMINAL &&
+			   arr[1]->index == PRECEDEN_DOT &&
+			   arr[0]->index == PRECEDEN_ID)  // rule 19
+	{
+		if (arr[0]->token->type != TOKEN_IDENTIFIER) {
+			syntax_error(parser, "expected member name after dot");
+		}
+		newNode = create_ast_node(NODE_FUNCTION_CALL, arr[1]->token->line);
+		newNode->functionCall.name =
+			strdup(preceden_member_to_fce(arr[0]->token->TokenData.string));
+		if (newNode->functionCall.name == NULL) {
+			error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
+		}
+		nodelist_init(&newNode->functionCall.args);
+		nodelist_add(&newNode->functionCall.args, arr[2]->node);
 	} else if (i == 3 && arr[2]->type == ITEM_NETERMINAL &&
 			   arr[1]->type == ITEM_TERMINAL &&
 			   precenden_is_operator(arr[1]->index) &&
@@ -459,6 +480,19 @@ ASTNode* preceden_unit_literal(Parser* parser) {
 	} else {
 		return NULL;
 	}
+}
+
+static const char* preceden_member_to_fce(const char* member) {
+	if (strcmp(member, "toString") == 0) {
+		return "toStr";
+	} else if (strcmp(member, "toInt") == 0) {
+		return "toInt";
+	} else if (strcmp(member, "floor") == 0) {
+		return "$floor";
+	} else if (strcmp(member, "length") == 0) {
+		return "strLength";
+	}
+	return member;
 }
 
 ASTNode* preceden_argument(Parser* parser) {
