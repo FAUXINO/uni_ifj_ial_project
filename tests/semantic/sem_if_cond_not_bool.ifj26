@@ -1,0 +1,8 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: podminka if neni typu Boolean (chyba 6)"
+import ifj26.*
+
+@main def run(): Unit =
+  if 1 + 2 then
+    ()
+  else
+    ()

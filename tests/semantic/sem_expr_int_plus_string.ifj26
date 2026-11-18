@@ -1,0 +1,5 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: secteni Int a String (chyba 6)"
+import ifj26.*
+
+@main def run(): Unit =
+  val x = 1 + "a"

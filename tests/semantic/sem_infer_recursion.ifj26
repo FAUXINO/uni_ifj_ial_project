@@ -1,0 +1,7 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: rekurzivni funkce bez zapsaneho navratoveho typu (chyba 6)"
+import ifj26.*
+
+def f(n: Int) = f(n)
+
+@main def run(): Unit =
+  ()

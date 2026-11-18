@@ -1,0 +1,6 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: if bez else, bez chyby"
+import ifj26.*
+
+@main def run(): Unit =
+  if 1 < 2 then
+    print("a")

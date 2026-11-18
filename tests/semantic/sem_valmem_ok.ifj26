@@ -1,0 +1,9 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: cleny hodnot .length, .toString, .toInt a .floor vcetne retezeni, bez chyby"
+import ifj26.*
+
+@main def run(): Unit =
+  val s = "abc"
+  val n = s.length
+  val d = 2.5
+  val i = d.floor.toInt
+  val t = n.toString

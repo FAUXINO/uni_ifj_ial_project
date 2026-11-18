@@ -1,0 +1,5 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: pouziti nedefinovane promenne (chyba 3)"
+import ifj26.*
+
+@main def run(): Unit =
+  print(y)

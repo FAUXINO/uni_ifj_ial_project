@@ -1,0 +1,10 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: promenna se v podbloku smi znovu definovat (zastineni), bez chyby"
+import ifj26.*
+
+@main def run(): Unit =
+  val x = 1
+  if x == 1 then
+    val x = "a"
+    print(x)
+  else
+    ()

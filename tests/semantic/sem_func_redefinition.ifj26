@@ -1,0 +1,9 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: dve funkce stejneho jmena (chyba 4)"
+import ifj26.*
+
+def f(): Int = 1
+
+def f(): Int = 2
+
+@main def run(): Unit =
+  ()

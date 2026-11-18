@@ -1,0 +1,5 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: operator && s cislem jako operandem (chyba 6)"
+import ifj26.*
+
+@main def run(): Unit =
+  val b = 1 && true

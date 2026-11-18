@@ -1,0 +1,7 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: funkce se smi volat pred svou definici, bez chyby"
+import ifj26.*
+
+@main def run(): Unit =
+  val x: Int = g(1)
+
+def g(a: Int): Int = a + 1
