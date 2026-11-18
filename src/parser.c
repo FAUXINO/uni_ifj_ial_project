@@ -264,6 +264,9 @@ DataType type(Parser* parser) {
 		case TOKEN_UNIT:
 			expect(parser, TOKEN_UNIT);
 			return DATA_UNIT;
+		case TOKEN_BOOLEAN:
+			expect(parser, TOKEN_BOOLEAN);
+			return DATA_BOOL;
 		default:
 			syntax_error(parser, "unexpected token");
 			return DATA_UNKNOWN;  // zase kvuli warningu, ale tato line by se
