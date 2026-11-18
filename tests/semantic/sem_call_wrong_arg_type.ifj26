@@ -1,0 +1,7 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: volani funkce s argumentem spatneho typu (chyba 5)"
+import ifj26.*
+
+def f(a: Int): Int = a
+
+@main def run(): Unit =
+  f("a")

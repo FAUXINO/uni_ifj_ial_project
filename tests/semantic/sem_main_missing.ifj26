@@ -1,0 +1,4 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: chybi funkce s anotaci @main (chyba 3)"
+import ifj26.*
+
+def f(): Int = 1

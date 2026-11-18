@@ -232,6 +232,14 @@ static DataType semantic_check_binary_op(ASTNode* expression, SymTable* st) {
 			}
 			expression->dataType = DATA_BOOL;
 			break;
+		case OP_AND:
+		case OP_OR:
+			if (left_type != DATA_BOOL || right_type != DATA_BOOL) {
+				error_exit(ERR_TYPE, expression->lineNum,
+						   "Operandy musí být typu Bool.");
+			}
+			expression->dataType = DATA_BOOL;
+			break;
 		default:
 			error_exit(ERR_INTERNAL, expression->lineNum,
 					   "Operátor zatím nepodporován.");
@@ -242,6 +250,14 @@ static DataType semantic_check_binary_op(ASTNode* expression, SymTable* st) {
 static DataType semantic_check_unary_op(ASTNode* expression, SymTable* st) {
 	DataType operand_type =
 		semantic_check_expression(expression->unaryOp.operand, st);
+	if (expression->unaryOp.op == OP_NOT) {
+		if (operand_type != DATA_BOOL) {
+			error_exit(ERR_TYPE, expression->lineNum,
+					   "Operand musí být typu Bool.");
+		}
+		expression->dataType = DATA_BOOL;
+		return expression->dataType;
+	}
 	if (!(expression->unaryOp.op == OP_UNARY_PLUS ||
 		  expression->unaryOp.op == OP_UNARY_MINUS)) {
 		error_exit(ERR_INTERNAL, expression->lineNum,
@@ -292,7 +308,9 @@ static void semantic_check_if(ASTNode* if_statement, SymTable* st) {
 				   "Podmínka v příkazu if musí být typu Bool.");
 	}
 	semantic_check_scoped_block(if_statement->ifStatement.thenBlock, st);
-	semantic_check_scoped_block(if_statement->ifStatement.elseBlock, st);
+	if (if_statement->ifStatement.elseBlock != NULL) {
+		semantic_check_scoped_block(if_statement->ifStatement.elseBlock, st);
+	}
 }
 
 static void semantic_check_while(ASTNode* while_statement, SymTable* st) {
@@ -393,7 +411,7 @@ static bool block_ends_validly(ASTNode* block, DataType declared) {
 	if (declared == DATA_UNIT) {
 		return true;
 	}
-	if (block->block.statements.size == 0) {
+	if (block == NULL || block->block.statements.size == 0) {
 		return declared == DATA_UNKNOWN;
 	}
 	ASTNode* last =
@@ -405,6 +423,7 @@ static bool block_ends_validly(ASTNode* block, DataType declared) {
 		return block_ends_validly(last->ifStatement.thenBlock, declared) &&
 			   block_ends_validly(last->ifStatement.elseBlock, declared);
 	}
+
 	return declared == DATA_UNKNOWN && block_result_type(block) == DATA_UNIT;
 }
 static void semantic_check_function_body(ASTNode* func, SymTable* st) {

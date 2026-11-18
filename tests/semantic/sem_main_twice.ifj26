@@ -1,0 +1,8 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: dve funkce s anotaci @main (chyba 4)"
+import ifj26.*
+
+@main def run(): Unit =
+  ()
+
+@main def run2(): Unit =
+  ()

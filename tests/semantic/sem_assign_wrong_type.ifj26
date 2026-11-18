@@ -1,0 +1,6 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: prirazeni retezce do promenne typu Int (chyba 6)"
+import ifj26.*
+
+@main def run(): Unit =
+  var x = 1
+  x = "a"

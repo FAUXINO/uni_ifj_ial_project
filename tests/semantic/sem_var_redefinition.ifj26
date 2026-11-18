@@ -1,0 +1,6 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro semantickou analyzu: dve definice promenne stejneho jmena ve stejnem bloku (chyba 4)"
+import ifj26.*
+
+@main def run(): Unit =
+  val x = 1
+  val x = 2
