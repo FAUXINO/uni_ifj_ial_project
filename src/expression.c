@@ -201,10 +201,15 @@ ASTNode* preceden_analyze(Parser* parser) {
 	bool done = false;
 	bool expectedOperand = true;
 	ASTNode* result = NULL;
+	int parenNesting = 0;  // pocitadlo zavorek
 	while (!done) {
 		PrecedenItem* topTerm = preceden_top_terminal(&stack);
 		Token* token = peek_at(parser, 0);
 		PrecedenIndex input = token_to_preceden(token->type);
+		if(input == PRECEDEN_RPAREN && parenNesting == 0)
+		{
+			input = PRECEDEN_STACK_BOTTOM;
+		}
 		if (input == PRECEDEN_ADD_SUB && expectedOperand) {
 			input = PRECEDEN_UNARY;
 		}
@@ -213,6 +218,11 @@ ASTNode* preceden_analyze(Parser* parser) {
 			case '<':
 				preceden_insert_mark(&stack);
 				preceden_push(&stack, ITEM_TERMINAL, input, token, NULL);
+				if (input == PRECEDEN_LPAREN) {
+					parenNesting++;
+				} else if (input == PRECEDEN_RPAREN) {
+					parenNesting--;
+				}
 				advance(parser);
 				if (input == PRECEDEN_ID || input == PRECEDEN_RPAREN) {
 					expectedOperand = false;
@@ -222,6 +232,11 @@ ASTNode* preceden_analyze(Parser* parser) {
 				break;
 			case '=':
 				preceden_push(&stack, ITEM_TERMINAL, input, token, NULL);
+				if (input == PRECEDEN_LPAREN) {
+					parenNesting++;
+				} else if (input == PRECEDEN_RPAREN) {
+					parenNesting--;
+				}
 				advance(parser);
 				if (input == PRECEDEN_ID || input == PRECEDEN_RPAREN) {
 					expectedOperand = false;
