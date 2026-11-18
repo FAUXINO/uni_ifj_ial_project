@@ -303,6 +303,9 @@ bool expression_start(enum TType type) {
 		case TOKEN_LPAREN:
 		case TOKEN_MINUS:
 		case TOKEN_PLUS:
+		case TOKEN_TRUE:
+		case TOKEN_FALSE:
+		case TOKEN_NOT:
 			return true;
 		default:
 			return false;
@@ -372,7 +375,8 @@ void block_statement(Parser* parser, Nodelist* list) {
 			break;
 		}
 		default:
-			if (type == TOKEN_PLUS || type == TOKEN_MINUS) {
+			if (type == TOKEN_PLUS || type == TOKEN_MINUS ||
+				type == TOKEN_NOT) {
 				syntax_error(parser, "line cannot start with unary operator");
 			}
 
@@ -573,30 +577,26 @@ ASTNode* else_opt(Parser* parser) {
 			}
 			syntax_error(parser, "unexpected token");
 			return NULL;
-		}
+	}
 }
-
 
 // 53, 54. else_block
 ASTNode* else_block(Parser* parser) {
-	Token *token = peek_at(parser, 0);
-	
-	switch (token->type)
-	{
-	case TOKEN_IF:
-		{
+	Token* token = peek_at(parser, 0);
+
+	switch (token->type) {
+		case TOKEN_IF: {
 			ASTNode* node = create_ast_node(NODE_BLOCK, token->line);
 			nodelist_init(&node->block.statements);
 			nodelist_add(&node->block.statements, if_statement(parser));
 			return node;
-		}		
-	case TOKEN_NEWLINE:
-		return block(parser);
-	default:
-		syntax_error(parser, "unexpected token");
-		return NULL;
+		}
+		case TOKEN_NEWLINE:
+			return block(parser);
+		default:
+			syntax_error(parser, "unexpected token");
+			return NULL;
 	}
-	
 }
 
 bool newline_before_current(Parser* parser) {

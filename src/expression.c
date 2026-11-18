@@ -25,22 +25,29 @@ typedef enum {
 	PRECEDEN_LPAREN,
 	PRECEDEN_RPAREN,
 	PRECEDEN_ID,
+	PRECEDEN_AND,
+	PRECEDEN_OR,
+	PRECEDEN_NOT,
 	PRECEDEN_STACK_BOTTOM,	// konec zasobniku a konec vyrazu na vstupu
 } PrecedenIndex;
 
 typedef enum { ITEM_TERMINAL, ITEM_NETERMINAL, ITEM_MARK } PrecedenItemType;
 
-static const char precTable[9][9] = {
-	// u   */   +-   rel   eq   (    )    id   $
-	{'<', '>', '>', '>', '>', '<', '>', '<', '>'},
-	{'<', '>', '>', '>', '>', '<', '>', '<', '>'},
-	{'<', '<', '>', '>', '>', '<', '>', '<', '>'},
-	{'<', '<', '<', '_', '>', '<', '>', '<', '>'},
-	{'<', '<', '<', '<', '_', '<', '>', '<', '>'},
-	{'<', '<', '<', '<', '<', '<', '=', '<', '_'},
-	{'_', '>', '>', '>', '>', '_', '>', '_', '>'},
-	{'_', '>', '>', '>', '>', '_', '>', '_', '>'},
-	{'<', '<', '<', '<', '<', '<', '_', '<', 'D'}};
+static const char precTable[12][12] = {
+	//  u+-  */   +-   rel  eq   (    )    id   &&   ||   !    $
+	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '>'},  // u+-
+	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '>'},  // */
+	{'<', '<', '>', '>', '>', '<', '>', '<', '>', '>', '<', '>'},  // +-
+	{'<', '<', '<', '_', '>', '<', '>', '<', '>', '>', '<', '>'},  // rel
+	{'<', '<', '<', '<', '_', '<', '>', '<', '>', '>', '<', '>'},  // eq
+	{'<', '<', '<', '<', '<', '<', '=', '<', '<', '<', '<', '_'},  // (
+	{'_', '>', '>', '>', '>', '_', '>', '_', '>', '>', '_', '>'},  // )
+	{'_', '>', '>', '>', '>', '_', '>', '_', '>', '>', '_', '>'},  // id
+	{'<', '<', '<', '<', '<', '<', '>', '<', '>', '>', '<', '>'},  // &&
+	{'<', '<', '<', '<', '<', '<', '>', '<', '<', '>', '<', '>'},  // ||
+	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '>'},  // !
+	{'<', '<', '<', '<', '<', '<', '_', '<', '<', '<', '<', 'D'},  // $
+};
 
 typedef struct {
 	PrecedenItemType type;
@@ -155,9 +162,19 @@ PrecedenIndex token_to_preceden(enum TType type) {
 		case TOKEN_INT_LITERAL:
 		case TOKEN_DOUBLE_LITERAL:
 		case TOKEN_STRING_LITERAL:
+		case TOKEN_TRUE:
+		case TOKEN_FALSE:
 			return PRECEDEN_ID;
 			break;
-
+		case TOKEN_AND:
+			return PRECEDEN_AND;
+			break;
+		case TOKEN_OR:
+			return PRECEDEN_OR;
+			break;
+		case TOKEN_NOT:
+			return PRECEDEN_NOT;
+			break;
 		default:
 			return PRECEDEN_STACK_BOTTOM;
 			break;
@@ -232,7 +249,8 @@ ASTNode* preceden_analyze(Parser* parser) {
 
 bool precenden_is_operator(PrecedenIndex index) {
 	return index == PRECEDEN_MUL_DIV || index == PRECEDEN_ADD_SUB ||
-		   index == PRECEDEN_REL || index == PRECEDEN_EQ;
+		   index == PRECEDEN_REL || index == PRECEDEN_EQ ||
+		   index == PRECEDEN_AND || index == PRECEDEN_OR;
 }
 
 void preceden_reduce(Parser* parser, TStack* stack) {
@@ -260,7 +278,7 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 	} else if (i == 3 && arr[2]->type == ITEM_NETERMINAL &&
 			   arr[1]->type == ITEM_TERMINAL &&
 			   precenden_is_operator(arr[1]->index) &&
-			   arr[0]->type == ITEM_NETERMINAL)	 // rule 3-12
+			   arr[0]->type == ITEM_NETERMINAL)	 // rule 3-12, 16-17
 	{
 		newNode = create_ast_node(NODE_BINARY_OP, arr[1]->token->line);
 		newNode->binaryOp.left = arr[2]->node;
@@ -271,17 +289,22 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 			   arr[0]->index == PRECEDEN_RPAREN)  // rule 13
 	{
 		newNode = arr[1]->node;
-	} else if (i == 2 && arr[1]->index == PRECEDEN_UNARY &&
+	} else if (i == 2 &&
+			   (arr[1]->index == PRECEDEN_UNARY ||
+				arr[1]->index == PRECEDEN_NOT) &&
 			   arr[0]->type == ITEM_NETERMINAL &&
-			   arr[1]->type == ITEM_TERMINAL)  // rule 1-2
+			   arr[1]->type == ITEM_TERMINAL)  // rule 1-2, 18
 	{
 		newNode = create_ast_node(NODE_UNARY_OP, arr[1]->token->line);
 		newNode->unaryOp.operand = arr[0]->node;
 		if (arr[1]->token->type == TOKEN_MINUS) {
 			newNode->unaryOp.op = OP_UNARY_MINUS;
+		} else if (arr[1]->token->type == TOKEN_NOT) {
+			newNode->unaryOp.op = OP_NOT;
 		} else {
 			newNode->unaryOp.op = OP_UNARY_PLUS;
 		}
+
 	} else if (i == 2 && arr[1]->index == PRECEDEN_LPAREN &&
 			   arr[0]->index == PRECEDEN_RPAREN)  // rule 15
 	{
@@ -300,7 +323,8 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 
 bool is_term(enum TType type) {
 	return type == TOKEN_IDENTIFIER || type == TOKEN_INT_LITERAL ||
-		   type == TOKEN_DOUBLE_LITERAL || type == TOKEN_STRING_LITERAL;
+		   type == TOKEN_DOUBLE_LITERAL || type == TOKEN_STRING_LITERAL ||
+		   type == TOKEN_TRUE || type == TOKEN_FALSE;
 }
 
 ASTNode* preceden_function_call(Parser* parser) {
@@ -375,6 +399,17 @@ ASTNode* preceden_term_node(Token* token) {
 			}
 			return node;
 		}
+		case TOKEN_TRUE:
+		case TOKEN_FALSE: {
+			ASTNode* node = create_ast_node(NODE_LITERAL, token->line);
+			node->dataType = DATA_BOOL;
+			if (token->type == TOKEN_TRUE) {
+				node->literal.value.boolValue = true;
+			} else {
+				node->literal.value.boolValue = false;
+			}
+			return node;
+		}
 		default:
 			error_exit(ERR_INTERNAL, 0, "Invalid token type for term node");
 			return NULL;  // kvuli warningu, ale nikdy by se nemelo dostat sem
@@ -403,6 +438,10 @@ OperatorType token_to_operator(enum TType type) {
 			return OP_EQL;
 		case TOKEN_NEQL:
 			return OP_NEQL;
+		case TOKEN_AND:
+			return OP_AND;
+		case TOKEN_OR:
+			return OP_OR;
 		default:
 			error_exit(ERR_INTERNAL, 0, "Invalid token type for operator");
 			return 0;  // kvuli warningu, ale nikdy by se nemelo dostat sem
