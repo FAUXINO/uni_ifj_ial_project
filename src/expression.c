@@ -10,10 +10,8 @@
 
 void preceden_reduce(Parser* parser, TStack* stack);
 ASTNode* preceden_function_call(Parser* parser);
-bool is_term(enum TType type);
 OperatorType token_to_operator(enum TType type);
 ASTNode* preceden_term_node(Token* token);
-ASTNode* preceden_unit_literal(Parser* parser);
 ASTNode* preceden_argument(Parser* parser);
 static const char* preceden_member_to_fce(const char* member);
 
@@ -188,11 +186,6 @@ PrecedenIndex token_to_preceden(enum TType type) {
 }
 
 ASTNode* preceden_analyze(Parser* parser) {
-	if (peek_at(parser, 0)->type == TOKEN_IDENTIFIER &&
-		peek_at(parser, 1)->type == TOKEN_LPAREN) {
-		return preceden_function_call(parser);
-	}
-
 	TStack stack;
 	InitStack(&stack);
 	preceden_push(&stack, ITEM_TERMINAL, PRECEDEN_STACK_BOTTOM, NULL,
@@ -201,18 +194,39 @@ ASTNode* preceden_analyze(Parser* parser) {
 	bool done = false;
 	bool expectedOperand = true;
 	ASTNode* result = NULL;
+	int parenNesting = 0;  // pocitadlo zavorek
 	while (!done) {
 		PrecedenItem* topTerm = preceden_top_terminal(&stack);
 		Token* token = peek_at(parser, 0);
 		PrecedenIndex input = token_to_preceden(token->type);
+		if (input == PRECEDEN_RPAREN && parenNesting == 0) {
+			input = PRECEDEN_STACK_BOTTOM;
+		}
 		if (input == PRECEDEN_ADD_SUB && expectedOperand) {
 			input = PRECEDEN_UNARY;
+		}
+
+		if (token->type == TOKEN_IDENTIFIER &&
+			peek_at(parser, 1)->type == TOKEN_LPAREN) {
+			if (precTable[topTerm->index][PRECEDEN_ID] != '<') {
+				syntax_error(parser, "unexpected function call");
+			}
+			ASTNode* funcNode = preceden_function_call(parser);
+			preceden_insert_mark(&stack);
+			preceden_push(&stack, ITEM_TERMINAL, PRECEDEN_ID, token, funcNode);
+			expectedOperand = false;
+			continue;
 		}
 
 		switch (precTable[topTerm->index][input]) {
 			case '<':
 				preceden_insert_mark(&stack);
 				preceden_push(&stack, ITEM_TERMINAL, input, token, NULL);
+				if (input == PRECEDEN_LPAREN) {
+					parenNesting++;
+				} else if (input == PRECEDEN_RPAREN) {
+					parenNesting--;
+				}
 				advance(parser);
 				if (input == PRECEDEN_ID || input == PRECEDEN_RPAREN) {
 					expectedOperand = false;
@@ -222,6 +236,11 @@ ASTNode* preceden_analyze(Parser* parser) {
 				break;
 			case '=':
 				preceden_push(&stack, ITEM_TERMINAL, input, token, NULL);
+				if (input == PRECEDEN_LPAREN) {
+					parenNesting++;
+				} else if (input == PRECEDEN_RPAREN) {
+					parenNesting--;
+				}
 				advance(parser);
 				if (input == PRECEDEN_ID || input == PRECEDEN_RPAREN) {
 					expectedOperand = false;
@@ -280,7 +299,12 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 	if (i == 1 && arr[0]->type == ITEM_TERMINAL &&
 		arr[0]->index == PRECEDEN_ID)  // rule 14
 	{
-		newNode = preceden_term_node(arr[0]->token);
+		if (arr[0]->node != NULL) {
+			newNode = arr[0]->node;
+		} else {
+			newNode = preceden_term_node(arr[0]->token);
+		}
+
 	} else if (i == 3 && arr[2]->type == ITEM_NETERMINAL &&
 			   arr[1]->index == PRECEDEN_DOT &&
 			   arr[0]->index == PRECEDEN_ID)  // rule 19
@@ -340,12 +364,6 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 	}
 
 	preceden_push(stack, ITEM_NETERMINAL, 0, NULL, newNode);
-}
-
-bool is_term(enum TType type) {
-	return type == TOKEN_IDENTIFIER || type == TOKEN_INT_LITERAL ||
-		   type == TOKEN_DOUBLE_LITERAL || type == TOKEN_STRING_LITERAL ||
-		   type == TOKEN_TRUE || type == TOKEN_FALSE;
 }
 
 ASTNode* preceden_function_call(Parser* parser) {
@@ -469,19 +487,6 @@ OperatorType token_to_operator(enum TType type) {
 	}
 }
 
-ASTNode* preceden_unit_literal(Parser* parser) {
-	if (peek_at(parser, 0)->type == TOKEN_LPAREN &&
-		peek_at(parser, 1)->type == TOKEN_RPAREN) {
-		ASTNode* node = create_ast_node(NODE_LITERAL, peek_at(parser, 0)->line);
-		node->dataType = DATA_UNIT;
-		advance(parser);
-		advance(parser);
-		return node;
-	} else {
-		return NULL;
-	}
-}
-
 static const char* preceden_member_to_fce(const char* member) {
 	if (strcmp(member, "toString") == 0) {
 		return "toStr";
@@ -495,17 +500,5 @@ static const char* preceden_member_to_fce(const char* member) {
 	return member;
 }
 
-ASTNode* preceden_argument(Parser* parser) {
-	ASTNode* node = preceden_unit_literal(parser);
-	if (node != NULL) {
-		return node;
-	}
-
-	if (!is_term(peek_at(parser, 0)->type)) {
-		syntax_error(parser, "expected argument");
-	}
-
-	node = preceden_term_node(peek_at(parser, 0));
-	advance(parser);
-	return node;
-}
+// argumenty uz cele zpracovava reduce
+ASTNode* preceden_argument(Parser* parser) { return preceden_analyze(parser); }

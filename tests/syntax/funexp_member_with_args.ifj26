@@ -1,0 +1,6 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: funexp_member_with_args"
+import ifj26.*
+
+@main def main(): Unit =
+    val s = "abc"
+    val n = s.length(1)
