@@ -18,14 +18,15 @@ typedef struct {
 } Keyword;
 
 static const Keyword kwTable[] = {
-    {"def", TOKEN_DEF},       {"do", TOKEN_DO},
-    {"else", TOKEN_ELSE},     {"if", TOKEN_IF},
-    {"import", TOKEN_IMPORT}, {"return", TOKEN_RETURN},
-    {"then", TOKEN_THEN},     {"val", TOKEN_VAL},
-    {"var", TOKEN_VAR},       {"while", TOKEN_WHILE},
-    {"Int", TOKEN_INT},       {"Double", TOKEN_DOUBLE},
-    {"String", TOKEN_STRING}, {"Unit", TOKEN_UNIT},
-};
+    {"def", TOKEN_DEF},        {"do", TOKEN_DO},
+    {"else", TOKEN_ELSE},      {"if", TOKEN_IF},
+    {"import", TOKEN_IMPORT},  {"return", TOKEN_RETURN},
+    {"then", TOKEN_THEN},      {"val", TOKEN_VAL},
+    {"var", TOKEN_VAR},        {"while", TOKEN_WHILE},
+    {"Int", TOKEN_INT},        {"Double", TOKEN_DOUBLE},
+    {"String", TOKEN_STRING},  {"Unit", TOKEN_UNIT},
+    {"true", TOKEN_TRUE},      {"false", TOKEN_FALSE},
+    {"Boolean", TOKEN_BOOLEAN}};
 
 void create_new_token(TokenArray* tokenArray, enum TType type);
 
@@ -131,6 +132,12 @@ TokenArray get_token(FILE* input) {
                     state = 2;
                 } else if (c == '@') {
                     state = 5;
+                    unread_char(c, input);
+                } else if (c == '&') {
+                    state = 12;
+                    unread_char(c, input);
+                } else if (c == '|') {
+                    state = 13;
                     unread_char(c, input);
                 } else {
                     error_exit(ERR_LEX, actualLine, "Neznámý znak");
@@ -1256,14 +1263,32 @@ TokenArray get_token(FILE* input) {
             }
             case 11: {
                 c = read_char(input);
-
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_NEQL);
                 } else {
-                    error_exit(ERR_LEX, actualLine,
-                               "Chybný formát zápisu \"!\"");
+                    create_new_token(&tokenArray, TOKEN_NOT);
+                    unread_char(c, input);
                 }
-
+                state = 0;
+                break;
+            }
+            case 12: {
+                c = read_char(input);
+                if (c == '&') {
+                    create_new_token(&tokenArray, TOKEN_AND);
+                } else {
+                    error_exit(ERR_LEX, actualLine, "Neznámý znak");
+                }
+                state = 0;
+                break;
+            }
+            case 13: {
+                c = read_char(input);
+                if (c == '|') {
+                    create_new_token(&tokenArray, TOKEN_OR);
+                } else {
+                    error_exit(ERR_LEX, actualLine, "Neznámý znak");
+                }
                 state = 0;
                 break;
             }
@@ -1282,13 +1307,10 @@ TokenArray get_token(FILE* input) {
     create_new_token(&tokenArray, TOKEN_EOF);
 
     Pop(&stack);
-
-    // PrintTokenArray(&tokenArray);
-
+    
     return tokenArray;
 
-    // FreeTokenArray(&tokenArray);
-}  // konec funkce readProgram
+}  // konec funkce getToken
 
 void create_new_token(TokenArray* tokenArray, enum TType type) {
     Token token;
