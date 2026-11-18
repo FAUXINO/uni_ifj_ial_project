@@ -47,7 +47,14 @@ enum TType {
     TOKEN_NEWLINE,
     TOKEN_INDENT,
     TOKEN_DEDENT,
-    TOKEN_EOF
+    TOKEN_EOF,
+    //boolthen
+    TOKEN_BOOLEAN,
+    TOKEN_TRUE,
+    TOKEN_FALSE,
+    TOKEN_NOT,
+    TOKEN_AND,
+    TOKEN_OR
 };
 
 typedef union data {

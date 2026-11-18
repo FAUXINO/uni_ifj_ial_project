@@ -1,55 +1,60 @@
 pravidla zapsaná v BNF:
 pozn. All caps jsou tokeny, rest jsou {}, opt jsou []
 
-1. prolog → IMPORT IDENTIFIER DOT MUL
-2. program → prolog NEWLINE function_rest EOF
-3. function_rest → function function_rest
-4. function_rest → ε
-5. function → main_opt DEF IDENTIFIER LPAREN parameters RPAREN return_type_opt ASSIGN function_body
-6. main_opt → main
-7. main_opt → ε
-8. return_type_opt → COLON type
-9. return_type_opt → ε
-10. main → MAIN newline_opt
-11. newline_opt → NEWLINE
-12. newline_opt → ε
-13. parameters → parameter parameter_rest
-14. parameters → ε 
-15. parameter_rest → COMMA parameter_after_comma
-16. parameter_rest → ε
-17. parameter_after_comma → parameter parameter_rest
-18. parameter_after_comma → ε
-19. parameter → IDENTIFIER COLON type
-20. type → INT
-21. type → DOUBLE
-22. type → STRING
-23. type → UNIT
-24. function_body → expression NEWLINE
-25. function_body → block
-26. block → NEWLINE INDENT block_statement block_statement_rest DEDENT
-27. block_statement_rest → block_statement block_statement_rest
-28. block_statement_rest → ε
-29. block_statement → simple_line
-30. block_statement = if_statement
-31. block_statement → while_statement
-32. simple_line → simple_statement simple_statement_rest NEWLINE
-33. simple_statement_rest → SEMICOL simple_statement simple_statement_rest
-34. simple_statement_rest → ε
-35. declaration_var → var_kind IDENTIFIER type_opt ASSIGN expression
-36. var_kind → VAR
-37. var_kind → VAL
-38. type_opt → COLON type
-39. type_opt → ε
-40. return_statement → RETURN expression_opt
-41. expression_opt → expression
-42. expression_opt → ε
-43. if_statement → IF expression THEN block ELSE block
-44. while_statement → WHILE expression DO block
-45. simple_statement → declaration_var
-46. simple_statement → assignment
-47. simple_statement → return_statement
-48. simple_statement → expression_statement
-49. assignment → IDENTIFIER ASSIGN expression
-50. expression_statement → expression
+1. prolog -> IMPORT IDENTIFIER DOT MUL
+2. program -> prolog NEWLINE function_rest EOF
+3. function_rest -> function function_rest
+4. function_rest -> ε
+5. function -> main_opt DEF IDENTIFIER LPAREN parameters RPAREN return_type_opt ASSIGN function_body
+6. main_opt -> main
+7. main_opt -> ε
+8. return_type_opt -> COLON type
+9. return_type_opt -> ε
+10. main -> MAIN newline_opt
+11. newline_opt -> NEWLINE
+12. newline_opt -> ε
+13. parameters -> parameter parameter_rest
+14. parameters -> ε 
+15. parameter_rest -> COMMA parameter_after_comma
+16. parameter_rest -> ε
+17. parameter_after_comma -> parameter parameter_rest
+18. parameter_after_comma -> ε
+19. parameter -> IDENTIFIER COLON type
+20. type -> INT
+21. type -> DOUBLE
+22. type -> STRING
+23. type -> UNIT
+24. function_body -> expression NEWLINE
+25. function_body -> block
+26. block -> NEWLINE INDENT block_statement block_statement_rest DEDENT
+27. block_statement_rest -> block_statement block_statement_rest
+28. block_statement_rest -> ε
+29. block_statement -> simple_line
+30. block_statement => if_statement
+31. block_statement -> while_statement
+32. simple_line -> simple_statement simple_statement_rest NEWLINE
+33. simple_statement_rest -> SEMICOL simple_statement simple_statement_rest
+34. simple_statement_rest -> ε
+35. declaration_var -> var_kind IDENTIFIER type_opt ASSIGN expression
+36. var_kind -> VAR
+37. var_kind -> VAL
+38. type_opt -> COLON type
+39. type_opt -> ε
+40. return_statement -> RETURN expression_opt
+41. expression_opt -> expression
+42. expression_opt -> ε
+43. if_statement -> IF expression THEN block else_opt 
+44. while_statement -> WHILE expression DO block
+45. simple_statement -> declaration_var
+46. simple_statement -> assignment
+47. simple_statement -> return_statement
+48. simple_statement -> expression_statement
+49. assignment -> IDENTIFIER ASSIGN expression
+50. expression_statement -> expression
+51. else_opt -> ELSE else_block
+52. else_opt -> ε
+53. else_block -> if_statement
+54. else_block -> block
+55. type -> BOOLEAN
 // konflikt [simple_statement, IDENTIFIER] mezi 46 a 48 resim pohledem na dalsi token:
-// ASSIGN → 46, jinak → 48 (jedine misto, kam parser kouka o 2 tokeny dopredu) 
+// ASSIGN -> 46, jinak -> 48 (jedine misto, kam parser kouka o 2 tokeny dopredu)

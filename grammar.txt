@@ -16,7 +16,7 @@ parameter = TOKEN_IDENTIFIER, TOKEN_COLON, type;
 
 parameters = [parameter, {TOKEN_COMMA, parameter}, [TOKEN_COMMA]];
 
-type = TOKEN_INT | TOKEN_DOUBLE | TOKEN_STRING | TOKEN_UNIT;
+type = TOKEN_INT | TOKEN_DOUBLE | TOKEN_STRING | TOKEN_UNIT| TOKEN_BOOLEAN;
 
 function_body = expression , TOKEN_NEWLINE | block;
 
@@ -43,7 +43,7 @@ assignment = TOKEN_IDENTIFIER, TOKEN_ASSIGN, expression;
 
 return_statement = TOKEN_RETURN, [expression];
 
-if_statement = TOKEN_IF, expression, TOKEN_THEN, block, TOKEN_ELSE, block;
+if_statement = TOKEN_IF, expression, TOKEN_THEN, block, [TOKEN_ELSE, (if_statement | block)];
 
 while_statement = TOKEN_WHILE, expression, TOKEN_DO, block;
 
