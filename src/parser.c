@@ -42,6 +42,8 @@ ASTNode* while_statement(Parser* parser);
 ASTNode* simple_statement(Parser* parser);
 ASTNode* assignment(Parser* parser);
 ASTNode* expression_statement(Parser* parser);
+ASTNode* else_opt(Parser* parser);
+ASTNode* else_block(Parser* parser);
 
 void advance(Parser* parser) { parser->currentIndex++; }
 
@@ -488,8 +490,7 @@ ASTNode* if_statement(Parser* parser) {
 	node->ifStatement.condition = expression(parser);
 	expect(parser, TOKEN_THEN);
 	node->ifStatement.thenBlock = block(parser);
-	expect(parser, TOKEN_ELSE);
-	node->ifStatement.elseBlock = block(parser);
+	node->ifStatement.elseBlock = else_opt(parser);
 	return node;
 }
 
@@ -546,6 +547,53 @@ ASTNode* expression_statement(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_EXPRESSION, peek_at(parser, 0)->line);
 	node->expressionStatement.expression = expression(parser);
 	return node;
+}
+
+// 51, 52. else_opt
+ASTNode* else_opt(Parser* parser) {
+	Token* token = peek_at(parser, 0);
+	switch (token->type) {
+		case TOKEN_ELSE:
+			expect(parser, TOKEN_ELSE);
+			return else_block(parser);
+		case TOKEN_VAR:
+		case TOKEN_VAL:
+		case TOKEN_IDENTIFIER:
+		case TOKEN_RETURN:
+		case TOKEN_IF:
+		case TOKEN_WHILE:
+		case TOKEN_DEDENT:
+			return NULL;
+		default:
+			if (expression_start(token->type) == true) {
+				return NULL;
+			}
+			syntax_error(parser, "unexpected token");
+			return NULL;
+		}
+}
+
+
+// 53, 54. else_block
+ASTNode* else_block(Parser* parser) {
+	Token *token = peek_at(parser, 0);
+	
+	switch (token->type)
+	{
+	case TOKEN_IF:
+		{
+			ASTNode* node = create_ast_node(NODE_BLOCK, token->line);
+			nodelist_init(&node->block.statements);
+			nodelist_add(&node->block.statements, if_statement(parser));
+			return node;
+		}		
+	case TOKEN_NEWLINE:
+		return block(parser);
+	default:
+		syntax_error(parser, "unexpected token");
+		return NULL;
+	}
+	
 }
 
 bool newline_before_current(Parser* parser) {
