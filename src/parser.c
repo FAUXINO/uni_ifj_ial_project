@@ -249,7 +249,7 @@ void parameter(Parser* parser, ASTNode* funcNode) {
 	funcNode->function.paramCount++;
 }
 
-// 20, 21, 22, 23. type
+// 20, 21, 22, 23, 55. type
 DataType type(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_INT:
