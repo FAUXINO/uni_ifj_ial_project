@@ -1,0 +1,9 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: trailing_param_ok"
+import ifj26.*
+
+def f(a: Int,
+    ) = a
+
+@main def run(): Unit =
+    val x = f(1)
+    print(x)

@@ -1,0 +1,7 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: while_missing_do"
+import ifj26.*
+
+@main def run(): Unit =
+    var x = 5
+    while x > 0
+        x = x - 1

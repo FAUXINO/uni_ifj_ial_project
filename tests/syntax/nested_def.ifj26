@@ -1,0 +1,6 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: nested_def"
+import ifj26.*
+
+@main def run(): Unit =
+    def inner(): Unit = print(1)
+    print(2)

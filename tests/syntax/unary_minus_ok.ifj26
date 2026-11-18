@@ -1,0 +1,7 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: unary_minus_ok"
+import ifj26.*
+
+@main def run(): Unit =
+    var x = 5
+    val y = -x
+    print(y)

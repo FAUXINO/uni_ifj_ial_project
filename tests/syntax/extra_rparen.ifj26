@@ -1,0 +1,6 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: extra_rparen"
+import ifj26.*
+
+@main def run(): Unit =
+    val x = 1
+    val y = (x + 1))

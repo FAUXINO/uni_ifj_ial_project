@@ -1,0 +1,8 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: def_missing_assign"
+import ifj26.*
+
+def f(a: Int): Int
+    return a
+
+@main def run(): Unit =
+    print(1)

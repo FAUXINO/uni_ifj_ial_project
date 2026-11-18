@@ -262,7 +262,7 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 			   precenden_is_operator(arr[1]->index) &&
 			   arr[0]->type == ITEM_NETERMINAL)	 // rule 3-12
 	{
-		newNode = create_ast_node(NODE_BINARY_OP, 0);
+		newNode = create_ast_node(NODE_BINARY_OP, arr[1]->token->line);
 		newNode->binaryOp.left = arr[2]->node;
 		newNode->binaryOp.right = arr[0]->node;
 		newNode->binaryOp.op = token_to_operator(arr[1]->token->type);
@@ -275,7 +275,7 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 			   arr[0]->type == ITEM_NETERMINAL &&
 			   arr[1]->type == ITEM_TERMINAL)  // rule 1-2
 	{
-		newNode = create_ast_node(NODE_UNARY_OP, 0);
+		newNode = create_ast_node(NODE_UNARY_OP, arr[1]->token->line);
 		newNode->unaryOp.operand = arr[0]->node;
 		if (arr[1]->token->type == TOKEN_MINUS) {
 			newNode->unaryOp.op = OP_UNARY_MINUS;
@@ -285,7 +285,7 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 	} else if (i == 2 && arr[1]->index == PRECEDEN_LPAREN &&
 			   arr[0]->index == PRECEDEN_RPAREN)  // rule 15
 	{
-		newNode = create_ast_node(NODE_LITERAL, 0);
+		newNode = create_ast_node(NODE_LITERAL, arr[1]->token->line);
 		newNode->dataType = DATA_UNIT;
 	} else {
 		syntax_error(parser, "invalid reduction");
@@ -307,7 +307,7 @@ ASTNode* preceden_function_call(Parser* parser) {
 	Token* token = expect(parser, TOKEN_IDENTIFIER);
 	expect(parser, TOKEN_LPAREN);
 
-	ASTNode* funcNode = create_ast_node(NODE_FUNCTION_CALL, 0);
+	ASTNode* funcNode = create_ast_node(NODE_FUNCTION_CALL, token->line);
 	funcNode->functionCall.name = strdup(token->TokenData.string);
 	if (funcNode->functionCall.name == NULL) {
 		error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
@@ -318,11 +318,22 @@ ASTNode* preceden_function_call(Parser* parser) {
 		expect(parser, TOKEN_RPAREN);
 		return funcNode;
 	}
+
+	// AI (Claude): kostra cteni args funkce, pres preceden_argument(prvni
+	// argument a smycka pres carky) Kontrola koncove carky dopsana rucne
+	// Prompt: "Uprav cteni argumentu v preceden_function_call tak, aby
+	// pouzivalo prcden_argument"
 	nodelist_add(&funcNode->functionCall.args, preceden_argument(parser));
 
 	while (peek_at(parser, 0)->type == TOKEN_COMMA) {
 		advance(parser);
-		// TODO trail comma
+		if (peek_at(parser, 0)->type == TOKEN_RPAREN) {
+			if (newline_before_current(parser)) {
+				break;
+			} else {
+				syntax_error(parser, "expected argument after comma");
+			}
+		}
 		nodelist_add(&funcNode->functionCall.args, preceden_argument(parser));
 	}
 
@@ -333,8 +344,7 @@ ASTNode* preceden_function_call(Parser* parser) {
 ASTNode* preceden_term_node(Token* token) {
 	switch (token->type) {
 		case TOKEN_IDENTIFIER: {
-			ASTNode* node =
-				create_ast_node(NODE_IDENTIFIER, 0);  // 0 to be line num
+			ASTNode* node = create_ast_node(NODE_IDENTIFIER, token->line);
 			node->identifier.name = strdup(token->TokenData.string);
 			if (node->identifier.name == NULL) {
 				error_exit(
@@ -345,19 +355,19 @@ ASTNode* preceden_term_node(Token* token) {
 			return node;
 		}
 		case TOKEN_INT_LITERAL: {
-			ASTNode* node = create_ast_node(NODE_LITERAL, 0);
+			ASTNode* node = create_ast_node(NODE_LITERAL, token->line);
 			node->dataType = DATA_INT;
 			node->literal.value.intValue = token->TokenData.int_lit;
 			return node;
 		}
 		case TOKEN_DOUBLE_LITERAL: {
-			ASTNode* node = create_ast_node(NODE_LITERAL, 0);
+			ASTNode* node = create_ast_node(NODE_LITERAL, token->line);
 			node->dataType = DATA_DOUBLE;
 			node->literal.value.doubleValue = token->TokenData.double_lit;
 			return node;
 		}
 		case TOKEN_STRING_LITERAL: {
-			ASTNode* node = create_ast_node(NODE_LITERAL, 0);
+			ASTNode* node = create_ast_node(NODE_LITERAL, token->line);
 			node->dataType = DATA_STRING;
 			node->literal.value.stringValue = strdup(token->TokenData.string);
 			if (node->literal.value.stringValue == NULL) {
@@ -402,7 +412,7 @@ OperatorType token_to_operator(enum TType type) {
 ASTNode* preceden_unit_literal(Parser* parser) {
 	if (peek_at(parser, 0)->type == TOKEN_LPAREN &&
 		peek_at(parser, 1)->type == TOKEN_RPAREN) {
-		ASTNode* node = create_ast_node(NODE_LITERAL, 0);
+		ASTNode* node = create_ast_node(NODE_LITERAL, peek_at(parser, 0)->line);
 		node->dataType = DATA_UNIT;
 		advance(parser);
 		advance(parser);

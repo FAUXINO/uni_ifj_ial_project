@@ -1,12 +1,13 @@
 #ifndef PARSER_H
 #define PARSER_H
-#include "token_array.h"
 #include <stdbool.h>
+
 #include "ast.h"
+#include "token_array.h"
 
 typedef struct {
-    TokenArray *tokens;
-    size_t currentIndex;
+	TokenArray *tokens;
+	size_t currentIndex;
 } Parser;
 
 ASTNode *parse(TokenArray *tokens);
@@ -16,6 +17,6 @@ void syntax_error(Parser *parser, char *message);
 Token *expect(Parser *parser, enum TType expectedType);
 bool expression_end(enum TType type);
 ASTNode *preceden_analyze(Parser *parser);
+bool newline_before_current(Parser *parser);
 
-
-#endif // PARSER_H
+#endif	// PARSER_H
