@@ -1,0 +1,7 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: valmem_missing_member"
+import ifj26.*
+
+@main def main(): Unit =
+    val x = "abc"
+    val n = x.
+    print(n)
