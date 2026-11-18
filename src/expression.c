@@ -188,11 +188,6 @@ PrecedenIndex token_to_preceden(enum TType type) {
 }
 
 ASTNode* preceden_analyze(Parser* parser) {
-	if (peek_at(parser, 0)->type == TOKEN_IDENTIFIER &&
-		peek_at(parser, 1)->type == TOKEN_LPAREN) {
-		return preceden_function_call(parser);
-	}
-
 	TStack stack;
 	InitStack(&stack);
 	preceden_push(&stack, ITEM_TERMINAL, PRECEDEN_STACK_BOTTOM, NULL,
@@ -212,6 +207,19 @@ ASTNode* preceden_analyze(Parser* parser) {
 		}
 		if (input == PRECEDEN_ADD_SUB && expectedOperand) {
 			input = PRECEDEN_UNARY;
+		}
+
+		if(token->type == TOKEN_IDENTIFIER && peek_at(parser, 1)->type == TOKEN_LPAREN)
+		{
+			if(precTable[topTerm->index][PRECEDEN_ID] != '<')
+			{
+				syntax_error(parser, "unexpected function call");
+			}
+			ASTNode *funcNode = preceden_function_call(parser);
+			preceden_insert_mark(&stack);
+			preceden_push(&stack, ITEM_TERMINAL, PRECEDEN_ID, token, funcNode);
+			expectedOperand = false;
+			continue;
 		}
 
 		switch (precTable[topTerm->index][input]) {
@@ -295,7 +303,15 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 	if (i == 1 && arr[0]->type == ITEM_TERMINAL &&
 		arr[0]->index == PRECEDEN_ID)  // rule 14
 	{
-		newNode = preceden_term_node(arr[0]->token);
+		if(arr[0]->node != NULL)
+		{
+			newNode = arr[0]->node;
+		}
+		else
+		{
+			newNode = preceden_term_node(arr[0]->token);
+		}
+		
 	} else if (i == 3 && arr[2]->type == ITEM_NETERMINAL &&
 			   arr[1]->index == PRECEDEN_DOT &&
 			   arr[0]->index == PRECEDEN_ID)  // rule 19
@@ -510,17 +526,7 @@ static const char* preceden_member_to_fce(const char* member) {
 	return member;
 }
 
+//argumenty uz cele zpracovava reduce
 ASTNode* preceden_argument(Parser* parser) {
-	ASTNode* node = preceden_unit_literal(parser);
-	if (node != NULL) {
-		return node;
-	}
-
-	if (!is_term(peek_at(parser, 0)->type)) {
-		syntax_error(parser, "expected argument");
-	}
-
-	node = preceden_term_node(peek_at(parser, 0));
-	advance(parser);
-	return node;
+	return preceden_analyze(parser);
 }
