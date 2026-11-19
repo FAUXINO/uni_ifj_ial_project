@@ -104,6 +104,9 @@ void PrintTokenArray(TokenArray* tokenArray) {
     }
 }
 
+// AI (Claude): Úprava názvů Tokenů na text pro průběžný výpis pole tokenů.
+// Prompt: Do této funkce vygeneruj switch, který na základě TType získaného z parametru funkce 
+// vrátí stejný TType, ale bez přípony TOKEN_
 const char* TokenTypeToString(enum TType type) {
     switch (type) {
         case TOKEN_DEF:

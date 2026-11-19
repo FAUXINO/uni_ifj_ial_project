@@ -6,6 +6,8 @@
 #ifndef TOKEN_H
 #define TOKEN_H
 
+// AI (Claude): Přepsání názvů tokenů z přiloženého Excel souboru
+// Prompt: Do tohoto enum přepiš názvy tokenů z přiloženého excel souboru, názvy jsou ve sloupci Token
 enum TType {
 	// keywords
 	TOKEN_DEF,
