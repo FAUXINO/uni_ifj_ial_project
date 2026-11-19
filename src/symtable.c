@@ -39,8 +39,7 @@ void st_leave_scope(SymTable* st) {
 	}
 }
 
-bool st_add_var(SymTable* st, const char* name, DataType type,
-				bool isMutable) {
+bool st_add_var(SymTable* st, const char* name, DataType type, bool isMutable) {
 	if (is_empty(&st->scopes)) {
 		return false;
 	}

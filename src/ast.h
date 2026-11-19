@@ -52,13 +52,13 @@ typedef enum {
 typedef struct ASTNode ASTNode;
 
 typedef struct {
-	ASTNode **items;
+	ASTNode** items;
 	size_t size;
 	size_t capacity;
 } Nodelist;
 
 typedef struct {
-	char *name;
+	char* name;
 	DataType type;
 } Parameter;
 
@@ -74,26 +74,26 @@ struct ASTNode {
 		// struktura
 		struct {
 			OperatorType op;
-			ASTNode *left;
-			ASTNode *right;
+			ASTNode* left;
+			ASTNode* right;
 		} binaryOp;
 		struct {
 			OperatorType op;
-			ASTNode *operand;
+			ASTNode* operand;
 		} unaryOp;
 		struct {
 			union {
 				int intValue;
 				double doubleValue;
-				char *stringValue;
+				char* stringValue;
 				bool boolValue;
 			} value;
 		} literal;
 		struct {
-			char *name;
+			char* name;
 		} identifier;
 		struct {
-			char *name;
+			char* name;
 			Nodelist args;
 		} functionCall;
 		// prrikazy
@@ -101,47 +101,47 @@ struct ASTNode {
 			Nodelist functions;
 		} program;
 		struct {
-			char *name;
-			Parameter *params;
+			char* name;
+			Parameter* params;
 			size_t paramCount;
 			bool isMain;
 			DataType returnType;
-			ASTNode *body;
+			ASTNode* body;
 		} function;
 		struct {
 			Nodelist statements;
 		} block;
 		struct {
-			char *name;
+			char* name;
 			DataType declaredType;
-			ASTNode *initExpression;
+			ASTNode* initExpression;
 			bool isVar;
 		} declaration;
 		struct {
-			char *name;
-			ASTNode *expression;
+			char* name;
+			ASTNode* expression;
 		} assignment;
 		struct {
-			ASTNode *condition;
-			ASTNode *thenBlock;
-			ASTNode *elseBlock;
+			ASTNode* condition;
+			ASTNode* thenBlock;
+			ASTNode* elseBlock;
 		} ifStatement;	// elseBlock muze byt null
 		struct {
-			ASTNode *condition;
-			ASTNode *body;
+			ASTNode* condition;
+			ASTNode* body;
 		} whileStatement;
 		struct {
-			ASTNode *expression;
+			ASTNode* expression;
 		} returnStatement;	// expression muze byt null
 		struct {
-			ASTNode *expression;
+			ASTNode* expression;
 		} expressionStatement;
 	};
 };
 
-ASTNode *create_ast_node(KindOfNode kind, int lineNum);
-void nodelist_init(Nodelist *list);
-void nodelist_add(Nodelist *list, ASTNode *node);
-void node_free(ASTNode *node);
+ASTNode* create_ast_node(KindOfNode kind, int lineNum);
+void nodelist_init(Nodelist* list);
+void nodelist_add(Nodelist* list, ASTNode* node);
+void node_free(ASTNode* node);
 
 #endif

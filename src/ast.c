@@ -10,8 +10,8 @@
 #include "error.h"
 #include "types.h"
 
-ASTNode *create_ast_node(KindOfNode kind, int lineNum) {
-	ASTNode *node = calloc(1, sizeof(ASTNode));
+ASTNode* create_ast_node(KindOfNode kind, int lineNum) {
+	ASTNode* node = calloc(1, sizeof(ASTNode));
 	if (node == NULL) {
 		error_exit(ERR_INTERNAL, lineNum, "Memory allocation failed");
 	}
@@ -21,13 +21,13 @@ ASTNode *create_ast_node(KindOfNode kind, int lineNum) {
 	return node;
 }
 
-void nodelist_init(Nodelist *list) {
+void nodelist_init(Nodelist* list) {
 	list->items = NULL;
 	list->size = 0;
 	list->capacity = 0;
 }
 
-void nodelist_add(Nodelist *list, ASTNode *node) {
+void nodelist_add(Nodelist* list, ASTNode* node) {
 	if (list->size >= list->capacity) {
 		if (list->capacity == 0) {
 			list->capacity = 8;	 // libovolne zvolena pocatecni kapacita
@@ -36,7 +36,7 @@ void nodelist_add(Nodelist *list, ASTNode *node) {
 		}
 		list->items =
 			realloc(list->items,
-					list->capacity * sizeof(ASTNode *));  // zvetsime kapacitu
+					list->capacity * sizeof(ASTNode*));	 // zvetsime kapacitu
 		if (list->items == NULL) {
 			error_exit(ERR_INTERNAL, node->lineNum, "Memory allocation failed");
 		}
@@ -46,14 +46,14 @@ void nodelist_add(Nodelist *list, ASTNode *node) {
 	list->size++;
 }
 
-void nodelist_free(Nodelist *list) {
+void nodelist_free(Nodelist* list) {
 	for (size_t i = 0; i < list->size; i++) {
 		node_free(list->items[i]);
 	}
 	free(list->items);
 }
 
-void node_free(ASTNode *node) {
+void node_free(ASTNode* node) {
 	if (node == NULL) {
 		return;
 	}

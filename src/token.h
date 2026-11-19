@@ -7,7 +7,8 @@
 #define TOKEN_H
 
 // AI (Claude): Přepsání názvů tokenů z přiloženého Excel souboru
-// Prompt: Do tohoto enum přepiš názvy tokenů z přiloženého excel souboru, názvy jsou ve sloupci Token
+// Prompt: Do tohoto enum přepiš názvy tokenů z přiloženého excel souboru, názvy
+// jsou ve sloupci Token
 enum TType {
 	// keywords
 	TOKEN_DEF,
@@ -67,7 +68,7 @@ enum TType {
 typedef union data {
 	int intLit;
 	double doubleLit;
-	char *string;
+	char* string;
 } TokenData;
 
 typedef struct token {

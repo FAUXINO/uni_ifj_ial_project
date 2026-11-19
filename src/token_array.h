@@ -5,11 +5,11 @@
 #include "token.h"
 
 typedef struct tokenArray {
-    Token* token;
+	Token* token;
 
-    size_t size;
+	size_t size;
 
-    size_t capacity;
+	size_t capacity;
 
 } TokenArray;
 
