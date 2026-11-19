@@ -1,3 +1,10 @@
+/**
+ * @file zasobnik.h
+ * @brief Hlavničkový soubor zásobníku
+ * @author David Petrovský (xpetrod00)
+ * @date 19.11. 2026
+ */
+
 #ifndef ZASOBNIK_H
 #define ZASOBNIK_H
 #include <stdbool.h>

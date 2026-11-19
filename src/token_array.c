@@ -1,3 +1,10 @@
+/**
+ * @file token_array.c
+ * @brief Implementace pole tokenů a jeho výpis.
+ * @author David Petrovský (xpetrod00)
+ * @date 19.11. 2026
+ */
+
 #include "token_array.h"
 
 #include <stddef.h>

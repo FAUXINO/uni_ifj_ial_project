@@ -1,3 +1,10 @@
+/**
+* @file scanner.c
+* @brief Hlavní soubor lexeru, stavový automat a práce se vstupním souborem
+* @author David Petrovský (xpetrod00)
+* @date 19.11. 2026
+*/
+
 #include "scanner.h"
 
 #include <ctype.h>

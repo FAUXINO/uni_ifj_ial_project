@@ -1,6 +1,9 @@
 /**
- * Projekt: Implementace překladače imperativního jazyka IFJ26
- * Spoluautor: Petr Novák (xnovakp02)
+ * @file token.h
+ * @brief Hlavičkový soubor pro Token - jeho typy a data
+ * @author David Petrovský (xpetrod00)
+ * @author Petr Novák (xnovakp02)
+ * @date 19.11. 2026
  */
 
 #ifndef TOKEN_H

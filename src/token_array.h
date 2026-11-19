@@ -1,3 +1,10 @@
+/**
+* @file token_array.h
+* @brief Hlavičkový soubor pro pole tokenů
+* @author David Petrovský (xpetrod00)
+* @date 19.11. 2026
+*/
+
 #ifndef TOKEN_ARRAY_H
 #define TOKEN_ARRAY_H
 #include <stddef.h>
