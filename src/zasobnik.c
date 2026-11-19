@@ -1,3 +1,10 @@
+/**
+ * @file zasobnik.c
+ * @brief Implementační soubor zásobníku
+ * @author David Petrovský (xpetrod00)
+ * @date 19.11. 2026
+ */
+
 #include "zasobnik.h"
 
 #include <stdio.h>
