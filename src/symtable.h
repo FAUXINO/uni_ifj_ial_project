@@ -4,8 +4,8 @@
 #include <stdbool.h>
 
 #include "hashtable.h"
-#include "zasobnik.h"
 #include "types.h"
+#include "zasobnik.h"
 
 typedef struct {
 	DataType type;

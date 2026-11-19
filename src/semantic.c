@@ -201,8 +201,8 @@ static DataType semantic_check_binary_op(ASTNode* expression, SymTable* st) {
 			if (leftType == DATA_STRING && rightType == DATA_STRING) {
 				expression->dataType = DATA_STRING;
 			} else {
-				expression->dataType = arithmetic_result(leftType, rightType,
-														 expression->lineNum);
+				expression->dataType =
+					arithmetic_result(leftType, rightType, expression->lineNum);
 			}
 			break;
 		case OP_SUB:
@@ -314,8 +314,8 @@ static void semantic_check_if(ASTNode* ifStatement, SymTable* st) {
 }
 
 static void semantic_check_while(ASTNode* whileStatement, SymTable* st) {
-	DataType conditionType = semantic_check_expression(
-		whileStatement->whileStatement.condition, st);
+	DataType conditionType =
+		semantic_check_expression(whileStatement->whileStatement.condition, st);
 	if (conditionType != DATA_BOOL) {
 		error_exit(ERR_TYPE, whileStatement->lineNum,
 				   "Podmínka v příkazu while musí být typu Bool.");
@@ -338,8 +338,7 @@ static void semantic_check_return(ASTNode* returnStatement, SymTable* st) {
 					   "Funkce obsahující return musí mít explicitně uvedený "
 					   "návratový typ.");
 		}
-		if (returnType != DATA_UNIT &&
-			!is_assignable(returnType, exprType)) {
+		if (returnType != DATA_UNIT && !is_assignable(returnType, exprType)) {
 			error_exit(ERR_TYPE, returnStatement->lineNum,
 					   "Typ vracené hodnoty neodpovídá deklarovanému "
 					   "návratovému typu funkce.");
@@ -444,9 +443,8 @@ static void semantic_check_function_body(ASTNode* func, SymTable* st) {
 	semantic_check_block(func->function.body, st);
 	DataType result = block_result_type(func->function.body);
 	DataType declaredReturnType = func->function.returnType;
-	if (declaredReturnType != DATA_UNKNOWN &&
-		declaredReturnType != DATA_UNIT && result != DATA_UNKNOWN &&
-		!is_assignable(declaredReturnType, result)) {
+	if (declaredReturnType != DATA_UNKNOWN && declaredReturnType != DATA_UNIT &&
+		result != DATA_UNKNOWN && !is_assignable(declaredReturnType, result)) {
 		error_exit(ERR_TYPE, func->lineNum,
 				   "Návratový typ funkce neodpovídá typu posledního výrazu "
 				   "v těle funkce.");

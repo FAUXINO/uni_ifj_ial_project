@@ -2,21 +2,18 @@
 #define ZASOBNIK_H
 #include <stdbool.h>
 
-typedef union tdata
-{
+typedef union tdata {
 	int x;
 	void* ptr;
 } TData;
 
-typedef struct tselem
-{
+typedef struct tselem {
 	TData data;
 	struct tselem* next;
 
 } TSElem;
 
-typedef struct tstack
-{
+typedef struct tstack {
 	TSElem* top;
 } TStack;
 
