@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
 	}
 
 	// Lexikální analýza
-	TokenArray tokens = get_token(input);
+	TokenArray tokens = scan_tokens(input);
 
 	// Syntaktická analýza
 	ASTNode* root = parse(&tokens);
@@ -48,7 +48,7 @@ int main(int argc, char* argv[]) {
 	// Úklid paměti na konci překladu
 	node_free(root);
 	// pro uvolnění AST
-	FreeTokenArray(&tokens);
+	free_token_array(&tokens);
 
 	st_destroy(&seman);
 

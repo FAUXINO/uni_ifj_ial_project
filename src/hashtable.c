@@ -97,25 +97,25 @@ static char* ht_copy_key(const char* key) {
 }
 
 static bool ht_resize(HashTable* ht) {
-	size_t new_capacity = ht_prime_capacity(ht->capacity + 1);
-	HTSlot* new_slots = calloc(new_capacity, sizeof(HTSlot));
-	if (new_slots == NULL) {
+	size_t newCapacity = ht_prime_capacity(ht->capacity + 1);
+	HTSlot* newSlots = calloc(newCapacity, sizeof(HTSlot));
+	if (newSlots == NULL) {
 		return false;
 	}
 	for (size_t i = 0; i < ht->capacity; i++) {
 		if (ht->slots[i].status == HT_SLOT_OCCUPIED) {
-			size_t index = ht_hash(ht->slots[i].key) % new_capacity;
-			while (new_slots[index].status == HT_SLOT_OCCUPIED) {
-				index = (index + 1) % new_capacity;
+			size_t index = ht_hash(ht->slots[i].key) % newCapacity;
+			while (newSlots[index].status == HT_SLOT_OCCUPIED) {
+				index = (index + 1) % newCapacity;
 			}
-			new_slots[index].key = ht->slots[i].key;
-			new_slots[index].data = ht->slots[i].data;
-			new_slots[index].status = HT_SLOT_OCCUPIED;
+			newSlots[index].key = ht->slots[i].key;
+			newSlots[index].data = ht->slots[i].data;
+			newSlots[index].status = HT_SLOT_OCCUPIED;
 		}
 	}
 	free(ht->slots);
-	ht->slots = new_slots;
-	ht->capacity = new_capacity;
+	ht->slots = newSlots;
+	ht->capacity = newCapacity;
 	ht->deleted = 0;
 	return true;
 }
@@ -128,11 +128,11 @@ bool ht_insert(HashTable* ht, const char* key, void* data) {
 		}
 	}
 	size_t index = ht_hash(key) % ht->capacity;
-	size_t first_deleted = ht->capacity;
+	size_t firstDeleted = ht->capacity;
 	while (ht->slots[index].status != HT_SLOT_EMPTY) {
 		if (ht->slots[index].status == HT_SLOT_DELETED &&
-			first_deleted == ht->capacity) {
-			first_deleted = index;
+			firstDeleted == ht->capacity) {
+			firstDeleted = index;
 		} else if (ht->slots[index].status == HT_SLOT_OCCUPIED &&
 				   strcmp(ht->slots[index].key, key) == 0) {
 			ht->slots[index].data = data;
@@ -144,8 +144,8 @@ bool ht_insert(HashTable* ht, const char* key, void* data) {
 	if (copy == NULL) {
 		return false;
 	}
-	if (first_deleted != ht->capacity) {
-		index = first_deleted;
+	if (firstDeleted != ht->capacity) {
+		index = firstDeleted;
 		ht->deleted--;
 	}
 	ht->slots[index].data = data;

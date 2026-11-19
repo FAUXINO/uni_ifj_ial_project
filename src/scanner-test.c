@@ -16,7 +16,7 @@ int main(int argc, char* argv[]) {
         exit(1);
     }
 
-    get_token(input);
+    scan_tokens(input);
 
     return 0;
 }  // konec funkce main

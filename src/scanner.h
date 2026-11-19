@@ -4,6 +4,6 @@
 
 #include "token_array.h"
 
-TokenArray get_token(FILE* input);
+TokenArray scan_tokens(FILE* input);
 
 #endif

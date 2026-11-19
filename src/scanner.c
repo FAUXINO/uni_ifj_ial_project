@@ -47,7 +47,7 @@ static int prevLastColumn;
 static int tokenLine;
 static int tokenColumnt;
 
-TokenArray get_token(FILE* input) {
+TokenArray scan_tokens(FILE* input) {
     int state = 10;
     int c;  // aktuální znak
 
@@ -56,13 +56,13 @@ TokenArray get_token(FILE* input) {
     bool isStartOfNewLine = true;
 
     TStack stack;
-    InitStack(&stack);
+    init_stack(&stack);
     TData tdata;
     tdata.x = 0;
-    Push(&stack, tdata);
+    push(&stack, tdata);
 
     TokenArray tokenArray;
-    InitTokenArray(&tokenArray);
+    init_token_array(&tokenArray);
 
     while ((c = read_char(input)) != EOF) {
         switch (state) {
@@ -1045,7 +1045,7 @@ TokenArray get_token(FILE* input) {
                 if (c == EOF) break;
                 if (c == '\n') break;
 
-                if (Top(&stack).x >= counter) {
+                if (top(&stack).x >= counter) {
                     error_exit(ERR_LEX, actualLine,
                                "Chybné odsazení u víceřádkového výrazu");
                 }
@@ -1236,20 +1236,20 @@ TokenArray get_token(FILE* input) {
                                "Tabulátor na začátku řádku");
                 }
 
-                if (IsEmpty(&stack) || count > Top(&stack).x) {
+                if (is_empty(&stack) || count > top(&stack).x) {
                     TData data;
                     data.x = count;
-                    Push(&stack, data);
+                    push(&stack, data);
 
                     create_new_token(&tokenArray, TOKEN_INDENT);
 
-                } else if (!IsEmpty(&stack) && count < Top(&stack).x) {
-                    while (Top(&stack).x > count) {
-                        Pop(&stack);
+                } else if (!is_empty(&stack) && count < top(&stack).x) {
+                    while (top(&stack).x > count) {
+                        pop(&stack);
                         create_new_token(&tokenArray, TOKEN_DEDENT);
                     }
 
-                    if (Top(&stack).x != count) {
+                    if (top(&stack).x != count) {
                         error_exit(ERR_LEX, actualLine, "Chybné odsazení");
                     }
                 }
@@ -1301,14 +1301,14 @@ TokenArray get_token(FILE* input) {
         create_new_token(&tokenArray, TOKEN_NEWLINE);
     }
 
-    while (Top(&stack).x > 0) {
-        Pop(&stack);
+    while (top(&stack).x > 0) {
+        pop(&stack);
         create_new_token(&tokenArray, TOKEN_DEDENT);
     }
 
     create_new_token(&tokenArray, TOKEN_EOF);
 
-    Pop(&stack);
+    pop(&stack);
     
     return tokenArray;
 
@@ -1317,39 +1317,39 @@ TokenArray get_token(FILE* input) {
 void create_new_token(TokenArray* tokenArray, enum TType type) {
     Token token;
     token.type = type;
-    token.TokenData.string = NULL;
+    token.tokenData.string = NULL;
     token.line = tokenLine;
     token.column = tokenColumnt;
-    AddToken(tokenArray, token);
+    add_token(tokenArray, token);
 }
 
 void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
                                   char string[]) {
     Token token;
     token.type = type;
-    token.TokenData.string = string;
+    token.tokenData.string = string;
     token.line = tokenLine;
     token.column = tokenColumnt;
-    AddToken(tokenArray, token);
+    add_token(tokenArray, token);
 }
 
 void create_new_token_with_int(TokenArray* tokenArray, int number) {
     Token token;
     token.type = TOKEN_INT_LITERAL;
-    token.TokenData.int_lit = number;
+    token.tokenData.intLit = number;
     token.line = tokenLine;
     token.column = tokenColumnt;
-    AddToken(tokenArray, token);
+    add_token(tokenArray, token);
 }
 
 void create_new_token_with_double(TokenArray* tokenArray, double number) {
     Token token;
     token.type = TOKEN_DOUBLE_LITERAL;
-    token.TokenData.double_lit = number;
+    token.tokenData.doubleLit = number;
     token.line = tokenLine;
     token.column = tokenColumnt;
 
-    AddToken(tokenArray, token);
+    add_token(tokenArray, token);
 }
 
 int read_char(FILE* input) {

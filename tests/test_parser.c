@@ -6,22 +6,22 @@ void add(TokenArray *arr, enum TType type)
 {
     Token t;
     t.type = type;
-    AddToken(arr, t);
+    add_token(arr, t);
 }
 
 void add_id(TokenArray *arr, const char *id)
 {
     Token t;
     t.type = TOKEN_IDENTIFIER;
-    t.TokenData.string = strdup(id);
-    AddToken(arr, t);
+    t.tokenData.string = strdup(id);
+    add_token(arr, t);
 }
 
 int main()
 {
 
 	TokenArray arr;
-	InitTokenArray(&arr);
+	init_token_array(&arr);
 
 	add(&arr, TOKEN_IMPORT);
     add_id(&arr, "ifj26");
@@ -109,8 +109,8 @@ int main()
     add(&arr, TOKEN_LPAREN);
     Token token;
     token.type = TOKEN_STRING_LITERAL;
-    token.TokenData.string = strdup("\\n");
-    AddToken(&arr, token);
+    token.tokenData.string = strdup("\\n");
+    add_token(&arr, token);
     add(&arr, TOKEN_RPAREN);
     add(&arr, TOKEN_NEWLINE);
     add(&arr, TOKEN_DEDENT);
@@ -122,6 +122,6 @@ int main()
     node_free(tree);
 	printf("ok\n");
 
-	FreeTokenArray(&arr);
+	free_token_array(&arr);
 	return 0;
 }

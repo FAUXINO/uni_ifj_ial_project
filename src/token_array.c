@@ -6,7 +6,7 @@
 
 #define INITIAL_CAPACITY 64
 
-void InitTokenArray(TokenArray* tokenArray) {
+void init_token_array(TokenArray* tokenArray) {
     tokenArray->token = malloc(INITIAL_CAPACITY * sizeof(Token));
 
     if (tokenArray->token == NULL) {
@@ -18,7 +18,7 @@ void InitTokenArray(TokenArray* tokenArray) {
     }
 }
 
-void AddToken(TokenArray* tokenArray, Token token) {
+void add_token(TokenArray* tokenArray, Token token) {
     if (tokenArray->size == tokenArray->capacity) {
         Token* temp = realloc(tokenArray->token,
                               tokenArray->capacity * 2 * (sizeof(Token)));
@@ -37,7 +37,7 @@ void AddToken(TokenArray* tokenArray, Token token) {
     tokenArray->size++;
 }
 
-Token GetToken(TokenArray* tokenArray, size_t n) {
+Token get_token(TokenArray* tokenArray, size_t n) {
     Token token;
 
     if (n < tokenArray->size) {
@@ -49,11 +49,11 @@ Token GetToken(TokenArray* tokenArray, size_t n) {
     return token;
 }
 
-void FreeTokenArray(TokenArray* tokenArray) {
+void free_token_array(TokenArray* tokenArray) {
     for (size_t i = 0; i < tokenArray->size; i++) {
         if (tokenArray->token[i].type == TOKEN_IDENTIFIER ||
             tokenArray->token[i].type == TOKEN_STRING_LITERAL) {
-            free(tokenArray->token[i].TokenData.string);
+            free(tokenArray->token[i].tokenData.string);
         }
     }
 
@@ -63,41 +63,41 @@ void FreeTokenArray(TokenArray* tokenArray) {
     tokenArray->capacity = 0;
 }
 
-void PrintTokenArray(TokenArray* tokenArray) {
+void print_token_array(TokenArray* tokenArray) {
     for (size_t i = 0; i < tokenArray->size; i++) {
         switch (tokenArray->token[i].type) {
             case TOKEN_INT_LITERAL: {
                 printf("[%d:%d] - %s - %d\n", tokenArray->token[i].line,
                        tokenArray->token[i].column,
-                       TokenTypeToString(tokenArray->token[i].type),
-                       tokenArray->token[i].TokenData.int_lit);
+                       token_type_to_string(tokenArray->token[i].type),
+                       tokenArray->token[i].tokenData.intLit);
                 break;
             }
             case TOKEN_DOUBLE_LITERAL: {
                 printf("[%d:%d] - %s - %f\n", tokenArray->token[i].line,
                        tokenArray->token[i].column,
-                       TokenTypeToString(tokenArray->token[i].type),
-                       tokenArray->token[i].TokenData.double_lit);
+                       token_type_to_string(tokenArray->token[i].type),
+                       tokenArray->token[i].tokenData.doubleLit);
                 break;
             }
             case TOKEN_STRING_LITERAL: {
                 printf("[%d:%d] - %s - %s\n", tokenArray->token[i].line,
                        tokenArray->token[i].column,
-                       TokenTypeToString(tokenArray->token[i].type),
-                       tokenArray->token[i].TokenData.string);
+                       token_type_to_string(tokenArray->token[i].type),
+                       tokenArray->token[i].tokenData.string);
                 break;
             }
             case TOKEN_IDENTIFIER: {
                 printf("[%d:%d] - %s - %s\n", tokenArray->token[i].line,
                        tokenArray->token[i].column,
-                       TokenTypeToString(tokenArray->token[i].type),
-                       tokenArray->token[i].TokenData.string);
+                       token_type_to_string(tokenArray->token[i].type),
+                       tokenArray->token[i].tokenData.string);
                 break;
             }
             default: {
                 printf("[%d:%d] - %s\n", tokenArray->token[i].line,
                        tokenArray->token[i].column,
-                       TokenTypeToString(tokenArray->token[i].type));
+                       token_type_to_string(tokenArray->token[i].type));
                 break;
             }
         }
@@ -107,7 +107,7 @@ void PrintTokenArray(TokenArray* tokenArray) {
 // AI (Claude): Úprava názvů Tokenů na text pro průběžný výpis pole tokenů.
 // Prompt: Do této funkce vygeneruj switch, který na základě TType získaného z parametru funkce 
 // vrátí stejný TType, ale bez přípony TOKEN_
-const char* TokenTypeToString(enum TType type) {
+const char* token_type_to_string(enum TType type) {
     switch (type) {
         case TOKEN_DEF:
             return "DEF";

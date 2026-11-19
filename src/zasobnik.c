@@ -2,14 +2,14 @@
 #include <stdlib.h>
 #include "zasobnik.h"
 
-void InitStack(TStack *s) {
+void init_stack(TStack *s) {
     s->top = NULL;
 }
 
-void Push (TStack *s, TData d) {
+void push (TStack *s, TData d) {
     TSElem *newElemPtr = malloc(sizeof(TSElem));
     if (newElemPtr == NULL) {
-        fprintf(stderr, "Chyba při alokaci - Push - Zásobník");
+        fprintf(stderr, "Chyba při alokaci - push - Zásobník");
         exit(1);
     }
     newElemPtr->data = d;
@@ -17,7 +17,7 @@ void Push (TStack *s, TData d) {
     s->top = newElemPtr;
 }
 
-void Pop(TStack *s) {
+void pop(TStack *s) {
     TSElem *elemPtr;
     if (s->top != NULL) {
         elemPtr = s->top;
@@ -26,7 +26,7 @@ void Pop(TStack *s) {
     }
 }
 
-TData Top(TStack *s) {
+TData top(TStack *s) {
     if (s->top == NULL) {
         fprintf(stderr, "Zásobník je prádný! \n");
         exit(1);
@@ -34,7 +34,7 @@ TData Top(TStack *s) {
     return s->top->data;
 }
 
-bool IsEmpty(TStack *s) {
+bool is_empty(TStack *s) {
     return (s->top == NULL);
 }
 
