@@ -1,3 +1,4 @@
+// Vygenerovano AI (Claude Opus5.5). Prompt: "napis testy pro codegen"
 import ifj26.*
 
 @main def run(): Unit =
