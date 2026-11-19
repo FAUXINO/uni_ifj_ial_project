@@ -267,6 +267,24 @@ static void emit_builtin_functions(void) {
 		"LABEL $builtin$subStr$err\n"
 		"EXIT int@40\n",
 		stdout);
+	fputs(
+		"LABEL $builtin$floor\n"
+		"CREATEFRAME\n"
+		"PUSHFRAME\n"
+		"DEFVAR LF@i\n"
+		"POPS LF@i\n"
+		"DEFVAR LF@tmp\n"
+		"FLOAT2INT LF@tmp LF@i\n"
+		"INT2FLOAT LF@tmp LF@tmp\n"
+		"DEFVAR LF@res\n"
+		"LT LF@res LF@i LF@tmp\n"
+		"JUMPIFEQ $builtin$floor$end LF@res bool@false\n"
+		"SUB LF@tmp LF@tmp float@0x1p+0\n"
+		"LABEL $builtin$floor$end\n"
+		"PUSHS LF@tmp\n"
+		"POPFRAME\n"
+		"RETURN\n",
+		stdout);
 }
 
 static bool gen_builtin_call(ASTNode* call) {
@@ -335,6 +353,12 @@ static bool gen_builtin_call(ASTNode* call) {
 			gen_expression(args->items[i]);
 		}
 		fprintf(stdout, "CALL $builtin$%s\n", name);
+		return true;
+	} else if (strcmp(call->functionCall.name, "$floor") == 0) {
+		for (size_t i = 0; i < args->size; i++) {
+			gen_expression_as(args->items[i], DATA_DOUBLE);
+		}
+		fprintf(stdout, "CALL $builtin$floor\n");
 		return true;
 	}
 	return false;
