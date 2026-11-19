@@ -291,6 +291,13 @@ static bool gen_builtin_call(ASTNode* call) {
 		fprintf(stdout, "MOVE GF@$tmp1 int@0\n");
 		fprintf(stdout, "LABEL $read$ok$%d\nPUSHS GF@$tmp1\n", n);
 		return true;
+	} else if (strcmp(call->functionCall.name, "readBoolean") == 0) {
+		fprintf(stdout, "READ GF@$tmp1 bool\n");
+		int n = get_unique_label_id();
+		fprintf(stdout, "JUMPIFNEQ $read$ok$%d GF@$tmp1 nil@nil\n", n);
+		fprintf(stdout, "MOVE GF@$tmp1 bool@false\n");
+		fprintf(stdout, "LABEL $read$ok$%d\nPUSHS GF@$tmp1\n", n);
+		return true;
 	} else if (strcmp(call->functionCall.name, "readDouble") == 0) {
 		fprintf(stdout, "READ GF@$tmp1 float\n");
 		int n = get_unique_label_id();
@@ -502,6 +509,33 @@ static void gen_expression(ASTNode* expr) {
 			fprintf(stdout, "PUSHS LF@%s\n", expr->identifier.name);
 			break;
 		case NODE_BINARY_OP: {
+			if (expr->binaryOp.op == OP_AND) {
+				int n = get_unique_label_id();
+				gen_expression(expr->binaryOp.left);
+				fprintf(stdout, "POPS GF@$tmp1\n");
+				fprintf(stdout, "JUMPIFEQ $and$false$%d GF@$tmp1 bool@false\n",
+						n);
+				gen_expression(expr->binaryOp.right);
+				fprintf(stdout, "JUMP $and$end$%d\n", n);
+				fprintf(stdout, "LABEL $and$false$%d\n", n);
+				fprintf(stdout, "PUSHS bool@false\n");
+				fprintf(stdout, "LABEL $and$end$%d\n", n);
+				break;
+			}
+
+			if (expr->binaryOp.op == OP_OR) {
+				int n = get_unique_label_id();
+				gen_expression(expr->binaryOp.left);
+				fprintf(stdout, "POPS GF@$tmp1\n");
+				fprintf(stdout, "JUMPIFEQ $or$true$%d GF@$tmp1 bool@true\n", n);
+				gen_expression(expr->binaryOp.right);
+				fprintf(stdout, "JUMP $or$end$%d\n", n);
+				fprintf(stdout, "LABEL $or$true$%d\n", n);
+				fprintf(stdout, "PUSHS bool@true\n");
+				fprintf(stdout, "LABEL $or$end$%d\n", n);
+				break;
+			}
+
 			if (expr->binaryOp.left->dataType == DATA_DOUBLE ||
 				expr->binaryOp.right->dataType == DATA_DOUBLE) {
 				gen_expression_as(expr->binaryOp.left, DATA_DOUBLE);
@@ -546,12 +580,6 @@ static void gen_expression(ASTNode* expr) {
 					break;
 				case OP_EQL:
 					fprintf(stdout, "EQS\n");
-					break;
-				case OP_AND:
-					fprintf(stdout, "ANDS\n");
-					break;
-				case OP_OR:
-					fprintf(stdout, "ORS\n");
 					break;
 				case OP_NEQL:
 					fprintf(stdout, "EQS\nNOTS\n");
