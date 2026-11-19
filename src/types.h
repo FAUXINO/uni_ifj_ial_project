@@ -1,3 +1,8 @@
+/**
+ * Projekt: Implementace překladače imperativního jazyka IFJ26
+ * Autor: Petr Novák (xnovakp02)
+ */
+
 #ifndef TYPES_H
 #define TYPES_H
 

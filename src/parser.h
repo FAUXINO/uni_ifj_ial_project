@@ -1,3 +1,8 @@
+/**
+ * Projekt: Implementace překladače imperativního jazyka IFJ26
+ * Autor: Petr Novák (xnovakp02)
+ */
+
 #ifndef PARSER_H
 #define PARSER_H
 #include <stdbool.h>
