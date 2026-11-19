@@ -8,14 +8,14 @@
 void add(TokenArray *arr, enum TType type) {
 	Token t;
 	t.type = type;
-	AddToken(arr, t);
+	add_token(arr, t);
 }
 
 void add_id(TokenArray *arr, const char *id) {
 	Token t;
 	t.type = TOKEN_IDENTIFIER;
-	t.TokenData.string = strdup(id);
-	AddToken(arr, t);
+	t.tokenData.string = strdup(id);
+	add_token(arr, t);
 }
 
 enum TType word_to_type(char *word) {
@@ -66,7 +66,7 @@ enum TType word_to_type(char *word) {
 
 int main(int argc, char *argv[]) {
 	TokenArray tokenArray;
-	InitTokenArray(&tokenArray);
+	init_token_array(&tokenArray);
 	for (int i = 1; i < argc; i++) {
 		if (word_to_type(argv[i]) == TOKEN_IDENTIFIER) {
 			add_id(&tokenArray, argv[i]);

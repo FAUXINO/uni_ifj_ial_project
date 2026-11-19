@@ -17,48 +17,48 @@ typedef struct ScopeEntry {
 
 static void gen_expression(ASTNode* expr);
 static void gen_statement(ASTNode* stmt);
-static void gen_block(ASTNode* block, bool keep_result);
+static void gen_block(ASTNode* block, bool keepResult);
 static void gen_function(ASTNode* node);
-static void gen_if(ASTNode* stmt, bool keep_result);
+static void gen_if(ASTNode* stmt, bool keepResult);
 static void emit_builtin_functions(void);
 
-static ASTNode* current_function;
-static ASTNode* current_program;
+static ASTNode* currentFunction;
+static ASTNode* currentProgram;
 
 static ScopeEntry* scope = NULL;
-static size_t scope_size = 0;
-static size_t scope_capacity = 0;
-static int scope_counter = 0;
+static size_t scopeSize = 0;
+static size_t scopeCapacity = 0;
+static int scopeCounter = 0;
 
 static void scope_push(char* orig, char* unique) {
-	if (scope_size == scope_capacity) {
-		if (scope_capacity == 0) {
-			scope_capacity = 16;
+	if (scopeSize == scopeCapacity) {
+		if (scopeCapacity == 0) {
+			scopeCapacity = 16;
 		} else {
-			scope_capacity *= 2;
+			scopeCapacity *= 2;
 		}
-		ScopeEntry* tmp = realloc(scope, scope_capacity * sizeof(ScopeEntry));
+		ScopeEntry* tmp = realloc(scope, scopeCapacity * sizeof(ScopeEntry));
 		if (tmp == NULL) {
 			error_exit(ERR_INTERNAL, 0, "Memory reallocation failed");
 		}
 		scope = tmp;
 	}
-	scope[scope_size].orig = orig;
-	scope[scope_size].unique = unique;
+	scope[scopeSize].orig = orig;
+	scope[scopeSize].unique = unique;
 
-	scope_size++;
+	scopeSize++;
 }
 
-static void scope_pop_to(size_t old_size) {
-	while (scope_size > old_size) {
-		scope_size--;
-		free(scope[scope_size].orig);
-		free(scope[scope_size].unique);
+static void scope_pop_to(size_t oldSize) {
+	while (scopeSize > oldSize) {
+		scopeSize--;
+		free(scope[scopeSize].orig);
+		free(scope[scopeSize].unique);
 	}
 }
 
 static char* scope_lookup(const char* name) {
-	for (size_t i = scope_size; i > 0; i--) {
+	for (size_t i = scopeSize; i > 0; i--) {
 		if (strcmp(scope[i - 1].orig, name) == 0) {
 			return scope[i - 1].unique;
 		}
@@ -66,8 +66,8 @@ static char* scope_lookup(const char* name) {
 	return NULL;
 }
 
-static void rename_ref(char** name_ptr) {
-	char* tmp = scope_lookup(*name_ptr);
+static void rename_ref(char** namePtr) {
+	char* tmp = scope_lookup(*namePtr);
 	if (tmp == NULL) {
 		return;
 	}
@@ -75,8 +75,8 @@ static void rename_ref(char** name_ptr) {
 	if (copy == NULL) {
 		error_exit(ERR_INTERNAL, 0, "Duplication of strings failed");
 	}
-	free(*name_ptr);
-	*name_ptr = copy;
+	free(*namePtr);
+	*namePtr = copy;
 }
 
 static void rename_vars(ASTNode* node) {
@@ -85,7 +85,7 @@ static void rename_vars(ASTNode* node) {
 	}
 	switch (node->kind) {
 		case NODE_BLOCK: {
-			size_t tmp = scope_size;
+			size_t tmp = scopeSize;
 			for (size_t i = 0; i < node->block.statements.size; i++) {
 				rename_vars(node->block.statements.items[i]);
 			}
@@ -96,17 +96,17 @@ static void rename_vars(ASTNode* node) {
 			rename_vars(node->declaration.initExpression);
 			char buf[256];
 			snprintf(buf, sizeof buf, "%s$%d", node->declaration.name,
-					 ++scope_counter);
-			char* for_scope = strdup(buf);
-			if (for_scope == NULL) {
+					 ++scopeCounter);
+			char* forScope = strdup(buf);
+			if (forScope == NULL) {
 				error_exit(ERR_INTERNAL, 0, "Duplication of strings failed");
 			}
-			char* for_node = strdup(buf);
-			if (for_node == NULL) {
+			char* forNode = strdup(buf);
+			if (forNode == NULL) {
 				error_exit(ERR_INTERNAL, 0, "Duplication of strings failed");
 			}
-			scope_push(node->declaration.name, for_scope);
-			node->declaration.name = for_node;
+			scope_push(node->declaration.name, forScope);
+			node->declaration.name = forNode;
 			break;
 		}
 		case NODE_ASSIGNMENT:
@@ -365,27 +365,27 @@ static void gen_predeclare(ASTNode* node) {
 	}
 }
 
-static void gen_if(ASTNode* stmt, bool keep_result) {
+static void gen_if(ASTNode* stmt, bool keepResult) {
 	if (stmt == NULL) {
 		return;
 	}
 	int n = get_unique_label_id();
 	gen_expression(stmt->ifStatement.condition);
 	fprintf(stdout, "PUSHS bool@false\nJUMPIFEQS $if$else$%d\n", n);
-	gen_block(stmt->ifStatement.thenBlock, keep_result);
+	gen_block(stmt->ifStatement.thenBlock, keepResult);
 	fprintf(stdout, "JUMP $if$end$%d\n", n);
 	fprintf(stdout, "LABEL $if$else$%d\n", n);
 	if (stmt->ifStatement.elseBlock != NULL) {
-		gen_block(stmt->ifStatement.elseBlock, keep_result);
-	} else if (keep_result) {
+		gen_block(stmt->ifStatement.elseBlock, keepResult);
+	} else if (keepResult) {
 		fprintf(stdout, "PUSHS nil@nil\n");
 	}
 	fprintf(stdout, "LABEL $if$end$%d\n", n);
 }
 
-static void gen_block(ASTNode* block, bool keep_result) {
+static void gen_block(ASTNode* block, bool keepResult) {
 	if (block == NULL || block->block.statements.size == 0) {
-		if (keep_result) {
+		if (keepResult) {
 			fprintf(stdout, "PUSHS nil@nil\n");
 			return;
 		}
@@ -394,13 +394,13 @@ static void gen_block(ASTNode* block, bool keep_result) {
 
 	for (size_t i = 0; i < block->block.statements.size; i++) {
 		ASTNode* stmt = block->block.statements.items[i];
-		if (keep_result == false || i != (block->block.statements.size - 1)) {
+		if (keepResult == false || i != (block->block.statements.size - 1)) {
 			gen_statement(stmt);
 		} else {
 			switch (stmt->kind) {
 				case NODE_EXPRESSION:
 					gen_expression_as(stmt->expressionStatement.expression,
-									  current_function->function.returnType);
+									  currentFunction->function.returnType);
 					break;
 				case NODE_IF:
 					gen_if(stmt, true);
@@ -466,11 +466,11 @@ static void gen_statement(ASTNode* stmt) {
 		case NODE_RETURN:
 			if (stmt->returnStatement.expression != NULL) {
 				gen_expression_as(stmt->returnStatement.expression,
-								  current_function->function.returnType);
+								  currentFunction->function.returnType);
 			} else {
 				fprintf(stdout, "PUSHS nil@nil\n");
 			}
-			if (current_function->function.returnType == DATA_UNIT) {
+			if (currentFunction->function.returnType == DATA_UNIT) {
 				fprintf(stdout, "POPS GF@$trash\nPUSHS nil@nil\n");
 			}
 			fprintf(stdout, "POPFRAME\nRETURN\n");
@@ -627,12 +627,12 @@ static void gen_expression(ASTNode* expr) {
 				break;
 			}
 			ASTNode* callee = NULL;
-			for (size_t i = 0; i < current_program->program.functions.size;
+			for (size_t i = 0; i < currentProgram->program.functions.size;
 				 i++) {
-				if (strcmp(current_program->program.functions.items[i]
+				if (strcmp(currentProgram->program.functions.items[i]
 							   ->function.name,
 						   expr->functionCall.name) == 0) {
-					callee = current_program->program.functions.items[i];
+					callee = currentProgram->program.functions.items[i];
 					break;
 				}
 			}
@@ -656,7 +656,7 @@ static void gen_function(ASTNode* node) {
 	if (node == NULL || node->kind != NODE_FUNCTION) {
 		return;
 	}
-	current_function = node;
+	currentFunction = node;
 	fprintf(stdout, "LABEL $%s\n", node->function.name);
 
 	fprintf(stdout, "CREATEFRAME\n");
@@ -678,7 +678,7 @@ static void gen_function(ASTNode* node) {
 }
 
 void code_gen(ASTNode* node) {
-	current_program = node;
+	currentProgram = node;
 	if (node == NULL || node->kind != NODE_PROGRAM) {
 		return;
 	}
@@ -703,8 +703,8 @@ void code_gen(ASTNode* node) {
 	}
 	emit_builtin_functions();
 	free(scope);
-	scope_capacity = 0;
-	scope_size = 0;
+	scopeCapacity = 0;
+	scopeSize = 0;
 	scope = NULL;
 }
 
@@ -737,7 +737,7 @@ void emit_int_literal(long long int value) {
 
 void emit_double_literal(double value) { fprintf(stdout, "float@%a", value); }
 
-static int label_id = 0;
-int get_unique_label_id(void) { return ++label_id; }
+static int labelId = 0;
+int get_unique_label_id(void) { return ++labelId; }
 
 void emit_nil_literal(void) { fprintf(stdout, "nil@nil"); }

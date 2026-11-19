@@ -65,14 +65,14 @@ enum TType {
 };
 
 typedef union data {
-	int int_lit;
-	double double_lit;
+	int intLit;
+	double doubleLit;
 	char *string;
-} Token_data;
+} TokenData;
 
 typedef struct token {
 	enum TType type;
-	Token_data TokenData;
+	TokenData tokenData;
 	int line;
 	int column;
 } Token;

@@ -82,7 +82,7 @@ Token* peek_at(Parser* parser, size_t offset) {
 void prolog(Parser* parser) {
 	expect(parser, TOKEN_IMPORT);
 	Token* iden = expect(parser, TOKEN_IDENTIFIER);
-	if (strcmp(iden->TokenData.string, "ifj26") != 0) {
+	if (strcmp(iden->tokenData.string, "ifj26") != 0) {
 		syntax_error(parser, "bad import");
 	}
 	expect(parser, TOKEN_DOT);
@@ -122,7 +122,7 @@ ASTNode* function(Parser* parser) {
 	node->function.isMain = main_opt(parser);
 	expect(parser, TOKEN_DEF);
 	node->function.name =
-		strdup(expect(parser, TOKEN_IDENTIFIER)->TokenData.string);
+		strdup(expect(parser, TOKEN_IDENTIFIER)->tokenData.string);
 	if (node->function.name == NULL) {
 		error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
 	}
@@ -246,7 +246,7 @@ void parameter(Parser* parser, ASTNode* funcNode) {
 	}
 	funcNode->function.params = tmp;
 	funcNode->function.params[funcNode->function.paramCount].name =
-		strdup(idenName->TokenData.string);
+		strdup(idenName->tokenData.string);
 	if (funcNode->function.params[funcNode->function.paramCount].name == NULL) {
 		error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
 	}
@@ -425,7 +425,7 @@ ASTNode* declaration_var(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_DECLARATION, peek_at(parser, 0)->line);
 	node->declaration.isVar = var_kind(parser);
 	node->declaration.name =
-		strdup(expect(parser, TOKEN_IDENTIFIER)->TokenData.string);
+		strdup(expect(parser, TOKEN_IDENTIFIER)->tokenData.string);
 	if (node->declaration.name == NULL) {
 		error_exit(ERR_INTERNAL, 0,
 				   "Memory allocation failed");	 // strdup vola malloc interne,
@@ -544,7 +544,7 @@ ASTNode* simple_statement(Parser* parser) {
 ASTNode* assignment(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_ASSIGNMENT, peek_at(parser, 0)->line);
 	node->assignment.name =
-		strdup(expect(parser, TOKEN_IDENTIFIER)->TokenData.string);
+		strdup(expect(parser, TOKEN_IDENTIFIER)->tokenData.string);
 	if (node->assignment.name == NULL) {
 		error_exit(ERR_INTERNAL, 0,
 				   "Memory allocation failed");	 // strdup vola malloc
