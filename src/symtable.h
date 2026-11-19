@@ -4,20 +4,20 @@
 #include <stdbool.h>
 
 #include "hashtable.h"
-#include "zasobnik.h"
 #include "types.h"
+#include "zasobnik.h"
 
 typedef struct {
 	DataType type;
-	bool is_mutable;
+	bool isMutable;
 } SymVar;
 
 typedef struct {
-	size_t param_count;
-	DataType return_type;
-	DataType* param_types;
-	bool has_return_type;
-	bool is_builtin;
+	size_t paramCount;
+	DataType returnType;
+	DataType* paramTypes;
+	bool hasReturnType;
+	bool isBuiltin;
 } SymFunc;
 
 typedef struct {
@@ -29,7 +29,7 @@ bool st_init(SymTable* st);
 void st_destroy(SymTable* st);
 bool st_enter_scope(SymTable* st);
 void st_leave_scope(SymTable* st);
-bool st_add_var(SymTable* st, const char* name, DataType type, bool is_mutable);
+bool st_add_var(SymTable* st, const char* name, DataType type, bool isMutable);
 SymVar* st_find_var(SymTable* st, const char* name);
 bool st_add_func(SymTable* st, const char* name, SymFunc* func);
 SymFunc* st_find_func(SymTable* st, const char* name);

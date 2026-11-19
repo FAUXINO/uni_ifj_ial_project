@@ -75,7 +75,7 @@ void preceden_push(TStack* stack, PrecedenItemType type, PrecedenIndex index,
 	item->token = token;
 	item->node = node;
 	data.ptr = item;
-	Push(stack, data);
+	push(stack, data);
 }
 
 PrecedenItem* preceden_top_terminal(TStack* stack) {
@@ -119,7 +119,7 @@ void preceden_insert_mark(TStack* stack) {
 	if (prev == NULL) {
 		TData data;
 		data.ptr = mark;
-		Push(stack, data);
+		push(stack, data);
 	} else {
 		TSElem* newElem = malloc(sizeof(TSElem));
 		if (newElem == NULL) {
@@ -132,9 +132,9 @@ void preceden_insert_mark(TStack* stack) {
 }
 
 void preceden_dispose(TStack* stack) {
-	while (!IsEmpty(stack)) {
-		free(Top(stack).ptr);
-		Pop(stack);
+	while (!is_empty(stack)) {
+		free(top(stack).ptr);
+		pop(stack);
 	}
 }
 
@@ -192,7 +192,7 @@ PrecedenIndex token_to_preceden(enum TType type) {
 
 ASTNode* preceden_analyze(Parser* parser) {
 	TStack stack;
-	InitStack(&stack);
+	init_stack(&stack);
 	preceden_push(&stack, ITEM_TERMINAL, PRECEDEN_STACK_BOTTOM, NULL,
 				  NULL);  // dollar na dno
 
@@ -258,10 +258,10 @@ ASTNode* preceden_analyze(Parser* parser) {
 				break;
 			case 'D': {
 				PrecedenItemType topItem =
-					((PrecedenItem*)Top(&stack).ptr)->type;
+					((PrecedenItem*)top(&stack).ptr)->type;
 				if (topItem == ITEM_NETERMINAL) {
 					done = true;
-					result = ((PrecedenItem*)Top(&stack).ptr)->node;
+					result = ((PrecedenItem*)top(&stack).ptr)->node;
 				} else {
 					syntax_error(parser, "invalid expression");
 				}
@@ -287,8 +287,8 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 	int i = 0;
 	PrecedenItem* arr[3];  // maximalne 3 polozky na redukci, jinak chyba
 	while (true) {
-		PrecedenItem* item = (PrecedenItem*)Top(stack).ptr;
-		Pop(stack);
+		PrecedenItem* item = (PrecedenItem*)top(stack).ptr;
+		pop(stack);
 		if (item->type == ITEM_MARK) {
 			free(item);
 			break;
@@ -319,7 +319,7 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 		}
 		newNode = create_ast_node(NODE_FUNCTION_CALL, arr[1]->token->line);
 		newNode->functionCall.name =
-			strdup(preceden_member_to_fce(arr[0]->token->TokenData.string));
+			strdup(preceden_member_to_fce(arr[0]->token->tokenData.string));
 		if (newNode->functionCall.name == NULL) {
 			error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
 		}
@@ -376,7 +376,7 @@ ASTNode* preceden_function_call(Parser* parser) {
 	expect(parser, TOKEN_LPAREN);
 
 	ASTNode* funcNode = create_ast_node(NODE_FUNCTION_CALL, token->line);
-	funcNode->functionCall.name = strdup(token->TokenData.string);
+	funcNode->functionCall.name = strdup(token->tokenData.string);
 	if (funcNode->functionCall.name == NULL) {
 		error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
 	}
@@ -413,7 +413,7 @@ ASTNode* preceden_term_node(Token* token) {
 	switch (token->type) {
 		case TOKEN_IDENTIFIER: {
 			ASTNode* node = create_ast_node(NODE_IDENTIFIER, token->line);
-			node->identifier.name = strdup(token->TokenData.string);
+			node->identifier.name = strdup(token->tokenData.string);
 			if (node->identifier.name == NULL) {
 				error_exit(
 					ERR_INTERNAL, 0,
@@ -425,19 +425,19 @@ ASTNode* preceden_term_node(Token* token) {
 		case TOKEN_INT_LITERAL: {
 			ASTNode* node = create_ast_node(NODE_LITERAL, token->line);
 			node->dataType = DATA_INT;
-			node->literal.value.intValue = token->TokenData.int_lit;
+			node->literal.value.intValue = token->tokenData.intLit;
 			return node;
 		}
 		case TOKEN_DOUBLE_LITERAL: {
 			ASTNode* node = create_ast_node(NODE_LITERAL, token->line);
 			node->dataType = DATA_DOUBLE;
-			node->literal.value.doubleValue = token->TokenData.double_lit;
+			node->literal.value.doubleValue = token->tokenData.doubleLit;
 			return node;
 		}
 		case TOKEN_STRING_LITERAL: {
 			ASTNode* node = create_ast_node(NODE_LITERAL, token->line);
 			node->dataType = DATA_STRING;
-			node->literal.value.stringValue = strdup(token->TokenData.string);
+			node->literal.value.stringValue = strdup(token->tokenData.string);
 			if (node->literal.value.stringValue == NULL) {
 				error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
 			}

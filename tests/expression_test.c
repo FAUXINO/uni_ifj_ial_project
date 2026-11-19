@@ -5,20 +5,20 @@
 
 #include "parser.h"
 
-void add(TokenArray *arr, enum TType type) {
+void add(TokenArray* arr, enum TType type) {
 	Token t;
 	t.type = type;
-	AddToken(arr, t);
+	add_token(arr, t);
 }
 
-void add_id(TokenArray *arr, const char *id) {
+void add_id(TokenArray* arr, const char* id) {
 	Token t;
 	t.type = TOKEN_IDENTIFIER;
-	t.TokenData.string = strdup(id);
-	AddToken(arr, t);
+	t.tokenData.string = strdup(id);
+	add_token(arr, t);
 }
 
-enum TType word_to_type(char *word) {
+enum TType word_to_type(char* word) {
 	if (strcmp(word, "+") == 0) {
 		return TOKEN_PLUS;
 	} else if (strcmp(word, "-") == 0) {
@@ -64,9 +64,9 @@ enum TType word_to_type(char *word) {
 	}
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
 	TokenArray tokenArray;
-	InitTokenArray(&tokenArray);
+	init_token_array(&tokenArray);
 	for (int i = 1; i < argc; i++) {
 		if (word_to_type(argv[i]) == TOKEN_IDENTIFIER) {
 			add_id(&tokenArray, argv[i]);
@@ -79,7 +79,7 @@ int main(int argc, char *argv[]) {
 	Parser parser;
 	parser.tokens = &tokenArray;
 	parser.currentIndex = 0;
-	ASTNode *tree = preceden_analyze(&parser);
+	ASTNode* tree = preceden_analyze(&parser);
 
 	if (peek_at(&parser, 0)->type == TOKEN_EOF) {
 		printf("ok\n");

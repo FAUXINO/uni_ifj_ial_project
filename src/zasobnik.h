@@ -10,23 +10,23 @@
 #include <stdbool.h>
 
 typedef union tdata {
-    int x;
-    void* ptr;
+	int x;
+	void* ptr;
 } TData;
 
 typedef struct tselem {
-    TData data;
-    struct tselem* next;
+	TData data;
+	struct tselem* next;
 
 } TSElem;
 
 typedef struct tstack {
-    TSElem* top;
+	TSElem* top;
 } TStack;
 
-void InitStack(TStack* s);
-void Push(TStack* s, TData d);
-void Pop(TStack* s);
-TData Top(TStack* s);
-bool IsEmpty(TStack* s);
+void init_stack(TStack* s);
+void push(TStack* s, TData d);
+void pop(TStack* s);
+TData top(TStack* s);
+bool is_empty(TStack* s);
 #endif

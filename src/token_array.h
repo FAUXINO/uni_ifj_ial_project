@@ -12,24 +12,24 @@
 #include "token.h"
 
 typedef struct tokenArray {
-    Token* token;
+	Token* token;
 
-    size_t size;
+	size_t size;
 
-    size_t capacity;
+	size_t capacity;
 
 } TokenArray;
 
-void InitTokenArray(TokenArray* tokenArray);
+void init_token_array(TokenArray* tokenArray);
 
-void AddToken(TokenArray* tokenArray, Token token);
+void add_token(TokenArray* tokenArray, Token token);
 
-Token GetToken(TokenArray* tokenArray, size_t n);
+Token get_token(TokenArray* tokenArray, size_t n);
 
-void FreeTokenArray(TokenArray* tokenArray);
+void free_token_array(TokenArray* tokenArray);
 
-void PrintTokenArray(TokenArray* tokenArray);
+void print_token_array(TokenArray* tokenArray);
 
-const char* TokenTypeToString(enum TType type);
+const char* token_type_to_string(enum TType type);
 
 #endif
