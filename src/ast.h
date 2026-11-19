@@ -1,3 +1,8 @@
+/**
+ * Projekt: Implementace překladače imperativního jazyka IFJ26
+ * Autor: Petr Novák (xnovakp02)
+ */
+
 #ifndef AST_H
 #define AST_H
 #include <stdbool.h>
