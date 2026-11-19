@@ -20,3 +20,6 @@ __MACOSX/
 .idea/
 expression_test
 test_ast
+
+# Dokumentace
+docs/doxygen/

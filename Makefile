@@ -8,7 +8,7 @@ TARGET = ifj26
 SRCS = src/main.c src/scanner.c src/parser.c src/codegen.c src/token_array.c src/zasobnik.c src/ast.c src/error.c src/expression.c src/semantic.c src/symtable.c src/hashtable.c
 OBJS = $(SRCS:.c=.o)
 
-.PHONY: build all check build-check test clean
+.PHONY: build all check build-check test clean doc
 
 # Výchozí cíl pro hodnocení a překlad na serveru Merlin (pouze překlad)
 build: $(TARGET)
@@ -34,3 +34,6 @@ test: build
 
 clean:
 	rm -f $(OBJS) $(TARGET)
+
+doc:
+	doxygen Doxyfile
