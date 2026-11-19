@@ -17,6 +17,8 @@ typedef struct {
     enum TType type;
 } Keyword;
 
+// AI (Claude): Vytvoření statického pole klíčových slov 
+// Prompt: Doplň mi do tohoto pole všechna klíčová slova z enum typu tokenu za pomoci Keyword structu ve stylu {"def", TOKEN_DEF}
 static const Keyword kwTable[] = {
     {"def", TOKEN_DEF},        {"do", TOKEN_DO},
     {"else", TOKEN_ELSE},      {"if", TOKEN_IF},
