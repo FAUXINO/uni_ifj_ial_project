@@ -1,6 +1,10 @@
 /**
+ * @file ast.h
+ * @brief Hlavní soubor pro AST(abstraktní syntaktický strom).
+ *
  * Projekt: Implementace překladače imperativního jazyka IFJ26
- * Autor: Petr Novák (xnovakp02)
+ *
+ * @author Petr Novák (xnovakp02)
  */
 
 #ifndef AST_H
@@ -10,6 +14,9 @@
 
 #include "types.h"
 
+/**
+ * @brief Typ operátoru v AST. Používá se pro binární a unární operátory.
+ */
 typedef enum {
 	OP_ADD,
 	OP_SUB,
@@ -28,6 +35,10 @@ typedef enum {
 	OP_OR
 } OperatorType;
 
+/**
+ * @brief Typ uzlu v AST. Každý typ uzlu reprezentuje jiný prvek jazyka.
+ * Podle kind se pozná, která položka unie v ASTNode je platná.
+ */
 typedef enum {
 	// programova struktura
 	NODE_PROGRAM,
@@ -51,21 +62,34 @@ typedef enum {
 
 typedef struct ASTNode ASTNode;
 
+/**
+ * @brief Struktura pro seznam uzlů AST. Používá se pro seznam funkcí, příkazů a
+ * argumentů.
+ */
 typedef struct {
-	ASTNode** items;
-	size_t size;
-	size_t capacity;
+	ASTNode** items; /**< Pole ukazatelů na uzly AST.*/
+	size_t size;	 /**< Počet uzlů.*/
+	size_t capacity; /**< Velikost alokovaného pole. Když se zaplní nodelist_add
+						ho zvětší. */
 } Nodelist;
 
+/**
+ * @brief Struktura pro parametr funkce. Obsahuje jméno a typ parametru.
+ */
 typedef struct {
-	char* name;
-	DataType type;
+	char* name;	   /**< Jméno parametru. */
+	DataType type; /**< Datový typ parametru. */
 } Parameter;
 
+/**
+ * @brief Struktura pro uzel AST. Obsahuje typ uzlu, datový typ, číslo řádku a
+ * unii pro různé typy uzlů.
+ */
 struct ASTNode {
-	DataType dataType;
-	KindOfNode kind;
-	int lineNum;
+	DataType
+		dataType; /**< Datový typ uzlu(u literalů parser, jinak semantika). */
+	KindOfNode kind; /**< Typ uzlu určující platnou položku unie. */
+	int lineNum;	 /**< Číslo řádku, na kterém se uzel nachází. */
 
 	// AI (Claude): Navrh struktury unionu pro AST
 	// Prompt (priblizne zneni): "Navrhni mi strukturu unionu pro uzly AST,
@@ -95,7 +119,8 @@ struct ASTNode {
 		struct {
 			char* name;
 			Nodelist args;
-			bool isMember;
+			bool isMember; /**< true, pokud se jedná o volání z teckove
+							  notace(VALMEM) */
 		} functionCall;
 		// prrikazy
 		struct {
@@ -140,9 +165,43 @@ struct ASTNode {
 	};
 };
 
+/**
+ * @brief Funkce pro vytvoření nového uzlu AST. Uzel se alokuje přes calloc,
+ * takže ostatní položky jsou vynulovány na 0/NULL/FALSE.
+ * @param kind Typ uzlu.
+ * @param lineNum Číslo řádku, na kterém se uzel nachází.
+ * @return Ukazatel na nově vytvořený uzel AST.
+ */
 ASTNode* create_ast_node(KindOfNode kind, int lineNum);
+
+/**
+ * @brief Funkce pro inicializaci seznamu uzlů AST. Nastaví velikost a kapacitu
+ * na 0. Pole se alokuje až v nodelist_add.
+ * @param list Ukazatel na seznam uzlů AST.
+ */
 void nodelist_init(Nodelist* list);
+
+/**
+ * @brief Funkce pro přidání uzlu AST do seznamu. Pokud je seznam plný, zvětší
+ * kapacitu. Při prvním přidání alokuje pole pro 8 uzlů, při zaplnění kapacitu
+ * 2x.
+ * @param list Ukazatel na seznam uzlů AST.
+ * @param node Ukazatel na uzel AST, který se má přidat do seznamu.
+ */
 void nodelist_add(Nodelist* list, ASTNode* node);
+
+/**
+ * @brief Funkce pro uvolnění paměti seznamu uzlů AST. Uvolní všechny uzly a
+ * pole.
+ * @param list Ukazatel na seznam uzlů AST.
+ */
+void nodelist_free(Nodelist* list);
+
+/**
+ * @brief Rekurzivně uvolní uzel AST včetně všech jeho potomků a řetězců. Pro
+ * NULL nic nedělá.
+ * @param node Ukazatel na uzel AST.
+ */
 void node_free(ASTNode* node);
 
 #endif
