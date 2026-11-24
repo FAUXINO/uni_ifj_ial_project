@@ -95,6 +95,7 @@ struct ASTNode {
 		struct {
 			char* name;
 			Nodelist args;
+			bool isMember;
 		} functionCall;
 		// prrikazy
 		struct {

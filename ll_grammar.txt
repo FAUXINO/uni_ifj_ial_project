@@ -33,7 +33,7 @@ pozn. All caps jsou tokeny, rest jsou {}, opt jsou []
 30. block_statement => if_statement
 31. block_statement -> while_statement
 32. simple_line -> simple_statement simple_statement_rest NEWLINE
-33. simple_statement_rest -> SEMICOL simple_statement simple_statement_rest
+33. simple_statement_rest -> SEMICOL statement_opt
 34. simple_statement_rest -> ε
 35. declaration_var -> var_kind IDENTIFIER type_opt ASSIGN expression
 36. var_kind -> VAR
@@ -56,5 +56,7 @@ pozn. All caps jsou tokeny, rest jsou {}, opt jsou []
 53. else_block -> if_statement
 54. else_block -> block
 55. type -> BOOLEAN
+56. statement_opt -> simple_statement simple_statement_rest 
+57. statement_opt -> ε
 // konflikt [simple_statement, IDENTIFIER] mezi 46 a 48 resim pohledem na dalsi token:
 // ASSIGN -> 46, jinak -> 48 (jedine misto, kam parser kouka o 2 tokeny dopredu)
