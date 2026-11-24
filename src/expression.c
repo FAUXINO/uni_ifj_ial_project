@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
 #include "ast.h"
 #include "error.h"
 #include "parser.h"
@@ -25,7 +26,8 @@ ASTNode* preceden_argument(Parser* parser);
 static const char* preceden_member_to_fce(const char* member);
 
 /**
- * @brief Každá hodnota reprezentuje jeden terminál precedenční tabulky. Pořadí hodnot také musí odpovídat řádkům a sloupcům precTable.
+ * @brief Každá hodnota reprezentuje jeden terminál precedenční tabulky. Pořadí
+ * hodnot také musí odpovídat řádkům a sloupcům precTable.
  */
 typedef enum {
 	PRECEDEN_UNARY,
@@ -40,14 +42,25 @@ typedef enum {
 	PRECEDEN_OR,
 	PRECEDEN_NOT,
 	PRECEDEN_DOT,
-	PRECEDEN_STACK_BOTTOM,	/**< konec zasobniku a konec vyrazu na vstupu */
+	PRECEDEN_STACK_BOTTOM, /**< konec zasobniku a konec vyrazu na vstupu */
 } PrecedenIndex;
 
 /**
  * @brief Typ položky na zásobníku precedenční analýzy.
  */
-typedef enum { ITEM_TERMINAL, ITEM_NETERMINAL, ITEM_MARK } PrecedenItemType; /**<TERMINAL = token ze vstupu, NETERMINAL = zredukovaný výraz E s AST uzlem, MARK = značka < */
+typedef enum {
+	ITEM_TERMINAL,
+	ITEM_NETERMINAL,
+	ITEM_MARK
+} PrecedenItemType; /**<TERMINAL = token ze vstupu, NETERMINAL = zredukovaný
+					   výraz E s AST uzlem, MARK = značka < */
 
+/**
+ * @brief Precedenční tabulka pro operátory. Řádek je terminál na vrcholu
+ * zásobníku, sloupec terminál na vstupu. < = shift + vložení značky(mark), > =
+ * redukce, = = shift bez značky, D = výraz úspěšně zredukován, _ = chyba
+ * Přehlednější zobrazení tabulky je v dokumentaci projektu.
+ */
 static const char precTable[13][13] = {
 	//  u+-  */   +-   rel  eq   (    )    id   &&   ||   !  dot  $
 	{'<', '>', '>', '>', '>', '<', '>', '<', '>', '>', '<', '<', '>'},	// u+-
@@ -65,14 +78,27 @@ static const char precTable[13][13] = {
 	{'<', '<', '<', '<', '<', '<', '_', '<', '<', '<', '<', '<', 'D'},	// $
 };
 
+/**
+ * @brief Struktura položky na zásobníku precedenční analýzy.
+ */
 typedef struct {
-	PrecedenItemType type;
-	PrecedenIndex index;
-	Token* token;
-	ASTNode* node;
+	PrecedenItemType type; /**< Terminál, neterminál, mark. */
+	PrecedenIndex
+		index; /**< Třída terminálu v precTable, používá se jen u terminálů. */
+	Token* token; /**< Vstupní token u terminálu. U neterminálů a značek je
+					 NULL. */
+	ASTNode*
+		node; /**< Uzel u neterminálu, má ho i terminál vzniklý z FUNEXP. */
 } PrecedenItem;
 
-// help funkce pro zasobnik
+/**
+ * @brief Funkce pro vložení položky na vrchol zásobníku precedenční analýzy.
+ * @param stack Ukazatel na zásobník.
+ * @param type Typ položky (terminál, neterminál, značka).
+ * @param index Třída terminálu v precTable, používá se jen u terminálů.
+ * @param token Vstupní token u terminálu. U neterminálů a značek je NULL.
+ * @param node Uzel u neterminálu, má ho i terminál vzniklý z FUNEXP.
+ */
 void preceden_push(TStack* stack, PrecedenItemType type, PrecedenIndex index,
 				   Token* token, ASTNode* node) {
 	TData data;
@@ -88,6 +114,13 @@ void preceden_push(TStack* stack, PrecedenItemType type, PrecedenIndex index,
 	push(stack, data);
 }
 
+/**
+ * @brief Funkce pro získání vrchního terminálu ze zásobníku precedenční
+ * analýzy. Přeskakuje neterminály a značky protože terminál nemusí být na
+ * vrcholu zásobníku.
+ * @param stack Ukazatel na zásobník.
+ * @return Ukazatel na vrchní terminál, pokud je na zásobníku, jinak NULL.
+ */
 PrecedenItem* preceden_top_terminal(TStack* stack) {
 	TSElem* elem = stack->top;
 	while (elem != NULL) {
@@ -103,6 +136,11 @@ PrecedenItem* preceden_top_terminal(TStack* stack) {
 	return NULL;
 }
 
+/**
+ * @brief Funkce pro vložení značky < (ITEM_MARK) hned za nejvrchnější terminál,
+ * tedy pod neterminály, které nad ním leží.
+ * @param stack Ukazatel na zásobník.
+ */
 void preceden_insert_mark(TStack* stack) {
 	TSElem* elem = stack->top;
 	TSElem* prev = NULL;
@@ -126,11 +164,13 @@ void preceden_insert_mark(TStack* stack) {
 	mark->token = NULL;
 	mark->node = NULL;
 
+	// terminal je na vrcholu, staci push
 	if (prev == NULL) {
 		TData data;
 		data.ptr = mark;
 		push(stack, data);
-	} else {
+	} else {  // nad terminalem lezi neterminal, a proto se znacka musi vlozit
+			  // doprostred seznamu mezi prev a terminal
 		TSElem* newElem = malloc(sizeof(TSElem));
 		if (newElem == NULL) {
 			error_exit(ERR_INTERNAL, 0, "Memory allocation failed");
@@ -141,6 +181,10 @@ void preceden_insert_mark(TStack* stack) {
 	}
 }
 
+/**
+ * @brief Funkce pro uvolnění všech položek na zásobníku precedenční analýzy.
+ * @param stack Ukazatel na zásobník.
+ */
 void preceden_dispose(TStack* stack) {
 	while (!is_empty(stack)) {
 		free(top(stack).ptr);
@@ -148,6 +192,12 @@ void preceden_dispose(TStack* stack) {
 	}
 }
 
+/**
+ * @brief Funkce pro převod tokenu na třídu terminálu v precTable.
+ * @param type Typ tokenu.
+ * @return Třída terminálu v precTable. Tokeny které do výrazu nepatří vrací
+ * PRECEDEN_STACK_BOTTOM(konec výrazu).
+ */
 PrecedenIndex token_to_preceden(enum TType type) {
 	switch (type) {
 		case TOKEN_MUL:
@@ -200,6 +250,7 @@ PrecedenIndex token_to_preceden(enum TType type) {
 	}
 }
 
+// Komentář v parser.h.
 ASTNode* preceden_analyze(Parser* parser) {
 	TStack stack;
 	init_stack(&stack);
@@ -214,13 +265,19 @@ ASTNode* preceden_analyze(Parser* parser) {
 		PrecedenItem* topTerm = preceden_top_terminal(&stack);
 		Token* token = peek_at(parser, 0);
 		PrecedenIndex input = token_to_preceden(token->type);
+		// ) bez paru v tomto vyrazu patri volani funkce FUNEXP, takze ukoncuje
+		// vyraz
 		if (input == PRECEDEN_RPAREN && parenNesting == 0) {
 			input = PRECEDEN_STACK_BOTTOM;
 		}
+		// + i - jsou unarni, pokud se ceka na operand (zacatek vyrazu, za
+		// operatorem nebo za LPAREN)
 		if (input == PRECEDEN_ADD_SUB && expectedOperand) {
 			input = PRECEDEN_UNARY;
 		}
 
+		// volani funkce FUNEXP se zpracuje cele najednou a na zasobnik jde jako
+		// terminal id s hotovym AST uzlem.
 		if (token->type == TOKEN_IDENTIFIER &&
 			peek_at(parser, 1)->type == TOKEN_LPAREN) {
 			if (precTable[topTerm->index][PRECEDEN_ID] != '<') {
@@ -287,12 +344,24 @@ ASTNode* preceden_analyze(Parser* parser) {
 	return result;
 }
 
+/**
+ * @brief Funkce pro zjištění, zda je daný index terminálem v precTable, který
+ * reprezentuje operátor. Platí jen pro binární operátory.
+ * @param index Index terminálu v precTable.
+ * @return Vrací true, pokud je terminál operátorem, jinak false.
+ */
 bool precenden_is_operator(PrecedenIndex index) {
 	return index == PRECEDEN_MUL_DIV || index == PRECEDEN_ADD_SUB ||
 		   index == PRECEDEN_REL || index == PRECEDEN_EQ ||
 		   index == PRECEDEN_AND || index == PRECEDEN_OR;
 }
 
+/**
+ * @brief Funkce pro redukci položek na zásobníku precedenční analýzy. Redukuje
+ * podle pravidel 1-19.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param stack Ukazatel na zásobník precedenční analýzy.
+ */
 void preceden_reduce(Parser* parser, TStack* stack) {
 	int i = 0;
 	PrecedenItem* arr[3];  // maximalne 3 polozky na redukci, jinak chyba
@@ -310,10 +379,14 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 		i++;
 	}
 
+	// arr[0] je posledni(prava) polozka handle a arr[i-1] první(leva), protoze
+	// se vybiraji ze zasobniku odshora
 	ASTNode* newNode = NULL;
 	if (i == 1 && arr[0]->type == ITEM_TERMINAL &&
 		arr[0]->index == PRECEDEN_ID)  // rule 14
 	{
+		// terminal z volani funkce FUNEXP ma uz hotovy AST uzel, ostatni se
+		// prevedou z tokenu na AST uzel.
 		if (arr[0]->node != NULL) {
 			newNode = arr[0]->node;
 		} else {
@@ -324,6 +397,8 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 			   arr[1]->index == PRECEDEN_DOT &&
 			   arr[0]->index == PRECEDEN_ID)  // rule 19
 	{
+		// kontrola TOKEN_IDENTIFIER brani zapisu x.5 nebo x.true, protoze
+		// PRECEDEN_ID zahrnuje vsechny literaly
 		if (arr[0]->token->type != TOKEN_IDENTIFIER) {
 			syntax_error(parser, "expected member name after dot");
 		}
@@ -382,6 +457,12 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 	preceden_push(stack, ITEM_NETERMINAL, 0, NULL, newNode);
 }
 
+/**
+ * @brief Funkce pro zpracování volání funkce(včetně FUNEXP). Předpokládá, že
+ * aktuální token je identifikátor a následuje LPAREN.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Vrací AST uzel reprezentující volání funkce.
+ */
 ASTNode* preceden_function_call(Parser* parser) {
 	Token* token = expect(parser, TOKEN_IDENTIFIER);
 	expect(parser, TOKEN_LPAREN);
@@ -420,6 +501,13 @@ ASTNode* preceden_function_call(Parser* parser) {
 	return funcNode;
 }
 
+/**
+ * @brief Funkce pro převod tokenu na AST uzel reprezentující terminál výrazu.
+ * Používá se při redukci pravidla 14.
+ * @param token Ukazatel na token.
+ * @return Vrací AST uzel reprezentující terminál výrazu. Vrací NODE_IDENTIFIER
+ * nebo NODE_LITERAL s odpovídajícími daty.
+ */
 ASTNode* preceden_term_node(Token* token) {
 	switch (token->type) {
 		case TOKEN_IDENTIFIER: {
@@ -471,6 +559,12 @@ ASTNode* preceden_term_node(Token* token) {
 	}
 }
 
+/**
+ * @brief Funkce pro převod tokenu na typ binárního operátoru v AST. Používá se
+ * při redukci pravidel 3-12, 16-17.
+ * @param type Typ tokenu.
+ * @return Vrací typ operátoru v AST. Pokud token není operátor, vyvolá chybu.
+ */
 OperatorType token_to_operator(enum TType type) {
 	switch (type) {
 		case TOKEN_PLUS:
@@ -503,12 +597,21 @@ OperatorType token_to_operator(enum TType type) {
 	}
 }
 
+/**
+ * @brief Funkce pro převod názvu člena na název funkce. Používá se při redukci
+ * pravidla 19.
+ * @param member Název člena.
+ * @return Vrací název funkce odpovídající členu. Pokud člen není podporován,
+ * vrací původní název člena.
+ */
 static const char* preceden_member_to_fce(const char* member) {
 	if (strcmp(member, "toString") == 0) {
 		return "toStr";
 	} else if (strcmp(member, "toInt") == 0) {
 		return "toInt";
 	} else if (strcmp(member, "floor") == 0) {
+		// $ nemuze byt v identifikatoru, takze interni $floor nekoliduje s
+		// uzivatelskou funkci floor
 		return "$floor";
 	} else if (strcmp(member, "length") == 0) {
 		return "strLength";
@@ -516,5 +619,10 @@ static const char* preceden_member_to_fce(const char* member) {
 	return member;
 }
 
-// argumenty uz cele zpracovava reduce
+/**
+ * @brief Funkce pro zpracování argumentu funkce. Používá precedenční analýzu
+ * pro zpracování výrazu.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Vrací AST uzel reprezentující argument funkce.
+ */
 ASTNode* preceden_argument(Parser* parser) { return preceden_analyze(parser); }
