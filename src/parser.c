@@ -318,19 +318,6 @@ bool expression_start(enum TType type) {
 	}
 }
 
-bool expression_end(enum TType type) {
-	switch (type) {
-		case TOKEN_NEWLINE:
-		case TOKEN_SEMICOL:
-		case TOKEN_THEN:
-		case TOKEN_DO:
-		case TOKEN_EOF:
-			return true;
-		default:
-			return false;
-	}
-}
-
 // vyrazy uz zpracovava precedencni analyza
 ASTNode* expression(Parser* parser) { return preceden_analyze(parser); }
 
