@@ -1,18 +1,22 @@
 /**
+ * @file expression.c
+ * @brief Hlavní soubor pro precedenční analýzu výrazů.
+ *
  * Projekt: Implementace překladače imperativního jazyka IFJ26
- * Autor: Petr Novák (xnovakp02)
+ *
+ * @author Petr Novák (xnovakp02)
  */
 
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 #include "ast.h"
 #include "error.h"
 #include "parser.h"
 #include "zasobnik.h"
 
+// Prototypy funkcí pro precedenční analýzu.
 void preceden_reduce(Parser* parser, TStack* stack);
 ASTNode* preceden_function_call(Parser* parser);
 OperatorType token_to_operator(enum TType type);
@@ -20,6 +24,9 @@ ASTNode* preceden_term_node(Token* token);
 ASTNode* preceden_argument(Parser* parser);
 static const char* preceden_member_to_fce(const char* member);
 
+/**
+ * @brief Každá hodnota reprezentuje jeden terminál precedenční tabulky. Pořadí hodnot také musí odpovídat řádkům a sloupcům precTable.
+ */
 typedef enum {
 	PRECEDEN_UNARY,
 	PRECEDEN_MUL_DIV,
@@ -33,10 +40,13 @@ typedef enum {
 	PRECEDEN_OR,
 	PRECEDEN_NOT,
 	PRECEDEN_DOT,
-	PRECEDEN_STACK_BOTTOM,	// konec zasobniku a konec vyrazu na vstupu
+	PRECEDEN_STACK_BOTTOM,	/**< konec zasobniku a konec vyrazu na vstupu */
 } PrecedenIndex;
 
-typedef enum { ITEM_TERMINAL, ITEM_NETERMINAL, ITEM_MARK } PrecedenItemType;
+/**
+ * @brief Typ položky na zásobníku precedenční analýzy.
+ */
+typedef enum { ITEM_TERMINAL, ITEM_NETERMINAL, ITEM_MARK } PrecedenItemType; /**<TERMINAL = token ze vstupu, NETERMINAL = zredukovaný výraz E s AST uzlem, MARK = značka < */
 
 static const char precTable[13][13] = {
 	//  u+-  */   +-   rel  eq   (    )    id   &&   ||   !  dot  $
