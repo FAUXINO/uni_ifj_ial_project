@@ -49,6 +49,7 @@ ASTNode* assignment(Parser* parser);
 ASTNode* expression_statement(Parser* parser);
 ASTNode* else_opt(Parser* parser);
 ASTNode* else_block(Parser* parser);
+void statement_opt(Parser* parser, Nodelist* list);
 
 void advance(Parser* parser) { parser->currentIndex++; }
 
@@ -408,9 +409,7 @@ void simple_statement_rest(Parser* parser, Nodelist* list) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_SEMICOL: {
 			expect(parser, TOKEN_SEMICOL);
-			ASTNode* node = simple_statement(parser);
-			nodelist_add(list, node);
-			simple_statement_rest(parser, list);
+			statement_opt(parser, list);
 			break;
 		}
 		case TOKEN_NEWLINE:
@@ -601,6 +600,29 @@ ASTNode* else_block(Parser* parser) {
 		default:
 			syntax_error(parser, "unexpected token");
 			return NULL;
+	}
+}
+
+// 56, 57. statement_opt
+void statement_opt(Parser* parser, Nodelist* list) {
+	Token* token = peek_at(parser, 0);
+	switch (token->type) {
+		case TOKEN_NEWLINE:
+			break;
+		case TOKEN_VAR:
+		case TOKEN_VAL:
+		case TOKEN_IDENTIFIER:
+		case TOKEN_RETURN:
+			nodelist_add(list, simple_statement(parser));
+			simple_statement_rest(parser, list);
+			break;
+		default:
+			if (expression_start(token->type) == true) {
+				nodelist_add(list, simple_statement(parser));
+				simple_statement_rest(parser, list);
+			} else {
+				syntax_error(parser, "unexpected token");
+			}
 	}
 }
 

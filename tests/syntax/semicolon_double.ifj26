@@ -1,0 +1,6 @@
+// Vygenerovano AI (Claude). Prompt: "Napis testovaci program v IFJ26 pro parser: semicolon_double"
+import ifj26.*
+
+@main def main(): Unit =
+    val x = 1;;
+    print(x)
