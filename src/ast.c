@@ -1,6 +1,10 @@
 /**
+ * @file ast.c
+ * @brief Hlavní soubor pro práci s AST (abstraktní syntaktický strom).
+ *
  * Projekt: Implementace překladače imperativního jazyka IFJ26
- * Autor: Petr Novák (xnovakp02)
+ *
+ * @author Petr Novák (xnovakp02)
  */
 
 #include "ast.h"
@@ -10,6 +14,7 @@
 #include "error.h"
 #include "types.h"
 
+// Komentář v ast.h.
 ASTNode* create_ast_node(KindOfNode kind, int lineNum) {
 	ASTNode* node = calloc(1, sizeof(ASTNode));
 	if (node == NULL) {
@@ -21,12 +26,14 @@ ASTNode* create_ast_node(KindOfNode kind, int lineNum) {
 	return node;
 }
 
+// Komentář v ast.h.
 void nodelist_init(Nodelist* list) {
 	list->items = NULL;
 	list->size = 0;
 	list->capacity = 0;
 }
 
+// Komentář v ast.h.
 void nodelist_add(Nodelist* list, ASTNode* node) {
 	if (list->size >= list->capacity) {
 		if (list->capacity == 0) {
@@ -46,6 +53,7 @@ void nodelist_add(Nodelist* list, ASTNode* node) {
 	list->size++;
 }
 
+// Komentář v ast.h.
 void nodelist_free(Nodelist* list) {
 	for (size_t i = 0; i < list->size; i++) {
 		node_free(list->items[i]);
@@ -53,6 +61,7 @@ void nodelist_free(Nodelist* list) {
 	free(list->items);
 }
 
+// Komentář v ast.h.
 void node_free(ASTNode* node) {
 	if (node == NULL) {
 		return;

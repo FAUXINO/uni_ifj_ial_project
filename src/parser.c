@@ -1,6 +1,10 @@
 /**
+ * @file parser.c
+ * @brief Hlavní soubor pro syntaktickou analýzu.
+ *
  * Projekt: Implementace překladače imperativního jazyka IFJ26
- * Autor: Petr Novák (xnovakp02)
+ *
+ * @author Petr Novák (xnovakp02)
  */
 
 #include "parser.h"
@@ -15,9 +19,12 @@
 #include "error.h"
 #include "token.h"
 
+// Prototypy funkcí pro syntaktickou analýzu.
+// Každá funkce odpovídá jednomu neterminálu v LL gramatice.
+// Toto však neplatí pro funkce expression a expression_start, které jsou jen
+// pomocné funkce.
 bool expression_start(enum TType type);
 ASTNode* expression(Parser* parser);
-
 void function_rest(Parser* parser, Nodelist* list);
 void prolog(Parser* parser);
 ASTNode* program(Parser* parser);
@@ -51,12 +58,15 @@ ASTNode* else_opt(Parser* parser);
 ASTNode* else_block(Parser* parser);
 void statement_opt(Parser* parser, Nodelist* list);
 
+// Komentář v parser.h.
 void advance(Parser* parser) { parser->currentIndex++; }
 
+// Komentář v parser.h.
 void syntax_error(Parser* parser, char* message) {
 	error_exit(ERR_SYNTAX, peek_at(parser, 0)->line, message);
 }
 
+// Komentář v parser.h.
 Token* expect(Parser* parser, enum TType expectedType) {
 	Token* lookahead = peek_at(parser, 0);
 
@@ -69,6 +79,7 @@ Token* expect(Parser* parser, enum TType expectedType) {
 	return NULL;
 }
 
+// Komentář v parser.h.
 Token* peek_at(Parser* parser, size_t offset) {
 	size_t index = parser->currentIndex + offset;
 
@@ -79,7 +90,10 @@ Token* peek_at(Parser* parser, size_t offset) {
 	}
 }
 
-// 1. prolog
+/**
+ * @brief Pravidlo 1: Funkce pro zpracování prologu programu (import ifj26.*).
+ * @param parser Ukazatel na strukturu parseru.
+ */
 void prolog(Parser* parser) {
 	expect(parser, TOKEN_IMPORT);
 	Token* iden = expect(parser, TOKEN_IDENTIFIER);
@@ -90,7 +104,11 @@ void prolog(Parser* parser) {
 	expect(parser, TOKEN_MUL);
 }
 
-// 2. program
+/**
+ * @brief Pravidlo 2: Funkce pro zpracování programu.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na kořen AST.
+ */
 ASTNode* program(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_PROGRAM, peek_at(parser, 0)->line);
 	nodelist_init(&node->program.functions);
@@ -101,7 +119,11 @@ ASTNode* program(Parser* parser) {
 	return node;
 }
 
-// 3, 4. function_rest
+/**
+ * @brief Pravidlo 3, 4: Funkce zpracovává definice funkcí až po konec souboru
+ * @param parser Ukazatel na strukturu parseru
+ * @param list Ukazatel na seznam uzlů AST, kam se budou přidávat uzly funkcí
+ */
 void function_rest(Parser* parser, Nodelist* list) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_MAIN:
@@ -117,7 +139,11 @@ void function_rest(Parser* parser, Nodelist* list) {
 	}
 }
 
-// 5. function
+/**
+ * @brief Pravidlo 5: Funkce pro zpracování definice funkce.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující definici funkce(NODE_FUNCTION).
+ */
 ASTNode* function(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_FUNCTION, peek_at(parser, 0)->line);
 	node->function.isMain = main_opt(parser);
@@ -136,12 +162,17 @@ ASTNode* function(Parser* parser) {
 	return node;
 }
 
-// 6, 7. main_opt
+/**
+ * @brief Pravidlo 6, 7: Funkce pro zpracování volitelné anotace main.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Vrací true, pokud byla nalezena anotace main, jinak false.
+ */
 bool main_opt(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_MAIN:
 			main_neterm(parser);  // jedna se o neterminal(main), ktery se vola
-								  // main_neterm, protoze main je klicove slovo
+								  // main_neterm, protoze main je v C vstupni
+								  // funkce programu
 			return true;
 		case TOKEN_DEF:
 			return false;
@@ -152,7 +183,13 @@ bool main_opt(Parser* parser) {
 	}
 }
 
-// 8, 9. return_type_opt
+/**
+ * @brief Pravidlo 8, 9: Funkce pro zpracování volitelného návratového typu
+ * funkce.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Vrací datový typ návratové hodnoty funkce, pokud je specifikován,
+ * jinak vrací DATA_UNKNOWN.
+ */
 DataType return_type_opt(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_COLON:
@@ -168,13 +205,20 @@ DataType return_type_opt(Parser* parser) {
 	}
 }
 
-// 10. main_neterm
+/**
+ * @brief Pravidlo 10: Funkce pro zpracování neterminálu main.
+ * @param parser Ukazatel na strukturu parseru.
+ */
 void main_neterm(Parser* parser) {
 	expect(parser, TOKEN_MAIN);
 	newline_opt(parser);
 }
 
-// 11, 12. newline_opt
+/**
+ * @brief Pravidlo 11, 12: Funkce pro zpracování volitelného nového řádku. Jde o
+ * konec řádku mezi anotací main a definicí funkce(def).
+ * @param parser Ukazatel na strukturu parseru.
+ */
 void newline_opt(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_NEWLINE:
@@ -188,7 +232,12 @@ void newline_opt(Parser* parser) {
 	}
 }
 
-// 13, 14. parameters
+/**
+ * @brief Pravidlo 13, 14: Funkce pro zpracování seznamu parametrů funkce.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param funcNode Uzel definice funkce NODE_FUNCTION do kterého se přidávají
+ * parametry.
+ */
 void parameters(Parser* parser, ASTNode* funcNode) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_IDENTIFIER:
@@ -203,7 +252,12 @@ void parameters(Parser* parser, ASTNode* funcNode) {
 	}
 }
 
-// 15, 16. parameter_rest
+/**
+ * @brief Pravidlo 15, 16: Funkce pro zpracování zbytku seznamu parametrů.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param funcNode Uzel definice funkce NODE_FUNCTION do kterého se přídávají
+ * parametry.
+ */
 void parameter_rest(Parser* parser, ASTNode* funcNode) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_COMMA:
@@ -217,7 +271,12 @@ void parameter_rest(Parser* parser, ASTNode* funcNode) {
 	}
 }
 
-// 17, 18. parameter_after_comma
+/**
+ * @brief Pravidlo 17, 18: Funkce pro zpracování parametru po čárce.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param funcNode Uzel definice funkce NODE_FUNCTION do kterého se přidávají
+ * parametry.
+ */
 void parameter_after_comma(Parser* parser, ASTNode* funcNode) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_IDENTIFIER:
@@ -225,6 +284,8 @@ void parameter_after_comma(Parser* parser, ASTNode* funcNode) {
 			parameter_rest(parser, funcNode);
 			break;
 		case TOKEN_RPAREN:
+			// koncova carka je povolena jen pokud mezi ni a RPAREN je konec
+			// radku
 			if (newline_before_current(parser) == false) {
 				syntax_error(parser, "trailing comma without newline");
 			}
@@ -234,7 +295,14 @@ void parameter_after_comma(Parser* parser, ASTNode* funcNode) {
 	}
 }
 
-// 19. parameter
+/**
+ * @brief Pravidlo 19: Funkce pro zpracování jednotlivého parametru (jméno :
+ * typ). Parametr přidává na konec pole params v uzlu funkce funcNode a zvyšuje
+ * paramCount.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param funcNode Uzel definice funkce NODE_FUNCTION do kterého se přidávají
+ * parametry.
+ */
 void parameter(Parser* parser, ASTNode* funcNode) {
 	Token* idenName = expect(parser, TOKEN_IDENTIFIER);
 	expect(parser, TOKEN_COLON);
@@ -255,7 +323,11 @@ void parameter(Parser* parser, ASTNode* funcNode) {
 	funcNode->function.paramCount++;
 }
 
-// 20, 21, 22, 23, 55. type
+/**
+ * @brief Pravidlo 20, 21, 22, 23, 55: Funkce pro zpracování typu dat.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Vrací datový typ odpovídající tokenu typu.
+ */
 DataType type(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_INT:
@@ -280,11 +352,17 @@ DataType type(Parser* parser) {
 	}
 }
 
-// 24, 25. function_body
+/**
+ * @brief Pravidlo 24, 25: Funkce pro zpracování těla funkce.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující tělo funkce (NODE_BLOCK).
+ */
 ASTNode* function_body(Parser* parser) {
 	if (peek_at(parser, 0)->type == TOKEN_NEWLINE) {
 		return block(parser);
 	} else if (expression_start(peek_at(parser, 0)->type) == true) {
+		// jednoradkove telo balim do bloku s jednim vyrazem kvuli tomu aby
+		// semantika a codegen dostaly telo pokazed ve stejnem tvaru
 		ASTNode* node1 = create_ast_node(NODE_BLOCK, peek_at(parser, 0)->line);
 		nodelist_init(&node1->block.statements);
 		ASTNode* node2 =
@@ -300,6 +378,12 @@ ASTNode* function_body(Parser* parser) {
 	}
 }
 
+/**
+ * @brief Funkce pro zjištění, zda-li daným tokenem může výraz začít. Používá se
+ * pro rozhodování, zda se má volat precedenční analýza.
+ * @param type Typ tokenu, který se má zkontrolovat.
+ * @return Vrací true, pokud token může začínat výraz, jinak false.
+ */
 bool expression_start(enum TType type) {
 	switch (type) {
 		case TOKEN_IDENTIFIER:
@@ -318,23 +402,19 @@ bool expression_start(enum TType type) {
 	}
 }
 
-bool expression_end(enum TType type) {
-	switch (type) {
-		case TOKEN_NEWLINE:
-		case TOKEN_SEMICOL:
-		case TOKEN_THEN:
-		case TOKEN_DO:
-		case TOKEN_EOF:
-			return true;
-		default:
-			return false;
-	}
-}
-
-// vyrazy uz zpracovava precedencni analyza
+/**
+ * @brief Funkce pro zpracování výrazu. Volá precedenční analýzu.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující výraz.
+ */
 ASTNode* expression(Parser* parser) { return preceden_analyze(parser); }
 
-// 26. block
+/**
+ * @brief Pravidlo 26: Funkce pro zpracování bloku příkazů. Je ohraničen INDENT
+ * a DEDENT tokeny a musí obsahovat alespoň jeden příkaz.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující blok příkazů (NODE_BLOCK).
+ */
 ASTNode* block(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_BLOCK, peek_at(parser, 0)->line);
 	nodelist_init(&node->block.statements);
@@ -347,7 +427,12 @@ ASTNode* block(Parser* parser) {
 	return node;
 }
 
-// 27, 28. block_statement_rest
+/**
+ * @brief Pravidlo 27, 28: Funkce pro zpracování příkazů v bloku. Používá se zde
+ * rekurze pro zpracování příkazů až do DEDENT viz funkce block.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param list Ukazatel na seznam příkazů.
+ */
 void block_statement_rest(Parser* parser, Nodelist* list) {
 	enum TType type = peek_at(parser, 0)->type;
 	switch (peek_at(parser, 0)->type) {
@@ -366,7 +451,12 @@ void block_statement_rest(Parser* parser, Nodelist* list) {
 	}
 }
 
-// 29, 30, 31. block_statement
+/**
+ * @brief Pravidlo 29, 30, 31: Funkce pro zpracování jednoho příkazu v bloku.
+ * Jedná se o if, while nebo jednoduchý příkaz.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param list Ukazatel na seznam příkazů.
+ */
 void block_statement(Parser* parser, Nodelist* list) {
 	enum TType type = peek_at(parser, 0)->type;
 	switch (peek_at(parser, 0)->type) {
@@ -381,6 +471,7 @@ void block_statement(Parser* parser, Nodelist* list) {
 			break;
 		}
 		default:
+			// Prikaz nesmi zacinat operatorem
 			if (type == TOKEN_PLUS || type == TOKEN_MINUS ||
 				type == TOKEN_NOT) {
 				syntax_error(parser, "line cannot start with unary operator");
@@ -396,7 +487,12 @@ void block_statement(Parser* parser, Nodelist* list) {
 	}
 }
 
-// 32. simple_line
+/**
+ * @brief Pravidlo 32: Funkce pro zpracování celého řádku jednoduchých
+ * příkazů(oddělených středníky). Jde o deklaraci, přiřazení, return nebo výraz.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param list Ukazatel na seznam příkazů.
+ */
 void simple_line(Parser* parser, Nodelist* list) {
 	ASTNode* node = simple_statement(parser);
 	nodelist_add(list, node);
@@ -404,7 +500,12 @@ void simple_line(Parser* parser, Nodelist* list) {
 	expect(parser, TOKEN_NEWLINE);
 }
 
-// 33, 34. simple_statement_rest
+/**
+ * @brief Pravidlo 33, 34: Funkce pro zjištění co následuje po jednoduchém
+ * příkazu. Pokud je to středník, tak se dál zpracuje v statement_opt.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param list Ukazatel na seznam příkazů.
+ */
 void simple_statement_rest(Parser* parser, Nodelist* list) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_SEMICOL: {
@@ -419,9 +520,16 @@ void simple_statement_rest(Parser* parser, Nodelist* list) {
 	}
 }
 
-// 35. declaration_var
+/**
+ * @brief Pravidlo 35: Funkce pro zpracování deklarace proměnné typu var nebo
+ * val. Včetně jména, typu a inicializačního výrazu.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující deklaraci proměnné
+ * (NODE_DECLARATION).
+ */
 ASTNode* declaration_var(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_DECLARATION, peek_at(parser, 0)->line);
+	// jak var tak val
 	node->declaration.isVar = var_kind(parser);
 	node->declaration.name =
 		strdup(expect(parser, TOKEN_IDENTIFIER)->tokenData.string);
@@ -437,7 +545,12 @@ ASTNode* declaration_var(Parser* parser) {
 	return node;
 }
 
-// 36,37. var_kind
+/**
+ * @brief Pravidlo 36, 37: Funkce pro zjištění, zda-li je deklarace proměnné
+ * typu var nebo val. Používá se v declaration_var
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Vrací true, pokud je deklarace typu var, jinak false.
+ */
 bool var_kind(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_VAR:
@@ -453,7 +566,13 @@ bool var_kind(Parser* parser) {
 	}
 }
 
-// 38, 39. type_opt
+/**
+ * @brief Pravidlo 38, 39: Funkce pro zpracování volitelného typu proměnné.
+ * Používá se v declaration_var.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Vrací datový typ proměnné, pokud je specifikován, jinak vrací
+ * DATA_UNKNOWN.
+ */
 DataType type_opt(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_COLON:
@@ -469,7 +588,12 @@ DataType type_opt(Parser* parser) {
 	}
 }
 
-// 40. return_statement
+/**
+ * @brief Pravidlo 40: Funkce pro zpracování příkazu return. Může obsahovat
+ * volitelný výraz.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující příkaz return (NODE_RETURN).
+ */
 ASTNode* return_statement(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_RETURN, peek_at(parser, 0)->line);
 	expect(parser, TOKEN_RETURN);
@@ -477,7 +601,13 @@ ASTNode* return_statement(Parser* parser) {
 	return node;
 }
 
-// 41, 42. expression_opt
+/**
+ * @brief Pravidlo 41, 42: Funkce pro zpracování volitelného výrazu. Používá se
+ * v return_statement.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující výraz, pokud je nalezen, jinak
+ * NULL.
+ */
 ASTNode* expression_opt(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_SEMICOL:
@@ -494,7 +624,12 @@ ASTNode* expression_opt(Parser* parser) {
 	}
 }
 
-// 43. if_statement
+/**
+ * @brief Pravidlo 43: Funkce pro zpracování příkazu if. Může obsahovat
+ * volitelný else blok.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující příkaz if (NODE_IF).
+ */
 ASTNode* if_statement(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_IF, peek_at(parser, 0)->line);
 	expect(parser, TOKEN_IF);
@@ -505,7 +640,11 @@ ASTNode* if_statement(Parser* parser) {
 	return node;
 }
 
-// 44. while_statement
+/**
+ * @brief Pravidlo 44: Funkce pro zpracování příkazu while.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující příkaz while (NODE_WHILE).
+ */
 ASTNode* while_statement(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_WHILE, peek_at(parser, 0)->line);
 	expect(parser, TOKEN_WHILE);
@@ -515,13 +654,22 @@ ASTNode* while_statement(Parser* parser) {
 	return node;
 }
 
-// 45, 46, 47, 48. simple_statement
+/**
+ * @brief Pravidlo 45, 46, 47, 48: Funkce pro zpracování jednoduchého příkazu.
+ * Může se jednat o deklaraci, přiřazení, return nebo výraz. Toto je taky jediné
+ * místo kde gramatika není LL(1) (konflikt 46 a 48). Výraz musí zůstat celý pro
+ * precedenční analýzu.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující jednoduchý příkaz.
+ */
 ASTNode* simple_statement(Parser* parser) {
 	switch (peek_at(parser, 0)->type) {
 		case TOKEN_VAR:
 		case TOKEN_VAL:
 			return declaration_var(parser);
 		case TOKEN_IDENTIFIER:
+			// koukam, tady o token dopredu abych vedel, jestli je to assignment
+			// nebo expression statement
 			if (peek_at(parser, 1)->type == TOKEN_ASSIGN) {
 				return assignment(parser);
 			} else {
@@ -539,7 +687,12 @@ ASTNode* simple_statement(Parser* parser) {
 	}
 }
 
-// 49. assignment
+/**
+ * @brief Pravidlo 49: Funkce pro zpracování přiřazení. Jde o jméno proměnné,
+ * token přiřazení a výraz.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující přiřazení (NODE_ASSIGNMENT).
+ */
 ASTNode* assignment(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_ASSIGNMENT, peek_at(parser, 0)->line);
 	node->assignment.name =
@@ -553,20 +706,32 @@ ASTNode* assignment(Parser* parser) {
 	return node;
 }
 
-// 50. expression_statement
+/**
+ * @brief Pravidlo 50: Funkce pro zpracování příkazu, který je pouze výrazem.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující příkaz, který je výrazem
+ * (NODE_EXPRESSION).
+ */
 ASTNode* expression_statement(Parser* parser) {
 	ASTNode* node = create_ast_node(NODE_EXPRESSION, peek_at(parser, 0)->line);
 	node->expressionStatement.expression = expression(parser);
 	return node;
 }
 
-// 51, 52. else_opt
+/**
+ * @brief Pravidlo 51, 52: Funkce pro zpracování volitelného else bloku. Používá
+ * se v if_statement.
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel reprezentující else blok, pokud je nalezen,
+ * jinak NULL.
+ */
 ASTNode* else_opt(Parser* parser) {
 	Token* token = peek_at(parser, 0);
 	switch (token->type) {
 		case TOKEN_ELSE:
 			expect(parser, TOKEN_ELSE);
 			return else_block(parser);
+		// tokeny niz jsou follow mnozina, if bez else, podle 52 vraci NULL
 		case TOKEN_VAR:
 		case TOKEN_VAL:
 		case TOKEN_IDENTIFIER:
@@ -584,12 +749,19 @@ ASTNode* else_opt(Parser* parser) {
 	}
 }
 
-// 53, 54. else_block
+/**
+ * @brief Pravidlo 53, 54: Funkce pro zpracování else bloku. Může se jednat o
+ * blok příkazů nebo o if příkaz (else if).
+ * @param parser Ukazatel na strukturu parseru.
+ * @return Ukazatel na AST uzel (NODE_BLOCK).
+ */
 ASTNode* else_block(Parser* parser) {
 	Token* token = peek_at(parser, 0);
 
 	switch (token->type) {
 		case TOKEN_IF: {
+			// else if balime do BLOCK, s jednim NODE_IF kvuli tomu aby
+			// elseBlock byl vzdy blok a nebyl treba novy typ uzlu.
 			ASTNode* node = create_ast_node(NODE_BLOCK, token->line);
 			nodelist_init(&node->block.statements);
 			nodelist_add(&node->block.statements, if_statement(parser));
@@ -603,10 +775,16 @@ ASTNode* else_block(Parser* parser) {
 	}
 }
 
-// 56, 57. statement_opt
+/**
+ * @brief Pravidlo 56, 57: Funkce pro zpracování zbytku řádku za středníkem. Buď
+ * tedy další příkaz nebo nic. Používá se v simple_statement_rest.
+ * @param parser Ukazatel na strukturu parseru.
+ * @param list Ukazatel na seznam příkazů.
+ */
 void statement_opt(Parser* parser, Nodelist* list) {
 	Token* token = peek_at(parser, 0);
 	switch (token->type) {
+		// pravidlo 57, strednik na konci radku
 		case TOKEN_NEWLINE:
 			break;
 		case TOKEN_VAR:
@@ -626,6 +804,7 @@ void statement_opt(Parser* parser, Nodelist* list) {
 	}
 }
 
+// Komentář v parser.h.
 bool newline_before_current(Parser* parser) {
 	Token* currentToken = peek_at(parser, 0);
 	if (currentToken->line >
@@ -635,6 +814,7 @@ bool newline_before_current(Parser* parser) {
 	return false;
 }
 
+// Komentář v parser.h.
 ASTNode* parse(TokenArray* tokens) {
 	Parser parser;
 	parser.tokens = tokens;
