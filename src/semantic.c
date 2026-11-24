@@ -361,11 +361,11 @@ static DataType semantic_check_function_call(ASTNode* call, SymTable* st) {
 			semantic_check_expression(call->functionCall.args.items[i], st);
 		if (func->paramTypes[i] != DATA_ANY &&
 			!is_assignable(func->paramTypes[i], argType)) {
-				if (call->functionCall.isMember) {
-					error_exit(ERR_TYPE, call->lineNum,
-							   "Typ argumentu neodpovídá deklarovanému typu "
-							   "parametru metody.");
-				}
+			if (call->functionCall.isMember) {
+				error_exit(ERR_TYPE, call->lineNum,
+						   "Typ argumentu neodpovídá deklarovanému typu "
+						   "parametru metody.");
+			}
 			error_exit(ERR_CALL, call->lineNum,
 					   "Typ argumentu neodpovídá deklarovanému typu "
 					   "parametru funkce.");
