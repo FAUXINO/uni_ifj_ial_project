@@ -318,6 +318,7 @@ void preceden_reduce(Parser* parser, TStack* stack) {
 			syntax_error(parser, "expected member name after dot");
 		}
 		newNode = create_ast_node(NODE_FUNCTION_CALL, arr[1]->token->line);
+		newNode->functionCall.isMember = true;
 		newNode->functionCall.name =
 			strdup(preceden_member_to_fce(arr[0]->token->tokenData.string));
 		if (newNode->functionCall.name == NULL) {

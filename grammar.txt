@@ -32,7 +32,7 @@ simple_statement = declaration_var | assignment | return_statement
 
 block_statement = simple_line | if_statement | while_statement;
 
-simple_line = simple_statement, {TOKEN_SEMICOL, simple_statement}, TOKEN_NEWLINE;
+simple_line = simple_statement, {TOKEN_SEMICOL, simple_statement}, [TOKEN_SEMICOL], TOKEN_NEWLINE;
 
 assignment = TOKEN_IDENTIFIER, TOKEN_ASSIGN, expression;
 
