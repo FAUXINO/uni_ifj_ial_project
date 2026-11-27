@@ -87,6 +87,27 @@ static int prevLastColumn; /**< Poslední sloupec předchozího řádku. */
 static int tokenLine; /**< Řádek začátku aktuálního lexému. */
 static int tokenColumn; /**< Sloupec začátku aktuálního lexému. */
 
+/**
+ * @brief Přidá znak na konec dynamického pole, při zaplnění ho zvětší.
+ * @param array Ukazatel na buffer.
+ * @param size Ukazatel na počet znaků v bufferu.
+ * @param capacity Ukazatel na kapacitu bufferu.
+ * @param c Přidávaný znak.
+ */
+static void add_char(char** array, size_t* size, size_t* capacity,
+                        char c) {
+    if (*size >= *capacity) {
+        char* temp = realloc(*array, *capacity * GROWTH_MUL * sizeof(char));
+        if (temp == NULL) {
+            free(*array);
+            error_exit(ERR_INTERNAL, actualLine, "Chyba při realokaci");
+        }
+        *array = temp;
+        *capacity *= GROWTH_MUL;
+    }
+    (*array)[(*size)++] = c;
+}
+
 TokenArray scan_tokens(FILE* input) {
     ScannerState state = STATE_LINE_START;
     int c;  // aktuální znak
