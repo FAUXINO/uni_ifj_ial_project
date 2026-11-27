@@ -16,6 +16,6 @@
  * @param input Vstupní soubor se zdrojovým programem.
  * @return Pole všech tokenů ze vstupu.
  */
-TokenArray scan_tokens(FILE* input);
+TokenArray scan_tokens(FILE *input);
 
 #endif

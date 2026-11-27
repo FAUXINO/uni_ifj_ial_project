@@ -16,8 +16,8 @@
 
 /** @brief Stav parseru / syntaktického analyzátoru */
 typedef struct {
-	TokenArray* tokens;	 /**< Pole tokenů */
-	size_t currentIndex; /**< Aktuální index v poli tokenů */
+    TokenArray *tokens;  /**< Pole tokenů */
+    size_t currentIndex; /**< Aktuální index v poli tokenů */
 } Parser;
 
 /**
@@ -25,7 +25,7 @@ typedef struct {
  * @param tokens Pole tokenů
  * @return Ukazatel na kořen AST (Abstract Syntax Tree)
  */
-ASTNode* parse(TokenArray* tokens);
+ASTNode *parse(TokenArray *tokens);
 
 /**
  * @brief Funkce sloužící k získání tokenu na aktuální pozici / offsetu parseru
@@ -33,13 +33,13 @@ ASTNode* parse(TokenArray* tokens);
  * @param offset Offset od aktuální pozice parseru
  * @return Ukazatel na token na dané pozici
  */
-Token* peek_at(Parser* parser, size_t offset);
+Token *peek_at(Parser *parser, size_t offset);
 
 /**
  * @brief Funkce pro posun parseru na další token
  * @param parser Ukazatel na strukturu parseru
  */
-void advance(Parser* parser);
+void advance(Parser *parser);
 
 /**
  * @brief Funkce pro vypsání chybového hlášení s chybou 2 a ukončení programu
@@ -47,7 +47,7 @@ void advance(Parser* parser);
  * @param parser Ukazatel na strukturu parseru
  * @param message Chybové hlášení
  */
-void syntax_error(Parser* parser, char* message);
+void syntax_error(Parser *parser, char *message);
 
 /**
  * @brief Funkce pro očekávání konkrétního typu tokenu a posun parseru, ale jen
@@ -57,14 +57,14 @@ void syntax_error(Parser* parser, char* message);
  * @return Ukazatel na token, pokud je typu expectedType, při neočekávaném
  * tokenu volá syntax_error a program končí s chybou 2
  */
-Token* expect(Parser* parser, enum TType expectedType);
+Token *expect(Parser *parser, enum TType expectedType);
 
 /**
  * @brief Funkce pro analýzu výrazů pomocí precedenční analýzy
  * @param parser Ukazatel na strukturu parseru
  * @return Ukazatel na AST uzel reprezentující výraz
  */
-ASTNode* preceden_analyze(Parser* parser);
+ASTNode *preceden_analyze(Parser *parser);
 
 /**
  * @brief Funkce pro porovnání čísel řádku předchozího tokenu a aktuálního
@@ -72,6 +72,6 @@ ASTNode* preceden_analyze(Parser* parser);
  * @param parser Ukazatel na strukturu parseru
  * @return Vrací true, pokud je před aktuálním tokenem nový řádek, jinak false
  */
-bool newline_before_current(Parser* parser);
+bool newline_before_current(Parser *parser);
 
-#endif	// PARSER_H
+#endif // PARSER_H
