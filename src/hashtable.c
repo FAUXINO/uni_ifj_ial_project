@@ -1,3 +1,12 @@
+/**
+ * @file hashtable.c
+ * @brief Implementace hashovací tabulky s otevřenou adresací (TRP-izp).
+ *
+ * Projekt: Implementace překladače imperativního jazyka IFJ26
+ *
+ * @author Filip Hájek (xhajekf00)
+ */
+
 #include "hashtable.h"
 
 #include <stdlib.h>
@@ -11,8 +20,15 @@ static const size_t primes[] = {
 	175447,	  350899,	701819,	  1403641,	 2807303,	5614657,   11229331,
 	22458671, 44917381, 89834777, 179669557, 359339171, 718678369, 1437356741};
 
-/**djb2, Daniel J. Bernstein, převzato z
- * https://stackoverflow.com/questions/2571683/djb2-hash-function */
+/**
+ * @brief Hashovací funkce pro řetězce, používá algoritmus djb2.
+ * @param key Klíč, který se má hashovat.
+ * @note 5381 je počáteční hodnota, (hash << 5) + hash je operace, která se
+ * používá v algoritmu djb2. (hash << 5) + hash = hash * 33
+ * @note djb2, Daniel J. Bernstein, převzato z
+ * https://stackoverflow.com/questions/2571683/djb2-hash-function
+ * @return Vrací hash hodnotu klíče jako size_t.
+ */
 static size_t ht_hash(const char* key) {
 	size_t hash = 5381;
 	int c;
@@ -22,7 +38,16 @@ static size_t ht_hash(const char* key) {
 	}
 	return hash;
 }
-
+/**
+ * @brief Najde nejmenší prvočíslo větší nebo rovno kapacitě ze seznamu
+ * prvočísel.
+ * @param capacity Požadovaná kapacita.
+ * @note Prvočíselná velikost zlepšuje rozptýlení klíčů, takže se klíče lépe
+ * rozloží do tabulky.
+ * @return Vrací nejmenší prvočíslo větší nebo rovno kapacitě, když je capacity
+ * větší než největší prvočíslo v seznamu, tak vrátí poslední prvočíslo v
+ * seznamu.
+ */
 static size_t ht_prime_capacity(size_t capacity) {
 	for (size_t i = 0; i < PRIME_COUNT; i++) {
 		if (primes[i] >= capacity) {
@@ -61,7 +86,16 @@ void ht_destroy(HashTable* ht) {
 	free(ht->slots);
 	free(ht);
 }
-
+/**
+ * @brief Najde slot v hashovací tabulce, který obsahuje daný klíč.
+ * @param ht Ukazatel na hashovací tabulku.
+ * @param key Klíč, který se má hledat.
+ * @note hledá od hash % capacity, pokud nenajde, tak pokračuje lineárně, dokud
+ * nenarazí na prázdný slot. Smazané sloty se přeskočí, protože by mohly být
+ * klíče za nimi.
+ * @return Index slotu, kde je klíč uložen, nebo ht->capacity, pokud klíč není
+ * nalezen.
+ */
 static size_t ht_find_slot(const HashTable* ht, const char* key) {
 	size_t index = ht_hash(key) % ht->capacity;
 	while (ht->slots[index].status != HT_SLOT_EMPTY) {
@@ -85,7 +119,13 @@ void* ht_get(const HashTable* ht, const char* key) {
 	}
 	return ht->slots[index].data;
 }
-
+/**
+ * @brief Zkopíruje klíč do nové paměti.
+ * @param key Klíč, který se má zkopírovat.
+ * @note Výsledek uvolňuje hashovací tabulka při odstranění slotu.
+ * @return Vrací ukazatel na nově vytvořený řetězec, nebo NULL, pokud se alokace
+ * nepodaří.
+ */
 static char* ht_copy_key(const char* key) {
 	size_t len = strlen(key);
 	char* copy = malloc(len + 1);
@@ -95,27 +135,41 @@ static char* ht_copy_key(const char* key) {
 	strcpy(copy, key);
 	return copy;
 }
-
+/**
+ * @brief Změní velikost hashovací tabulky na nové prvočíslo větší než aktuální
+ * kapacita.
+ * @param ht Ukazatel na hashovací tabulku.
+ * @note Při změně velikosti se všechny obsazené sloty přenesou ukazatele na
+ * klíče a data do nové tabulky, smazané sloty se ignorují.
+ * @note Selhání alokace paměti při změně velikosti způsobí, že se tabulka
+ * nezmění a vrátí false.
+ * @note Každý prvek se vkládá na novou pozici, protože se hash dělí novou
+ * kapacitou.
+ * @note Počet smazaných slotů se nuluje, protože se smazané sloty do nové
+ * tabulky nepřenášejí.
+ * @return Vrací true, pokud se změna velikosti podařila, false pokud selhala
+ * alokace paměti.
+ */
 static bool ht_resize(HashTable* ht) {
-	size_t newCapacity = ht_prime_capacity(ht->capacity + 1);
-	HTSlot* newSlots = calloc(newCapacity, sizeof(HTSlot));
-	if (newSlots == NULL) {
+	size_t new_capacity = ht_prime_capacity(ht->capacity + 1);
+	HTSlot* new_slots = calloc(new_capacity, sizeof(HTSlot));
+	if (new_slots == NULL) {
 		return false;
 	}
 	for (size_t i = 0; i < ht->capacity; i++) {
 		if (ht->slots[i].status == HT_SLOT_OCCUPIED) {
-			size_t index = ht_hash(ht->slots[i].key) % newCapacity;
-			while (newSlots[index].status == HT_SLOT_OCCUPIED) {
-				index = (index + 1) % newCapacity;
+			size_t index = ht_hash(ht->slots[i].key) % new_capacity;
+			while (new_slots[index].status == HT_SLOT_OCCUPIED) {
+				index = (index + 1) % new_capacity;
 			}
-			newSlots[index].key = ht->slots[i].key;
-			newSlots[index].data = ht->slots[i].data;
-			newSlots[index].status = HT_SLOT_OCCUPIED;
+			new_slots[index].key = ht->slots[i].key;
+			new_slots[index].data = ht->slots[i].data;
+			new_slots[index].status = HT_SLOT_OCCUPIED;
 		}
 	}
 	free(ht->slots);
-	ht->slots = newSlots;
-	ht->capacity = newCapacity;
+	ht->slots = new_slots;
+	ht->capacity = new_capacity;
 	ht->deleted = 0;
 	return true;
 }
@@ -128,11 +182,11 @@ bool ht_insert(HashTable* ht, const char* key, void* data) {
 		}
 	}
 	size_t index = ht_hash(key) % ht->capacity;
-	size_t firstDeleted = ht->capacity;
+	size_t first_deleted = ht->capacity;
 	while (ht->slots[index].status != HT_SLOT_EMPTY) {
 		if (ht->slots[index].status == HT_SLOT_DELETED &&
-			firstDeleted == ht->capacity) {
-			firstDeleted = index;
+			first_deleted == ht->capacity) {
+			first_deleted = index;
 		} else if (ht->slots[index].status == HT_SLOT_OCCUPIED &&
 				   strcmp(ht->slots[index].key, key) == 0) {
 			ht->slots[index].data = data;
@@ -144,8 +198,8 @@ bool ht_insert(HashTable* ht, const char* key, void* data) {
 	if (copy == NULL) {
 		return false;
 	}
-	if (firstDeleted != ht->capacity) {
-		index = firstDeleted;
+	if (first_deleted != ht->capacity) {
+		index = first_deleted;
 		ht->deleted--;
 	}
 	ht->slots[index].data = data;
