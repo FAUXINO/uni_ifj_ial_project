@@ -12,6 +12,10 @@
 // AI (Claude): Přepsání názvů tokenů z přiloženého Excel souboru
 // Prompt: Do tohoto enum přepiš názvy tokenů z přiloženého excel souboru, názvy
 // jsou ve sloupci Token
+
+/**
+ * @brief Typy tokenů.
+ */
 enum TType {
 	// keywords
 	TOKEN_DEF,
@@ -68,17 +72,23 @@ enum TType {
 	TOKEN_OR
 };
 
-typedef union data {
-	int intLit;
-	double doubleLit;
-	char* string;
+/**
+ * @brief Atribut tokenu.
+ */
+typedef union data { 
+	int intLit; /**< Hodnota celočíselného literálu. */
+	double doubleLit; /**< Hodnota desetinného literálu. */
+	char* string;  /**< Název identifikátoru nebo obsah řetězcového literálu. */
 } TokenData;
 
+/**
+ * @brief Samotný token.
+ */
 typedef struct token {
-	enum TType type;
-	TokenData tokenData;
-	int line;
-	int column;
+	enum TType type; /**< Typ tokenu. */
+	TokenData tokenData; /**< Atribut tokenu. */
+	int line; /**< Řádek začátku lexému. */
+	int column; /**< Sloupec začátku lexému. */
 } Token;
 
 #endif	// TOKEN_H
