@@ -1,3 +1,12 @@
+/**
+ * @file error.c
+ * @brief Implementace funkcí pro chyby v programu
+ *
+ * Projekt: Implementace překladače imperativního jazyka IFJ26
+ *
+ * @author Filip Hájek (xhajekf00)
+ */
+
 #include "error.h"
 
 #include <stdio.h>
