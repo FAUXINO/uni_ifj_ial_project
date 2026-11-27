@@ -22,6 +22,6 @@
  * ukazatel
  * @param st Tabulka symbolů po st_init, analýza do ní přidá funkce programu
  */
-void semantic_analyze(ASTNode* program, SymTable* st);
+void semantic_analyze(ASTNode *program, SymTable *st);
 
 #endif

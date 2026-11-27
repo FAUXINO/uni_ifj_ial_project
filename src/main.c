@@ -15,46 +15,46 @@
 #include "symtable.h"
 #include "token_array.h"
 
-int main(int argc, char* argv[]) {
-	FILE* input = NULL;
+int main(int argc, char *argv[]) {
+    FILE *input = NULL;
 
-	if (argc == 1) {
-		input = stdin;
-	} else if (argc == 2) {
-		input = fopen(argv[1], "r");
-		if (input == NULL) {
-			error_exit(ERR_INTERNAL, 0, "Chyba při otevírání souboru");
-		}
-	} else {
-		error_exit(ERR_INTERNAL, 0, "Problém s argumenty");
-	}
+    if (argc == 1) {
+        input = stdin;
+    } else if (argc == 2) {
+        input = fopen(argv[1], "r");
+        if (input == NULL) {
+            error_exit(ERR_INTERNAL, 0, "Chyba při otevírání souboru");
+        }
+    } else {
+        error_exit(ERR_INTERNAL, 0, "Problém s argumenty");
+    }
 
-	// Lexikální analýza
-	TokenArray tokens = scan_tokens(input);
+    // Lexikální analýza
+    TokenArray tokens = scan_tokens(input);
 
-	// Syntaktická analýza
-	ASTNode* root = parse(&tokens);
+    // Syntaktická analýza
+    ASTNode *root = parse(&tokens);
 
-	// Sémantická analýza
-	SymTable seman;
-	if (st_init(&seman) == false) {
-		error_exit(ERR_INTERNAL, 0, "Chyba sémantické analýzy");
-	}
-	semantic_analyze(root, &seman);
+    // Sémantická analýza
+    SymTable seman;
+    if (st_init(&seman) == false) {
+        error_exit(ERR_INTERNAL, 0, "Chyba sémantické analýzy");
+    }
+    semantic_analyze(root, &seman);
 
-	// Generování cílového kódu IFJcode26
-	code_gen(root);
+    // Generování cílového kódu IFJcode26
+    code_gen(root);
 
-	// Úklid paměti na konci překladu
-	node_free(root);
-	// pro uvolnění AST
-	free_token_array(&tokens);
+    // Úklid paměti na konci překladu
+    node_free(root);
+    // pro uvolnění AST
+    free_token_array(&tokens);
 
-	st_destroy(&seman);
+    st_destroy(&seman);
 
-	if (input != stdin) {
-		fclose(input);
-	}
+    if (input != stdin) {
+        fclose(input);
+    }
 
-	return 0;
+    return 0;
 }

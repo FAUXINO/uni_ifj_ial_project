@@ -7,36 +7,36 @@
 
 #include "zasobnik.h"
 
+#include "error.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include "error.h"
 
-void init_stack(TStack* s) { s->top = NULL; }
+void init_stack(TStack *s) { s->top = NULL; }
 
-void push(TStack* s, TData d) {
-	TSElem* newElemPtr = malloc(sizeof(TSElem));
-	if (newElemPtr == NULL) {
-		error_exit(ERR_INTERNAL, 0, "Chyba při alokaci");
-	}
-	newElemPtr->data = d;
-	newElemPtr->next = s->top;
-	s->top = newElemPtr;
+void push(TStack *s, TData d) {
+    TSElem *newElemPtr = malloc(sizeof(TSElem));
+    if (newElemPtr == NULL) {
+        error_exit(ERR_INTERNAL, 0, "Chyba při alokaci");
+    }
+    newElemPtr->data = d;
+    newElemPtr->next = s->top;
+    s->top = newElemPtr;
 }
 
-void pop(TStack* s) {
-	TSElem* elemPtr;
-	if (s->top != NULL) {
-		elemPtr = s->top;
-		s->top = elemPtr->next;
-		free(elemPtr);
-	}
+void pop(TStack *s) {
+    TSElem *elemPtr;
+    if (s->top != NULL) {
+        elemPtr = s->top;
+        s->top = elemPtr->next;
+        free(elemPtr);
+    }
 }
 
-TData top(TStack* s) {
-	if (s->top == NULL) {
-		error_exit(ERR_INTERNAL, 0, "Zásobník je prázdný");
-	}
-	return s->top->data;
+TData top(TStack *s) {
+    if (s->top == NULL) {
+        error_exit(ERR_INTERNAL, 0, "Zásobník je prázdný");
+    }
+    return s->top->data;
 }
 
-bool is_empty(TStack* s) { return (s->top == NULL); }
+bool is_empty(TStack *s) { return (s->top == NULL); }

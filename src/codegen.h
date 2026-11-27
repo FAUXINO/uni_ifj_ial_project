@@ -15,7 +15,7 @@
  * Spuštění generování celého programu IFJcode26.
  * @param node Ukazatel na kořenový uzel stromu.
  */
-void code_gen(ASTNode* node);
+void code_gen(ASTNode *node);
 
 /**
  * Vypíše úvodní hlavičku cílového kódu .IFJcode26 na standardní výstup.
@@ -27,7 +27,7 @@ void emit_header(void);
  * dekadickými escape sekvencemi \xyz dle specifikace IFJcode26.
  * @param str Vstupní C řetězec ukončený nulovým znakem.
  */
-void emit_string_literal(const char* str);
+void emit_string_literal(const char *str);
 
 /**
  * Vypíše literál pravdu, nebo nepravdu v ve formátu bool@... na stdout.
@@ -58,4 +58,4 @@ int get_unique_label_id(void);
  */
 void emit_nil_literal(void);
 
-#endif	// CODEGEN_H
+#endif // CODEGEN_H

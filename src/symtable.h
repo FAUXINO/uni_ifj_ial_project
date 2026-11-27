@@ -19,32 +19,32 @@
  * @brief Struktura pro reprezentaci proměnné v tabulce symbolů.
  */
 typedef struct {
-	DataType type; /**< Typ proměnné */
-	bool isMutable; /**< Určuje, zda je proměnná true pro var nebo false pro val
-					 */
+    DataType type;  /**< Typ proměnné */
+    bool isMutable; /**< Určuje, zda je proměnná true pro var nebo false pro val
+                     */
 } SymVar;
 
 /**
  * @brief Struktura pro reprezentaci funkce v tabulce symbolů.
  */
 typedef struct {
-	size_t paramCount;	 /**< Počet parametrů funkce */
-	DataType returnType; /**< DATA_UNKNOWN, dokud se typ funkce bez zapsaného
-							typu neodvodí, a pak obsahuje odvozený typ */
-	DataType* paramTypes; /**< Pole typů parametrů, pro funkci bez parametrů je
-							 NULL */
-	bool hasReturnType; /**< true, pokud byl návratový typ zapsán explicitně */
-	bool isBuiltin;		/**< Určuje, zda je funkce vestavěná */
+    size_t paramCount;    /**< Počet parametrů funkce */
+    DataType returnType;  /**< DATA_UNKNOWN, dokud se typ funkce bez zapsaného
+                                                     typu neodvodí, a pak obsahuje odvozený typ */
+    DataType *paramTypes; /**< Pole typů parametrů, pro funkci bez parametrů je
+                                                     NULL */
+    bool hasReturnType;   /**< true, pokud byl návratový typ zapsán explicitně */
+    bool isBuiltin;       /**< Určuje, zda je funkce vestavěná */
 } SymFunc;
 
 /**
  * @brief Struktura pro reprezentaci tabulky symbolů.
  */
 typedef struct {
-	HashTable* functions; /**< HashTable pro ukládání všech funkcí */
-	TStack scopes; /**< Zásobník pro ukládání rozsahů platnosti proměnných,
-					  každá položka zásobníku je jedna tabulka proměnných pro
-					  jeden blok a hledání jde odshora dolů */
+    HashTable *functions; /**< HashTable pro ukládání všech funkcí */
+    TStack scopes;        /**< Zásobník pro ukládání rozsahů platnosti proměnných,
+                                             každá položka zásobníku je jedna tabulka proměnných pro
+                                             jeden blok a hledání jde odshora dolů */
 } SymTable;
 
 /**
@@ -55,7 +55,7 @@ typedef struct {
  * @return true, pokud byla inicializace úspěšná, jinak false, pokud selhala
  * alokace paměti
  */
-bool st_init(SymTable* st);
+bool st_init(SymTable *st);
 
 /**
  * @brief Uvolní paměť použitou pro tabulku symbolů.
@@ -63,7 +63,7 @@ bool st_init(SymTable* st);
  * ale neuvolňuje samotnou strukturu tabulky symbolů.
  * @param st Ukazatel na tabulku symbolů
  */
-void st_destroy(SymTable* st);
+void st_destroy(SymTable *st);
 
 /**
  * @brief Vytvoří novou tabulku proměnných a vloží ji na vrchol zásobníku
@@ -72,7 +72,7 @@ void st_destroy(SymTable* st);
  * @return true, pokud byla operace úspěšná, jinak false, pokud selhala alokace
  * paměti
  */
-bool st_enter_scope(SymTable* st);
+bool st_enter_scope(SymTable *st);
 
 /**
  * @brief Odstraní tabulku proměnných z vrcholu zásobníku rozsahů.
@@ -80,7 +80,7 @@ bool st_enter_scope(SymTable* st);
  * už nejsou dostupné.
  * @param st Ukazatel na tabulku symbolů
  */
-void st_leave_scope(SymTable* st);
+void st_leave_scope(SymTable *st);
 
 /**
  * @brief Přidá proměnnou do tabulky symbolů.
@@ -93,7 +93,7 @@ void st_leave_scope(SymTable* st);
  * @return true, pokud byla operace úspěšná, jinak false, pokud selhala alokace
  * paměti nebo pokud proměnná s daným názvem již existuje v aktuálním rozsahu
  */
-bool st_add_var(SymTable* st, const char* name, DataType type, bool isMutable);
+bool st_add_var(SymTable *st, const char *name, DataType type, bool isMutable);
 
 /**
  * @brief Najde proměnnou v tabulce symbolů.
@@ -105,7 +105,7 @@ bool st_add_var(SymTable* st, const char* name, DataType type, bool isMutable);
  * @param name Název proměnné
  * @return Ukazatel na proměnnou, pokud byla nalezena, jinak NULL
  */
-SymVar* st_find_var(SymTable* st, const char* name);
+SymVar *st_find_var(SymTable *st, const char *name);
 
 /**
  * @brief Přidá funkci do tabulky symbolů.
@@ -117,7 +117,7 @@ SymVar* st_find_var(SymTable* st, const char* name);
  * @return true, pokud byla operace úspěšná, jinak false, pokud selhala alokace
  * paměti nebo pokud funkce s daným názvem již existuje
  */
-bool st_add_func(SymTable* st, const char* name, SymFunc* func);
+bool st_add_func(SymTable *st, const char *name, SymFunc *func);
 
 /**
  * @brief Najde funkci v tabulce symbolů.
@@ -125,6 +125,6 @@ bool st_add_func(SymTable* st, const char* name, SymFunc* func);
  * @param name Název funkce
  * @return Ukazatel na funkci, pokud byla nalezena, jinak NULL
  */
-SymFunc* st_find_func(SymTable* st, const char* name);
+SymFunc *st_find_func(SymTable *st, const char *name);
 
 #endif
