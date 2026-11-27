@@ -1,3 +1,11 @@
+/**
+ * @file symtable.c
+ * @brief Implementace tabulky symbolů: proměnné, funkce a rozsahy platnosti.
+ *
+ * Projekt: Implementace překladače imperativního jazyka IFJ26
+ *
+ * @author Filip Hájek (xhajekf00)
+ */
 #include "symtable.h"
 
 #include <stdlib.h>
@@ -83,6 +91,13 @@ bool st_add_func(SymTable* st, const char* name, SymFunc* func) {
 SymFunc* st_find_func(SymTable* st, const char* name) {
 	return ht_get(st->functions, name);
 }
+
+/**
+ * @brief Uvolní paměť použitou pro funkci v tabulce symbolů.
+ * @note Funkce je callback pro ht_foreach, který st_destroy volá pro každou
+ * funkci v tabulce symbolů.
+ * @param data Ukazatel na funkci
+ */
 static void free_symfunc(void* data) {
 	SymFunc* func = (SymFunc*)data;
 	free(func->paramTypes);
@@ -100,6 +115,21 @@ void st_destroy(SymTable* st) {
 	st->functions = NULL;
 	st->scopes.top = NULL;
 }
+
+/**
+ * @brief Přidá vestavěnou funkci do tabulky symbolů.
+ * @note Funkce vytvoří vlastní kopii pole params, volající si proto může své
+ * pole nechat na zásobníku.
+ * @note paramCount může být 0, v takovém případě se paramTypes nastaví na NULL
+ * a params smí být NULL.
+ * @param st Ukazatel na tabulku symbolů
+ * @param name Název funkce
+ * @param returnType Návratový typ funkce
+ * @param paramCount Počet parametrů funkce
+ * @param params Pole typů parametrů
+ * @return true, pokud byla operace úspěšná, jinak false, pokud selhala alokace
+ * paměti nebo pokud funkce s daným názvem již existuje v tabulce symbolů
+ */
 static bool st_add_builtin(SymTable* st, const char* name, DataType returnType,
 						   size_t paramCount, const DataType* params) {
 	SymFunc* func = malloc(sizeof(SymFunc));
@@ -132,6 +162,18 @@ static bool st_add_builtin(SymTable* st, const char* name, DataType returnType,
 	return true;
 }
 
+/**
+ * @brief Přidá všechny vestavěné funkce do tabulky symbolů.
+ * @note Parametr typu DATA_ANY znamená, že funkce může přijmout libovolný typ
+ * argumentu.
+ * @note $floor je název funkce pro člen .floor (rozšíření VALMEM), znak $ nelze
+ * v IFJ26 napsat, takže se jméno nesrazí s funkcí uživatele.
+ * @note readBoolean je vestavěná funkce navíc, která patří k rozšíření
+ * BOOLTHEN.
+ * @param st Ukazatel na tabulku symbolů
+ * @return true, pokud byla operace úspěšná, jinak false, pokud selhala alokace
+ * paměti
+ */
 static bool st_add_builtins(SymTable* st) {
 	DataType printParams[] = {DATA_ANY};
 	if (!st_add_builtin(st, "print", DATA_UNIT, 1, printParams)) {
