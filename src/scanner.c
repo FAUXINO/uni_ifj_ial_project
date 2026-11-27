@@ -35,6 +35,26 @@ typedef struct {
     enum TType type;
 } Keyword;
 
+// AI (Claude): Vytvoření výčtového typu dle vzoru
+// Prompt: Vytvoř enum typů automatu ve formátu například STATE_START.
+/** @brief Stavy konečného automatu lexeru. */
+typedef enum {
+    STATE_START,         /**< Rozhodnutí podle prvního znaku lexému. */
+    STATE_IDENTIFIER,    /**< Identifikátor nebo klíčové slovo. */
+    STATE_NUMBER,        /**< Číselný literál nebo tečka. */
+    STATE_ASSIGN,        /**< = nebo ==. */
+    STATE_STRING,        /**< Řetězcový literál. */
+    STATE_MAIN,          /**< @main. */
+    STATE_CONTINUATION,  /**< Pokračovací řádek uvnitř závorek. */
+    STATE_SLASH,         /**< Dělení nebo komentář. */
+    STATE_LESS,          /**< < nebo <=. */
+    STATE_GREATER,       /**< > nebo >=. */
+    STATE_LINE_START,    /**< Začátek řádku, zpracování odsazení. */
+    STATE_NOT,           /**< ! nebo !=. */
+    STATE_AND,           /**< &&. */
+    STATE_OR             /**< ||. */
+} ScannerState;
+
 // AI (Claude): Vytvoření statického pole klíčových slov
 // Prompt: Doplň mi do tohoto pole všechna klíčová slova z enum typu tokenu za
 // pomoci Keyword structu ve stylu {"def", TOKEN_DEF}
@@ -65,10 +85,10 @@ static int actualColumn = 0; /**< Aktuální sloupec. */
 static int prevLastColumn; /**< Poslední sloupec předchozího řádku. */
 
 static int tokenLine; /**< Řádek začátku aktuálního lexému. */
-static int tokenColumnt; /**< Sloupec začátku aktuálního lexému. */
+static int tokenColumn; /**< Sloupec začátku aktuálního lexému. */
 
 TokenArray scan_tokens(FILE* input) {
-    int state = 10;
+    ScannerState state = STATE_LINE_START;
     int c;  // aktuální znak
 
     int parenCounter = 0;
@@ -86,21 +106,21 @@ TokenArray scan_tokens(FILE* input) {
 
     while ((c = read_char(input)) != EOF) {
         switch (state) {
-            case 0: // počáteční stav
+            case STATE_START: // počáteční stav
 
                 tokenLine = actualLine;
-                tokenColumnt = actualColumn;
+                tokenColumn = actualColumn;
 
                 if (isalpha(c) || c == '_') {  // mala,velka pismen a _
-                    state = 1;
+                    state = STATE_IDENTIFIER;
                     unread_char(c, input);  // vrátí znak zpět do bufferu a
                                             // posune ukazatel zpět
                 } else if (isdigit(c)) {    // cisla
-                    state = 2;
+                    state = STATE_NUMBER;
                     unread_char(c, input);
                 } else if (c == '=') {
                     unread_char(c, input);
-                    state = 3;
+                    state = STATE_ASSIGN;
                 } else if (c == '+') {
                     create_new_token(&tokenArray, TOKEN_PLUS);
                 } else if (c == '-') {
@@ -108,21 +128,21 @@ TokenArray scan_tokens(FILE* input) {
                 } else if (c == '*') {
                     create_new_token(&tokenArray, TOKEN_MUL);
                 } else if (c == '/') {
-                    state = 7;
+                    state = STATE_SLASH;
                     unread_char(c, input);
                 } else if (c == '<') {
-                    state = 8;
+                    state = STATE_LESS;
                     unread_char(c, input);
                 } else if (c == '>') {
-                    state = 9;
+                    state = STATE_GREATER;
                     unread_char(c, input);
                 } else if (c == '\n') {
                     if (parenCounter == 0) {
                         create_new_token(&tokenArray, TOKEN_NEWLINE);
                         isStartOfNewLine = true;
-                        state = 10;
+                        state = STATE_LINE_START;
                     } else {
-                        state = 6;
+                        state = STATE_CONTINUATION;
                     }
 
                 } else if (c == ':') {
@@ -140,33 +160,33 @@ TokenArray scan_tokens(FILE* input) {
                 } else if (c == ';') {
                     create_new_token(&tokenArray, TOKEN_SEMICOL);
                 } else if (c == '!') {
-                    state = 11;
+                    state = STATE_NOT;
                     unread_char(c, input);
                 } else if (c == ' ') {
-                    state = 0;
+                    state = STATE_START;
                 } else if (c == '\t') {
-                    state = 0;
+                    state = STATE_START;
                 } else if (c == '"') {
                     unread_char(c, input);
-                    state = 4;
+                    state = STATE_STRING;
                 } else if (c == '.') {
                     unread_char(c, input);
-                    state = 2;
+                    state = STATE_NUMBER;
                 } else if (c == '@') {
-                    state = 5;
+                    state = STATE_MAIN;
                     unread_char(c, input);
                 } else if (c == '&') {
-                    state = 12;
+                    state = STATE_AND;
                     unread_char(c, input);
                 } else if (c == '|') {
-                    state = 13;
+                    state = STATE_OR;
                     unread_char(c, input);
                 } else {
                     error_exit(ERR_LEX, actualLine, "Neznámý znak");
                 }
 
                 break;
-            case 1: { // identifikátor nebo klíčové slovo
+            case STATE_IDENTIFIER: { // identifikátor nebo klíčové slovo
                 int wCapacity = INITIAL_BUFFER_SIZE;
                 int wSize = 0;
                 char* word;
@@ -231,10 +251,10 @@ TokenArray scan_tokens(FILE* input) {
                     create_new_token_with_string(&tokenArray, TOKEN_IDENTIFIER,
                                                  word);
 
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 2: { // číslo nebo samostatná tečka
+            case STATE_NUMBER: { // číslo nebo samostatná tečka
                 size_t wCapacity = INITIAL_BUFFER_SIZE;
                 size_t nSize = 0;
                 char* num;
@@ -291,8 +311,7 @@ TokenArray scan_tokens(FILE* input) {
                         if (previousChar == '_') {
                             error_exit(
                                 ERR_LEX, actualLine,
-                                "Podtržítko jako první znak za desetinnou "
-                                "tečkou");
+                                "Podtržítko na konci čísla");
                         }
 
                         if (c == 'e' || c == 'E') { // exponent
@@ -388,8 +407,7 @@ TokenArray scan_tokens(FILE* input) {
                             if (previousChar == '_') {
                                 error_exit(
                                     ERR_LEX, actualLine,
-                                    "Podtržítko jako první znak za desetinnou "
-                                    "tečkou");
+                                    "Podtržítko na konci čísla");
                             }
                         }
                     }
@@ -417,7 +435,7 @@ TokenArray scan_tokens(FILE* input) {
                     }
                     unread_char(c, input);
                     free(num);
-                    state = 0;
+                    state = STATE_START;
                     break;
                 }
                 while (isdigit(c) || c == '_') {
@@ -552,8 +570,7 @@ TokenArray scan_tokens(FILE* input) {
 
                     if (previousChar == '_') {
                         error_exit(ERR_LEX, actualLine,
-                                   "Podtržítko jako první znak za desetinnou "
-                                   "tečkou");
+                                   "Podtržítko na konci čísla");
                     }
 
                 } else if (c == '.') { 
@@ -613,8 +630,7 @@ TokenArray scan_tokens(FILE* input) {
                         if (previousChar == '_') {
                             error_exit(
                                 ERR_LEX, actualLine,
-                                "Podtržítko jako první znak za desetinnou "
-                                "tečkou");
+                                "Podtržítko na konci čísla");
                         }
 
                         if (c == 'e' || c == 'E') { // exponent
@@ -714,8 +730,7 @@ TokenArray scan_tokens(FILE* input) {
                             if (previousChar == '_') {
                                 error_exit(
                                     ERR_LEX, actualLine,
-                                    "Podtržítko jako první znak za desetinnou "
-                                    "tečkou");
+                                    "Podtržítko na konci čísla");
                             }
                         }
 
@@ -745,7 +760,7 @@ TokenArray scan_tokens(FILE* input) {
                         create_new_token_with_int(&tokenArray, number);
                         create_new_token(&tokenArray, TOKEN_DOT);
                         unread_char(c, input);
-                        state = 0;
+                        state = STATE_START;
                         free(num);
                         break;
                     }
@@ -788,10 +803,10 @@ TokenArray scan_tokens(FILE* input) {
                 unread_char(c, input);
 
                 free(num);
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 3: { // = nebo ==
+            case STATE_ASSIGN: { // = nebo ==
                 c = read_char(input);
 
                 if (c == '=') {
@@ -801,10 +816,10 @@ TokenArray scan_tokens(FILE* input) {
                     unread_char(c, input);
                 }
 
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 4: { // řetězcový literál
+            case STATE_STRING: { // řetězcový literál
                 int wCapacity = INITIAL_BUFFER_SIZE;
                 int wSize = 0;
                 char* word;
@@ -906,7 +921,7 @@ TokenArray scan_tokens(FILE* input) {
                             create_new_token_with_string(
                                 &tokenArray, TOKEN_STRING_LITERAL, word);
                             unread_char(c, input);
-                            state = 0;
+                            state = STATE_START;
                             break;
                         }
                     } else {
@@ -914,7 +929,7 @@ TokenArray scan_tokens(FILE* input) {
                         create_new_token_with_string(
                             &tokenArray, TOKEN_STRING_LITERAL, word);
                         unread_char(c, input);
-                        state = 0;
+                        state = STATE_START;
                         break;
                     }
                 } else {
@@ -992,12 +1007,12 @@ TokenArray scan_tokens(FILE* input) {
                     create_new_token_with_string(&tokenArray,
                                                  TOKEN_STRING_LITERAL, word);
 
-                    state = 0;
+                    state = STATE_START;
                     break;
                 }
                 break;
             }
-            case 5: { // @main
+            case STATE_MAIN: { // @main
                 int wCapacity = INITIAL_BUFFER_SIZE;
                 int wSize = 0;
                 char* word;
@@ -1042,7 +1057,7 @@ TokenArray scan_tokens(FILE* input) {
                 }
 
                 if (!strcmp(word, "main")) {
-                    state = 0;
+                    state = STATE_START;
                     unread_char(c, input);
                     free(word);
                     create_new_token(&tokenArray, TOKEN_MAIN);
@@ -1054,7 +1069,7 @@ TokenArray scan_tokens(FILE* input) {
 
                 break;
             }
-            case 6: { // pokračovací řádek uvnitř závorek
+            case STATE_CONTINUATION: { // pokračovací řádek uvnitř závorek
                 int counter = 0;
 
                 while (c != EOF && c == ' ') {
@@ -1071,11 +1086,11 @@ TokenArray scan_tokens(FILE* input) {
                 }
 
                 unread_char(c, input);
-                state = 0;
+                state = STATE_START;
 
                 break;
             }
-            case 7: { // dělení nebo komentář
+            case STATE_SLASH: { // dělení nebo komentář
                 bool isOnMoreLines = false;
 
                 c = read_char(input);
@@ -1132,10 +1147,10 @@ TokenArray scan_tokens(FILE* input) {
                     create_new_token(&tokenArray, TOKEN_DIV);
                 }
 
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 8: { // < nebo <=
+            case STATE_LESS: { // < nebo <=
                 c = read_char(input);
 
                 if (c == '=') {
@@ -1144,10 +1159,10 @@ TokenArray scan_tokens(FILE* input) {
                     create_new_token(&tokenArray, TOKEN_LSSR);
                     unread_char(c, input);
                 }
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 9: { // > nebo >=
+            case STATE_GREATER: { // > nebo >=
                 c = read_char(input);
 
                 if (c == '=') {
@@ -1156,10 +1171,10 @@ TokenArray scan_tokens(FILE* input) {
                     create_new_token(&tokenArray, TOKEN_GRTR);
                     unread_char(c, input);
                 }
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 10: { // začátek řádku, odsazení
+            case STATE_LINE_START: { // začátek řádku, odsazení
                 int count = 0;
                 bool hasTab = false;
 
@@ -1173,10 +1188,10 @@ TokenArray scan_tokens(FILE* input) {
                 }
 
                 tokenLine = actualLine;
-                tokenColumnt = actualColumn;
+                tokenColumn = actualColumn;
 
                 if (c == '\n') {
-                    state = 10;
+                    state = STATE_LINE_START;
                     break;
                 }
 
@@ -1190,7 +1205,7 @@ TokenArray scan_tokens(FILE* input) {
 
                     if (c == '/') {
                         while (c != '\n' && c != EOF) c = read_char(input);
-                        state = 10;
+                        state = STATE_LINE_START;
                         break;
 
                     } else if (c == '*') {
@@ -1237,7 +1252,7 @@ TokenArray scan_tokens(FILE* input) {
                         }
 
                         if (c == '\n') {
-                            state = 10;
+                            state = STATE_LINE_START;
                             break;
                         }
 
@@ -1277,10 +1292,10 @@ TokenArray scan_tokens(FILE* input) {
 
                 unread_char(c, input);
 
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 11: { // ! nebo !=
+            case STATE_NOT: { // ! nebo !=
                 c = read_char(input);
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_NEQL);
@@ -1288,27 +1303,27 @@ TokenArray scan_tokens(FILE* input) {
                     create_new_token(&tokenArray, TOKEN_NOT);
                     unread_char(c, input);
                 }
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 12: { // &&
+            case STATE_AND: { // &&
                 c = read_char(input);
                 if (c == '&') {
                     create_new_token(&tokenArray, TOKEN_AND);
                 } else {
                     error_exit(ERR_LEX, actualLine, "Neznámý znak");
                 }
-                state = 0;
+                state = STATE_START;
                 break;
             }
-            case 13: { // ||
+            case STATE_OR: { // ||
                 c = read_char(input);
                 if (c == '|') {
                     create_new_token(&tokenArray, TOKEN_OR);
                 } else {
                     error_exit(ERR_LEX, actualLine, "Neznámý znak");
                 }
-                state = 0;
+                state = STATE_START;
                 break;
             }
         }
@@ -1336,7 +1351,7 @@ void create_new_token(TokenArray* tokenArray, enum TType type) {
     token.type = type;
     token.tokenData.string = NULL;
     token.line = tokenLine;
-    token.column = tokenColumnt;
+    token.column = tokenColumn;
     add_token(tokenArray, token);
 }
 
@@ -1346,7 +1361,7 @@ void create_new_token_with_string(TokenArray* tokenArray, enum TType type,
     token.type = type;
     token.tokenData.string = string;
     token.line = tokenLine;
-    token.column = tokenColumnt;
+    token.column = tokenColumn;
     add_token(tokenArray, token);
 }
 
@@ -1355,7 +1370,7 @@ void create_new_token_with_int(TokenArray* tokenArray, int number) {
     token.type = TOKEN_INT_LITERAL;
     token.tokenData.intLit = number;
     token.line = tokenLine;
-    token.column = tokenColumnt;
+    token.column = tokenColumn;
     add_token(tokenArray, token);
 }
 
@@ -1364,7 +1379,7 @@ void create_new_token_with_double(TokenArray* tokenArray, double number) {
     token.type = TOKEN_DOUBLE_LITERAL;
     token.tokenData.doubleLit = number;
     token.line = tokenLine;
-    token.column = tokenColumnt;
+    token.column = tokenColumn;
 
     add_token(tokenArray, token);
 }
