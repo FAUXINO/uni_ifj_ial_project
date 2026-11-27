@@ -19,6 +19,17 @@
 #include "token_array.h"
 #include "zasobnik.h"
 
+/** @brief Počáteční velikost bufferu pro čtený lexém. */
+#define INITIAL_BUFFER_SIZE 8
+
+/** @brief Násobek zvětšení bufferu při zaplnění. */
+#define GROWTH_MUL 2
+
+/** @brief Počet uvozovek ohraničujících víceřádkový řetězec. */
+#define MULTILINE_SIZE 3
+
+
+/** @brief Dvojice klíčové slovo a odpovídající typ tokenu. */
 typedef struct {
     const char* keyword;
     enum TType type;
@@ -27,6 +38,7 @@ typedef struct {
 // AI (Claude): Vytvoření statického pole klíčových slov
 // Prompt: Doplň mi do tohoto pole všechna klíčová slova z enum typu tokenu za
 // pomoci Keyword structu ve stylu {"def", TOKEN_DEF}
+/** @brief Tabulka klíčových slov. */
 static const Keyword kwTable[] = {
     {"def", TOKEN_DEF},        {"do", TOKEN_DO},
     {"else", TOKEN_ELSE},      {"if", TOKEN_IF},
@@ -48,12 +60,12 @@ void create_new_token_with_double(TokenArray* tokenArray, double number);
 int read_char(FILE* input);
 void unread_char(int c, FILE* input);
 
-static int actualLine = 1;
-static int actualColumn = 0;
-static int prevLastColumn;
+static int actualLine = 1; /**< Aktuální řádek. */
+static int actualColumn = 0; /**< Aktuální sloupec. */
+static int prevLastColumn; /**< Poslední sloupec předchozího řádku. */
 
-static int tokenLine;
-static int tokenColumnt;
+static int tokenLine; /**< Řádek začátku aktuálního lexému. */
+static int tokenColumnt; /**< Sloupec začátku aktuálního lexému. */
 
 TokenArray scan_tokens(FILE* input) {
     int state = 10;
@@ -74,7 +86,7 @@ TokenArray scan_tokens(FILE* input) {
 
     while ((c = read_char(input)) != EOF) {
         switch (state) {
-            case 0:
+            case 0: // počáteční stav
 
                 tokenLine = actualLine;
                 tokenColumnt = actualColumn;
@@ -154,8 +166,8 @@ TokenArray scan_tokens(FILE* input) {
                 }
 
                 break;
-            case 1: {
-                int wCapacity = 8;
+            case 1: { // identifikátor nebo klíčové slovo
+                int wCapacity = INITIAL_BUFFER_SIZE;
                 int wSize = 0;
                 char* word;
 
@@ -170,8 +182,8 @@ TokenArray scan_tokens(FILE* input) {
                         word[wSize++] = c;
                     } else {
                         char* temp =
-                            realloc(word, wCapacity * 2 * sizeof(char));
-                        wCapacity *= 2;
+                            realloc(word, wCapacity * GROWTH_MUL * sizeof(char));
+                        wCapacity *= GROWTH_MUL;
                         if (temp == NULL) {
                             error_exit(ERR_INTERNAL, actualLine,
                                        "Chyba při realokaci");
@@ -186,8 +198,8 @@ TokenArray scan_tokens(FILE* input) {
                 if (wSize < wCapacity) {
                     word[wSize] = '\0';
                 } else {
-                    char* temp = realloc(word, wCapacity * 2 * sizeof(char));
-                    wCapacity *= 2;
+                    char* temp = realloc(word, wCapacity * GROWTH_MUL * sizeof(char));
+                    wCapacity *= GROWTH_MUL;
                     if (temp == NULL) {
                         error_exit(ERR_INTERNAL, actualLine,
                                    "Chyba při alokaci");
@@ -222,8 +234,8 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            case 2: {
-                size_t nCapacity = 8;
+            case 2: { // číslo nebo samostatná tečka
+                size_t wCapacity = INITIAL_BUFFER_SIZE;
                 size_t nSize = 0;
                 char* num;
 
@@ -231,13 +243,13 @@ TokenArray scan_tokens(FILE* input) {
 
                 bool isDouble = false;
 
-                num = malloc(nCapacity * sizeof(char));
+                num = malloc(wCapacity * sizeof(char));
 
                 if (num == NULL) {
                     error_exit(ERR_INTERNAL, actualLine, "Chyba při alokaci");
                 }
 
-                if (c == '.') {
+                if (c == '.') { // číslo začínající tečkou nebo samostatná tečka
                     c = read_char(input);
 
                     if (isdigit(c)) {
@@ -255,13 +267,13 @@ TokenArray scan_tokens(FILE* input) {
                                                "Chybný zápis _ v čísle");
                                 }
                             } else {
-                                if (nSize < nCapacity) {
+                                if (nSize < wCapacity) {
                                     num[nSize++] = c;
 
                                 } else {
                                     num = realloc(num,
-                                                  nCapacity * 2 * sizeof(char));
-                                    nCapacity *= 2;
+                                                  wCapacity * GROWTH_MUL * sizeof(char));
+                                    wCapacity *= GROWTH_MUL;
 
                                     if (num == NULL) {
                                         error_exit(ERR_INTERNAL, actualLine,
@@ -283,15 +295,15 @@ TokenArray scan_tokens(FILE* input) {
                                 "tečkou");
                         }
 
-                        if (c == 'e' || c == 'E') {
+                        if (c == 'e' || c == 'E') { // exponent
                             isDouble = true;
 
-                            if (nSize < nCapacity) {
+                            if (nSize < wCapacity) {
                                 num[nSize++] = c;
                             } else {
                                 num =
-                                    realloc(num, nCapacity * 2 * sizeof(char));
-                                nCapacity *= 2;
+                                    realloc(num, wCapacity * GROWTH_MUL * sizeof(char));
+                                wCapacity *= GROWTH_MUL;
 
                                 if (num == NULL) {
                                     error_exit(ERR_INTERNAL, actualLine,
@@ -304,12 +316,12 @@ TokenArray scan_tokens(FILE* input) {
                             c = read_char(input);
 
                             if (c == '+' || c == '-') {
-                                if (nSize < nCapacity) {
+                                if (nSize < wCapacity) {
                                     num[nSize++] = c;
                                 } else {
                                     num = realloc(num,
-                                                  nCapacity * 2 * sizeof(char));
-                                    nCapacity *= 2;
+                                                  wCapacity * GROWTH_MUL * sizeof(char));
+                                    wCapacity *= GROWTH_MUL;
 
                                     if (num == NULL) {
                                         error_exit(ERR_INTERNAL, actualLine,
@@ -322,12 +334,12 @@ TokenArray scan_tokens(FILE* input) {
                             }
 
                             if (isdigit(c)) {
-                                if (nSize < nCapacity) {
+                                if (nSize < wCapacity) {
                                     num[nSize++] = c;
                                 } else {
                                     num = realloc(num,
-                                                  nCapacity * 2 * sizeof(char));
-                                    nCapacity *= 2;
+                                                  wCapacity * GROWTH_MUL * sizeof(char));
+                                    wCapacity *= GROWTH_MUL;
 
                                     if (num == NULL) {
                                         error_exit(ERR_INTERNAL, actualLine,
@@ -353,13 +365,13 @@ TokenArray scan_tokens(FILE* input) {
                                                    "Chybný zápis _ v čísle");
                                     }
                                 } else {
-                                    if (nSize < nCapacity) {
+                                    if (nSize < wCapacity) {
                                         num[nSize++] = c;
 
                                     } else {
                                         num = realloc(
-                                            num, nCapacity * 2 * sizeof(char));
-                                        nCapacity *= 2;
+                                            num, wCapacity * GROWTH_MUL * sizeof(char));
+                                        wCapacity *= GROWTH_MUL;
 
                                         if (num == NULL) {
                                             error_exit(ERR_INTERNAL, actualLine,
@@ -382,17 +394,17 @@ TokenArray scan_tokens(FILE* input) {
                         }
                     }
 
-                    if (nSize < nCapacity) {
+                    if (nSize < wCapacity) {
                         num[nSize++] = '\0';
                     } else {
-                        num = realloc(num, nCapacity + sizeof(char));
+                        num = realloc(num, wCapacity + sizeof(char));
 
                         if (num == NULL) {
                             error_exit(ERR_INTERNAL, actualLine,
                                        "Chyba při realokaci");
                         }
 
-                        nCapacity += 1;
+                        wCapacity += 1;
                         num[nSize++] = '\0';
                     }
 
@@ -417,12 +429,12 @@ TokenArray scan_tokens(FILE* input) {
                                        "Chybný zápis _ v čísle");
                         }
                     } else {
-                        if (nSize < nCapacity) {
+                        if (nSize < wCapacity) {
                             num[nSize++] = c;
 
                         } else {
-                            num = realloc(num, nCapacity * 2 * sizeof(char));
-                            nCapacity *= 2;
+                            num = realloc(num, wCapacity * GROWTH_MUL * sizeof(char));
+                            wCapacity *= GROWTH_MUL;
 
                             if (num == NULL) {
                                 error_exit(ERR_INTERNAL, actualLine,
@@ -446,14 +458,14 @@ TokenArray scan_tokens(FILE* input) {
                                "Podtržítko jako poslední znak číslice");
                 }
 
-                if (c == 'e' || c == 'E') {
+                if (c == 'e' || c == 'E') { // exponent
                     isDouble = true;
 
-                    if (nSize < nCapacity) {
+                    if (nSize < wCapacity) {
                         num[nSize++] = c;
                     } else {
-                        num = realloc(num, nCapacity * 2 * sizeof(char));
-                        nCapacity *= 2;
+                        num = realloc(num, wCapacity * GROWTH_MUL * sizeof(char));
+                        wCapacity *= GROWTH_MUL;
 
                         if (num == NULL) {
                             error_exit(ERR_INTERNAL, actualLine,
@@ -467,11 +479,11 @@ TokenArray scan_tokens(FILE* input) {
                     c = read_char(input);
 
                     if (c == '+' || c == '-') {
-                        if (nSize < nCapacity) {
+                        if (nSize < wCapacity) {
                             num[nSize++] = c;
                         } else {
-                            num = realloc(num, nCapacity * 2 * sizeof(char));
-                            nCapacity *= 2;
+                            num = realloc(num, wCapacity * GROWTH_MUL * sizeof(char));
+                            wCapacity *= GROWTH_MUL;
 
                             if (num == NULL) {
                                 error_exit(ERR_INTERNAL, actualLine,
@@ -485,11 +497,11 @@ TokenArray scan_tokens(FILE* input) {
                     }
 
                     if (isdigit(c)) {
-                        if (nSize < nCapacity) {
+                        if (nSize < wCapacity) {
                             num[nSize++] = c;
                         } else {
-                            num = realloc(num, nCapacity * 2 * sizeof(char));
-                            nCapacity *= 2;
+                            num = realloc(num, wCapacity * GROWTH_MUL * sizeof(char));
+                            wCapacity *= GROWTH_MUL;
 
                             if (num == NULL) {
                                 error_exit(ERR_INTERNAL, actualLine,
@@ -516,13 +528,13 @@ TokenArray scan_tokens(FILE* input) {
                                            "Chybný zápis _ v čísle");
                             }
                         } else {
-                            if (nSize < nCapacity) {
+                            if (nSize < wCapacity) {
                                 num[nSize++] = c;
 
                             } else {
                                 num =
-                                    realloc(num, nCapacity * 2 * sizeof(char));
-                                nCapacity *= 2;
+                                    realloc(num, wCapacity * GROWTH_MUL * sizeof(char));
+                                wCapacity *= GROWTH_MUL;
 
                                 if (num == NULL) {
                                     error_exit(ERR_INTERNAL, actualLine,
@@ -544,19 +556,19 @@ TokenArray scan_tokens(FILE* input) {
                                    "tečkou");
                     }
 
-                } else if (c == '.') {
+                } else if (c == '.') { 
                     previousChar = c;
                     c = read_char(input);
 
                     if (isdigit(c)) {
                         isDouble = true;
 
-                        if (nSize < nCapacity) {
+                        if (nSize < wCapacity) {
                             num[nSize++] = previousChar;
 
                         } else {
-                            num = realloc(num, nCapacity * 2 * sizeof(char));
-                            nCapacity *= 2;
+                            num = realloc(num, wCapacity * GROWTH_MUL * sizeof(char));
+                            wCapacity *= GROWTH_MUL;
 
                             if (num == NULL) {
                                 error_exit(ERR_INTERNAL, actualLine,
@@ -576,13 +588,13 @@ TokenArray scan_tokens(FILE* input) {
                                                "Chybný zápis _ v čísle");
                                 }
                             } else {
-                                if (nSize < nCapacity) {
+                                if (nSize < wCapacity) {
                                     num[nSize++] = c;
 
                                 } else {
                                     num = realloc(num,
-                                                  nCapacity * 2 * sizeof(char));
-                                    nCapacity *= 2;
+                                                  wCapacity * GROWTH_MUL * sizeof(char));
+                                    wCapacity *= GROWTH_MUL;
 
                                     if (num == NULL) {
                                         error_exit(ERR_INTERNAL, actualLine,
@@ -605,15 +617,15 @@ TokenArray scan_tokens(FILE* input) {
                                 "tečkou");
                         }
 
-                        if (c == 'e' || c == 'E') {
+                        if (c == 'e' || c == 'E') { // exponent
                             isDouble = true;
 
-                            if (nSize < nCapacity) {
+                            if (nSize < wCapacity) {
                                 num[nSize++] = c;
                             } else {
                                 num =
-                                    realloc(num, nCapacity * 2 * sizeof(char));
-                                nCapacity *= 2;
+                                    realloc(num, wCapacity * GROWTH_MUL * sizeof(char));
+                                wCapacity *= GROWTH_MUL;
 
                                 if (num == NULL) {
                                     error_exit(ERR_INTERNAL, actualLine,
@@ -627,12 +639,12 @@ TokenArray scan_tokens(FILE* input) {
                             c = read_char(input);
 
                             if (c == '+' || c == '-') {
-                                if (nSize < nCapacity) {
+                                if (nSize < wCapacity) {
                                     num[nSize++] = c;
                                 } else {
                                     num = realloc(num,
-                                                  nCapacity * 2 * sizeof(char));
-                                    nCapacity *= 2;
+                                                  wCapacity * GROWTH_MUL * sizeof(char));
+                                    wCapacity *= GROWTH_MUL;
 
                                     if (num == NULL) {
                                         error_exit(ERR_INTERNAL, actualLine,
@@ -646,12 +658,12 @@ TokenArray scan_tokens(FILE* input) {
                             }
 
                             if (isdigit(c)) {
-                                if (nSize < nCapacity) {
+                                if (nSize < wCapacity) {
                                     num[nSize++] = c;
                                 } else {
                                     num = realloc(num,
-                                                  nCapacity * 2 * sizeof(char));
-                                    nCapacity *= 2;
+                                                  wCapacity * GROWTH_MUL * sizeof(char));
+                                    wCapacity *= GROWTH_MUL;
 
                                     if (num == NULL) {
                                         error_exit(ERR_INTERNAL, actualLine,
@@ -678,13 +690,13 @@ TokenArray scan_tokens(FILE* input) {
                                                    "Chybný zápis _ v čísle");
                                     }
                                 } else {
-                                    if (nSize < nCapacity) {
+                                    if (nSize < wCapacity) {
                                         num[nSize++] = c;
 
                                     } else {
                                         num = realloc(
-                                            num, nCapacity * 2 * sizeof(char));
-                                        nCapacity *= 2;
+                                            num, wCapacity * GROWTH_MUL * sizeof(char));
+                                        wCapacity *= GROWTH_MUL;
 
                                         if (num == NULL) {
                                             error_exit(ERR_INTERNAL, actualLine,
@@ -715,17 +727,17 @@ TokenArray scan_tokens(FILE* input) {
                                 "tečkou");
                         }
 
-                        if (nSize < nCapacity) {
+                        if (nSize < wCapacity) {
                             num[nSize++] = '\0';
                         } else {
-                            num = realloc(num, nCapacity + sizeof(char));
+                            num = realloc(num, wCapacity + sizeof(char));
 
                             if (num == NULL) {
                                 error_exit(ERR_INTERNAL, actualLine,
                                            "Chyba při realokaci");
                             }
 
-                            nCapacity += 1;
+                            wCapacity += 1;
                             num[nSize++] = '\0';
                         }
 
@@ -745,17 +757,17 @@ TokenArray scan_tokens(FILE* input) {
                                "tečkou");
                 }
 
-                if (nSize < nCapacity) {
+                if (nSize < wCapacity) {
                     num[nSize++] = '\0';
                 } else {
-                    num = realloc(num, nCapacity + sizeof(char));
+                    num = realloc(num, wCapacity + sizeof(char));
 
                     if (num == NULL) {
                         error_exit(ERR_INTERNAL, actualLine,
                                    "Chyba při realokaci");
                     }
 
-                    nCapacity += 1;
+                    wCapacity += 1;
                     num[nSize++] = '\0';
                 }
 
@@ -779,7 +791,7 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            case 3: {
+            case 3: { // = nebo ==
                 c = read_char(input);
 
                 if (c == '=') {
@@ -792,8 +804,8 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            case 4: {
-                int wCapacity = 8;
+            case 4: { // řetězcový literál
+                int wCapacity = INITIAL_BUFFER_SIZE;
                 int wSize = 0;
                 char* word;
 
@@ -809,7 +821,7 @@ TokenArray scan_tokens(FILE* input) {
                         int counter = 0;
                         c = read_char(input);
 
-                        while (counter < 3 && c != EOF) {
+                        while (counter < MULTILINE_SIZE && c != EOF) {
                             if (c == '"') {
                                 counter++;
                                 c = read_char(input);
@@ -820,8 +832,8 @@ TokenArray scan_tokens(FILE* input) {
                                         word[wSize++] = '"';
                                     } else {
                                         word = realloc(
-                                            word, wCapacity * 2 * sizeof(char));
-                                        wCapacity *= 2;
+                                            word, wCapacity * GROWTH_MUL * sizeof(char));
+                                        wCapacity *= GROWTH_MUL;
 
                                         if (word == NULL) {
                                             error_exit(ERR_INTERNAL, actualLine,
@@ -836,8 +848,8 @@ TokenArray scan_tokens(FILE* input) {
                                         word[wSize++] = '"';
                                     } else {
                                         word = realloc(
-                                            word, wCapacity * 2 * sizeof(char));
-                                        wCapacity *= 2;
+                                            word, wCapacity * GROWTH_MUL * sizeof(char));
+                                        wCapacity *= GROWTH_MUL;
 
                                         if (word == NULL) {
                                             error_exit(ERR_INTERNAL, actualLine,
@@ -856,8 +868,8 @@ TokenArray scan_tokens(FILE* input) {
                                 word[wSize++] = c;
                             } else {
                                 word =
-                                    realloc(word, wCapacity * 2 * sizeof(char));
-                                wCapacity *= 2;
+                                    realloc(word, wCapacity * GROWTH_MUL * sizeof(char));
+                                wCapacity *= GROWTH_MUL;
 
                                 if (word == NULL) {
                                     error_exit(ERR_INTERNAL, actualLine,
@@ -871,7 +883,7 @@ TokenArray scan_tokens(FILE* input) {
                             c = read_char(input);
                         }
 
-                        if (c == EOF && counter != 3) {
+                        if (c == EOF && counter != MULTILINE_SIZE) {
                             error_exit(ERR_LEX, actualLine,
                                        "Chybný zápis víceřádkového stringu");
                         } else {
@@ -879,8 +891,8 @@ TokenArray scan_tokens(FILE* input) {
                                 word[wSize++] = '\0';
                             } else {
                                 word =
-                                    realloc(word, wCapacity * 2 * sizeof(char));
-                                wCapacity *= 2;
+                                    realloc(word, wCapacity * GROWTH_MUL * sizeof(char));
+                                wCapacity *= GROWTH_MUL;
 
                                 if (word == NULL) {
                                     error_exit(ERR_INTERNAL, actualLine,
@@ -951,8 +963,8 @@ TokenArray scan_tokens(FILE* input) {
                             }
 
                         } else {
-                            word = realloc(word, wCapacity * 2 * sizeof(char));
-                            wCapacity *= 2;
+                            word = realloc(word, wCapacity * GROWTH_MUL * sizeof(char));
+                            wCapacity *= GROWTH_MUL;
 
                             if (word == NULL) {
                                 error_exit(ERR_INTERNAL, actualLine,
@@ -967,8 +979,8 @@ TokenArray scan_tokens(FILE* input) {
                     if (wSize < wCapacity) {
                         word[wSize++] = '\0';
                     } else {
-                        word = realloc(word, wCapacity * 2 * sizeof(char));
-                        wCapacity *= 2;
+                        word = realloc(word, wCapacity * GROWTH_MUL * sizeof(char));
+                        wCapacity *= GROWTH_MUL;
                         if (word == NULL) {
                             error_exit(ERR_INTERNAL, actualLine,
                                        "Chyba při realokaci");
@@ -985,8 +997,8 @@ TokenArray scan_tokens(FILE* input) {
                 }
                 break;
             }
-            case 5: {
-                int wCapacity = 8;
+            case 5: { // @main
+                int wCapacity = INITIAL_BUFFER_SIZE;
                 int wSize = 0;
                 char* word;
 
@@ -1003,8 +1015,8 @@ TokenArray scan_tokens(FILE* input) {
                         word[wSize++] = c;
                     } else {
                         char* temp =
-                            realloc(word, wCapacity * 2 * sizeof(char));
-                        wCapacity *= 2;
+                            realloc(word, wCapacity * GROWTH_MUL * sizeof(char));
+                        wCapacity *= GROWTH_MUL;
                         if (temp == NULL) {
                             error_exit(ERR_INTERNAL, actualLine,
                                        "Chyba při alokaci");
@@ -1019,8 +1031,8 @@ TokenArray scan_tokens(FILE* input) {
                 if (wSize < wCapacity) {
                     word[wSize] = '\0';
                 } else {
-                    char* temp = realloc(word, wCapacity * 2 * sizeof(char));
-                    wCapacity *= 2;
+                    char* temp = realloc(word, wCapacity * GROWTH_MUL * sizeof(char));
+                    wCapacity *= GROWTH_MUL;
                     if (temp == NULL) {
                         error_exit(ERR_INTERNAL, actualLine,
                                    "Chyba při alokaci");
@@ -1042,7 +1054,7 @@ TokenArray scan_tokens(FILE* input) {
 
                 break;
             }
-            case 6: {
+            case 6: { // pokračovací řádek uvnitř závorek
                 int counter = 0;
 
                 while (c != EOF && c == ' ') {
@@ -1063,7 +1075,7 @@ TokenArray scan_tokens(FILE* input) {
 
                 break;
             }
-            case 7: {
+            case 7: { // dělení nebo komentář
                 bool isOnMoreLines = false;
 
                 c = read_char(input);
@@ -1123,7 +1135,7 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            case 8: {
+            case 8: { // < nebo <=
                 c = read_char(input);
 
                 if (c == '=') {
@@ -1135,7 +1147,7 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            case 9: {
+            case 9: { // > nebo >=
                 c = read_char(input);
 
                 if (c == '=') {
@@ -1147,10 +1159,7 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            //
-            // stav při znaku '\n'
-            //
-            case 10: {
+            case 10: { // začátek řádku, odsazení
                 int count = 0;
                 bool hasTab = false;
 
@@ -1271,7 +1280,7 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            case 11: {
+            case 11: { // ! nebo !=
                 c = read_char(input);
                 if (c == '=') {
                     create_new_token(&tokenArray, TOKEN_NEQL);
@@ -1282,7 +1291,7 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            case 12: {
+            case 12: { // &&
                 c = read_char(input);
                 if (c == '&') {
                     create_new_token(&tokenArray, TOKEN_AND);
@@ -1292,7 +1301,7 @@ TokenArray scan_tokens(FILE* input) {
                 state = 0;
                 break;
             }
-            case 13: {
+            case 13: { // ||
                 c = read_char(input);
                 if (c == '|') {
                     create_new_token(&tokenArray, TOKEN_OR);

@@ -1,15 +1,22 @@
+/**
+ * @file zasobnik.c
+ * @brief Implementační soubor zásobníku
+ * @author David Petrovský (xpetrod00)
+ * @date 19.11. 2026
+ */
+
 #include "zasobnik.h"
 
 #include <stdio.h>
 #include <stdlib.h>
+#include "error.h"
 
 void init_stack(TStack* s) { s->top = NULL; }
 
 void push(TStack* s, TData d) {
 	TSElem* newElemPtr = malloc(sizeof(TSElem));
 	if (newElemPtr == NULL) {
-		fprintf(stderr, "Chyba při alokaci - push - Zásobník");
-		exit(1);
+		error_exit(ERR_INTERNAL, 0, "Chyba při alokaci");
 	}
 	newElemPtr->data = d;
 	newElemPtr->next = s->top;
@@ -27,8 +34,7 @@ void pop(TStack* s) {
 
 TData top(TStack* s) {
 	if (s->top == NULL) {
-		fprintf(stderr, "Zásobník je prádný! \n");
-		exit(1);
+		error_exit(ERR_INTERNAL, 0, "Zásobník je prázdný");
 	}
 	return s->top->data;
 }
